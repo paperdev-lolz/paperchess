@@ -663,7 +663,7 @@
     { name: "Polish Opening (Orangutan)", eco: "A00", moves: ["b4"] },
     { name: "Grob's Attack", eco: "A00", moves: ["g4"] },
     { name: "Ware Opening", eco: "A00", moves: ["a4"] },
-    { name: "Ware / ChatGPT Gambit", eco: "A00", moves: ["a4","e5","h4"] },
+    { name: "Ware / ChessGPT Gambit", eco: "A00", moves: ["a4","e5","h4"] },
     { name: "Larsen's Opening", eco: "A01", moves: ["b3"] },
     { name: "Bird's Opening", eco: "A02", moves: ["f4"] },
     { name: "Bird's / Paper System", eco: "A03", moves: ["f4","d5","Nf3","Nf6","e3"] },
@@ -3077,10 +3077,17 @@
     },
     {
       id: "alien", tier: "Intermediate", name: "Alien", title: "", elo: 1500, avatar: "👽",
-      bio: "Tactical psychopath, hunts for Tricky (!?) and Brilliant (!!) sacrifices.",
+      bio: "Witty Alien — hunts for the Alien Gambit vs. Caro-Kann and shameless sacrifices.",
       sfDepth: 5, jsDepth: 2, tacticalBias: true, blunderCp: 95,
+      seqBook: [
+        { after: ["e4", "c6"], uci: "d2d4", chance: 0.95 },
+        { after: ["e4", "c6", "d4", "d5"], uci: "b1c3", chance: 0.95 },
+        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4"], uci: "c3e4", chance: 0.95 },
+        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nf6"], uci: "e4g5", chance: 0.98 },
+        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nf6", "Ng5", "h6"], uci: "g5f7", chance: 1.0 }
+      ],
       quotes: {
-        start: ["Material is a human illusion.", "Initiating chaotic sacrifice protocol."],
+        start: ["Material is a human illusion.", "Initiating chaotic sacrifice protocol.", "Play the Caro-Kann. I dare you."],
         move: ["Do you feel that tension? !?", "Calculators hate this one trick.", "Your king looks lonely."],
         capture: ["Sacrifice? Or theft? Both.", "Chaos acquired!!"],
         win: ["The tactic worked. Humanity trembles.", "Your board never stood a chance."],
@@ -3103,7 +3110,7 @@
     },
     // Advanced
     {
-      id: "chatgpt", tier: "Advanced", name: "ChatGPT", title: "GM", titleClass: "gm", elo: 2750, avatar: "🤖",
+      id: "chatgpt", tier: "Advanced", name: "ChessGPT", title: "GM", titleClass: "gm", elo: 2750, avatar: "🤖",
       bio: "Unpredictable, pulls out weird gambits (like 1. a5) and bizarre strong lines.",
       sfDepth: 10, jsDepth: 2, blunderCp: 12,
       book: { w: ["a2a4", "h2h4", "b2b4", "f2f4"], b: ["a7a5", "h7h5", "b7b5"] },
@@ -3118,11 +3125,16 @@
     },
     {
       id: "maggy", tier: "Advanced", name: "Maggy Carl", title: "GM", titleClass: "gm", elo: 2882, avatar: "👑",
-      bio: "Peak classical precision, endgame grinder.",
+      bio: "Peak classical precision, endgame grinder. Loves the Scandinavian!",
       sfDepth: 11, jsDepth: 2, blunderCp: 6,
+      seqBook: [
+        { after: ["e4"], uci: "d7d5", chance: 0.78 },
+        { after: ["e4", "d5", "exd5"], uci: "d8d5", chance: 0.9 },
+        { after: ["e4", "d5", "exd5", "Qxd5", "Nc3"], uci: "d5a5", chance: 0.85 }
+      ],
       quotes: {
-        start: ["Let's reach an endgame and see who knows it better.", "A tiny edge is all I need."],
-        move: ["Just improving my worst piece.", "Quiet, exact, suffocating.", "Time to squeeze."],
+        start: ["Let's reach an endgame and see who knows it better.", "A tiny edge is all I need.", "1. e4? Guess I have to play the Scandinavian."],
+        move: ["Just improving my worst piece.", "Quiet, exact, suffocating.", "Time to squeeze.", "Scandinavian Defense — home field advantage."],
         capture: ["Small gain, converted cleanly.", "Textbook technique."],
         win: ["The endgame never lies. GG.", "Grinding it out, just like always."],
         lose: ["Superb play. Honestly impressed.", "You held your nerve at the peak."],
@@ -3162,12 +3174,12 @@
       bio: "Cold, Stockfish-like calculation machine.",
       sfDepth: 13, jsDepth: 2, blunderCp: 0,
       quotes: {
-        start: ["…", "Depth scanning."],
-        move: ["+0.00.", "Optimal.", "…"],
+        start: ["…", "Depth scanning.", "I hate chess."],
+        move: ["+0.00.", "Optimal.", "…", "I hate chess."],
         capture: ["Forced.", "Taken."],
         win: ["Checkmate.", "Calculated."],
-        lose: ["Error.", "GG."],
-        draw: ["0.00."]
+        lose: ["Error.", "GG.", "I hate chess."],
+        draw: ["0.00.", "I hate chess."]
       }
     },
     {
@@ -4844,10 +4856,30 @@
         return;
       }
 
+      let alienCustomLine = null;
+      if (playMode === "bots" && selectedBot.id === "alien") {
+        const cleanSans = history.map(h => h.san.replace(/[+#!?]+$/g, ""));
+        const seqStr = cleanSans.join(" ");
+        if (!isBot && (
+          seqStr === "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5" ||
+          seqStr === "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7" ||
+          seqStr === "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Ng5 Ngf6 Nxf7"
+        )) {
+          const stolen = ["Hey, that's my line!", "WAIT — that's MY Alien Gambit!", "Hey! Stealing my own gambit is illegal in space!"];
+          alienCustomLine = stolen[Math.floor(Math.random() * stolen.length)];
+        } else if (isBot) {
+          const movedLow = (move.piece || "").toLowerCase();
+          const isAlienSac = seqStr.endsWith("Ng5 h6 Nxf7") ||
+            (["n", "b", "r", "q"].includes(movedLow) && isSquareAttacked(next.board, move.tr, move.tc, opp(prev.turn)));
+          if (isAlienSac) alienCustomLine = "Brilliant coz I said so.";
+        }
+      }
+
       if (chk) Sound.check();
       else if (move.castle) Sound.castle();
-      else if (move.captured) { Sound.capture(); if (playMode === "bots" && isBot && Math.random() < 0.7) say(pickQuote(selectedBot, "capture")); }
-      else { Sound.move(); if (playMode === "bots" && isBot && Math.random() < 0.28) say(pickQuote(selectedBot, "move")); }
+      else if (move.captured) { Sound.capture(); if (playMode === "bots" && isBot && !alienCustomLine && Math.random() < 0.7) say(pickQuote(selectedBot, "capture")); }
+      else { Sound.move(); if (playMode === "bots" && isBot && !alienCustomLine && Math.random() < 0.28) say(pickQuote(selectedBot, "move")); }
+      if (alienCustomLine) say(alienCustomLine);
 
       if (playMode === "pass") {
         if (autoFlipPass) { flipped = state.turn === "b"; updateCoords(); }
@@ -4869,7 +4901,18 @@
     }
 
     async function chooseBotMove(bot, curState, legal) {
-      // Custom opening personality book (Bord 1. f4, GM ChatGPT weird 1. a5, PaperBot)
+      // Exact sequence opening book (Maggy's Scandinavian, Witty Alien's Alien Gambit vs. Caro-Kann)
+      if (Array.isArray(bot.seqBook) && bot.seqBook.length) {
+        const cleanSans = history.map(h => h.san.replace(/[+#!?]+$/g, ""));
+        for (const entry of bot.seqBook) {
+          if (entry.after.length === cleanSans.length && entry.after.every((s, idx) => s === cleanSans[idx])) {
+            const mv = uciToMove(legal, entry.uci);
+            if (mv && Math.random() < (entry.chance ?? 1)) return mv;
+          }
+        }
+      }
+
+      // Custom opening personality book (Bord 1. f4, GM ChessGPT weird 1. a5, PaperBot)
       if (history.length < 3 && bot.book) {
         const list = bot.book[curState.turn] || [];
         for (const uci of list) {
