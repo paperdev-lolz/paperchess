@@ -242,7 +242,7 @@
 
   .analyze-grid {
     display: grid;
-    grid-template-columns: minmax(320px, 1fr) 410px;
+    grid-template-columns: minmax(0, 1fr) 410px;
     gap: 22px;
     align-items: start;
   }
@@ -252,6 +252,9 @@
     flex-direction: column;
     gap: 10px;
     align-items: center;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
   }
 
   .player-strip {
@@ -425,6 +428,7 @@
   .board-wrap {
     position: relative;
     flex: 1;
+    min-width: 0;
     aspect-ratio: 1 / 1;
     border-radius: 12px;
     overflow: hidden;
@@ -2507,15 +2511,18 @@ select:hover,
 .explore-bar {
   width: 100%;
   max-width: 676px;
+  min-width: 0;
   display: none;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 8px 11px;
   border-radius: 11px;
   background: rgba(245, 158, 11, 0.1);
   border: 1px solid rgba(251, 191, 36, 0.42);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 20px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
 }
 .explore-bar.show { display: flex; }
 .explore-meta {
@@ -2523,6 +2530,7 @@ select:hover,
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 1 1 160px;
 }
 .explore-line {
   font-size: 12px;
@@ -2669,9 +2677,13 @@ select:hover,
   #btnFlip { display: none; }
   .brand-sub { display: none; }
   .brand-name { font-size: 15px; }
-  .app { padding: 10px 8px 22px; }
-  .analyze-grid, .bots-grid { gap: 14px; }
-  .stage, .player-strip, .controls-bar, .bots-stage, .explore-bar { max-width: 100%; }
+  .app { padding: 10px 8px 22px; overflow-x: hidden; }
+  .analyze-grid, .bots-grid { gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  .board-column, .side-panel { min-width: 0; width: 100%; max-width: 100%; }
+  .stage, .player-strip, .controls-bar, .bots-stage, .explore-bar { max-width: 100%; min-width: 0; width: 100%; }
+  .explore-bar { gap: 6px; padding: 7px 9px; }
+  .explore-meta { flex: 1 1 100%; }
+  .explore-bar > div:last-child { width: 100%; justify-content: flex-end; }
   .player-strip { padding: 7px 9px; }
   .eval-bar { width: 24px; }
   .controls-bar { padding: 6px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
