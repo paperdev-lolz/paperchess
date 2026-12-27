@@ -3790,3 +3790,42 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   font-size: 12px;
 }
 .report-card.resolved { opacity: 0.6; }
+
+/* ───── Linked Chess.com / Lichess Accounts ───── */
+.linked-box {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.linked-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.linked-site {
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 78px;
+  white-space: nowrap;
+}
+.linked-site.cc { color: #86efac; }
+.linked-site.li { color: #e2e8f0; }
+.linked-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+}
+.linked-chip.cc { border-color: rgba(134, 239, 172, 0.45); color: #86efac; }
+.linked-chip.li { border-color: rgba(226, 232, 240, 0.45); color: #e2e8f0; }
+.linked-chip:hover { filter: brightness(1.15); }
+.spin-txt { display: inline-block; animation: spin360 0.7s linear infinite; }
+@keyframes spin360 { to { transform: rotate(360deg); } }

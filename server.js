@@ -149,6 +149,8 @@ db.exec(`
   if (!cols.has("flair")) db.exec("ALTER TABLE users ADD COLUMN flair TEXT NOT NULL DEFAULT ''");
   if (!cols.has("banner")) db.exec("ALTER TABLE users ADD COLUMN banner TEXT NOT NULL DEFAULT ''");
   if (!cols.has("show_owner")) db.exec("ALTER TABLE users ADD COLUMN show_owner INTEGER NOT NULL DEFAULT 1");
+  if (!cols.has("chesscom_user")) db.exec("ALTER TABLE users ADD COLUMN chesscom_user TEXT NOT NULL DEFAULT ''");
+  if (!cols.has("lichess_user")) db.exec("ALTER TABLE users ADD COLUMN lichess_user TEXT NOT NULL DEFAULT ''");
 }
 
 function isBlocked(userId, targetId) {
@@ -207,6 +209,8 @@ function publicUser(u) {
     flair: u.flair || "",
     banner: u.banner || "",
     show_owner: u.role === "admin" ? (u.show_owner === undefined ? true : !!u.show_owner) : false,
+    chesscom_user: u.chesscom_user || "",
+    lichess_user: u.lichess_user || "",
     bio: u.bio || "",
     theme_code: u.theme_code || "",
     is_banned: !!u.is_banned,
@@ -782,6 +786,24 @@ async function handleApi(req, res, pathname) {
         sets.push("show_owner = ?"); vals.push(body.show_owner ? 1 : 0);
       }
 
+      if (body.chesscom_user !== undefined) {
+        const cu = String(body.chesscom_user || "").trim().replace(/^@/, "");
+        if (cu === "" || /^[a-zA-Z0-9_-]{2,32}$/.test(cu)) {
+          sets.push("chesscom_user = ?"); vals.push(cu);
+        } else {
+          return sendJson(res, 400, { error: "Invalid Chess.com username (2–32 chars, letters/numbers/_/-)." });
+        }
+      }
+
+      if (body.lichess_user !== undefined) {
+        const lu = String(body.lichess_user || "").trim().replace(/^@/, "");
+        if (lu === "" || /^[a-zA-Z0-9_-]{2,32}$/.test(lu)) {
+          sets.push("lichess_user = ?"); vals.push(lu);
+        } else {
+          return sendJson(res, 400, { error: "Invalid Lichess username (2–32 chars, letters/numbers/_/-)." });
+        }
+      }
+
       if (sets.length) {
         vals.push(u.id);
         db.prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...vals);
@@ -789,6 +811,97 @@ async function handleApi(req, res, pathname) {
       const fresh = db.prepare("SELECT * FROM users WHERE id = ?").get(u.id);
       wsClients.forEach(c => { if (c.user && c.user.id === u.id) c.user = fresh; });
       return sendJson(res, 200, { user: publicUser(fresh) });
+    }
+
+    /* ───── External Games Importer (Chess.com & Lichess Public APIs) ───── */
+    if (req.method === "GET" && pathname === "/api/external/games") {
+      const fullUrl = new URL(req.url, "http://localhost");
+      const site = String(fullUrl.searchParams.get("site") || "").trim().toLowerCase();
+      const uname = String(fullUrl.searchParams.get("username") || "").trim().replace(/^@/, "");
+      if (!["chesscom", "lichess"].includes(site)) return sendJson(res, 400, { error: "Site must be 'chesscom' or 'lichess'." });
+      if (!/^[a-zA-Z0-9_-]{2,32}$/.test(uname)) return sendJson(res, 400, { error: "Invalid username." });
+      const headers = { "User-Agent": "PaperChess/2.2 (https://paperchess.onrender.com)" };
+
+      if (site === "chesscom") {
+        const archRes = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(uname.toLowerCase())}/games/archives`, {
+          headers, signal: AbortSignal.timeout(8000)
+        });
+        if (archRes.status === 404) return sendJson(res, 404, { error: `Chess.com player "${uname}" not found.` });
+        if (!archRes.ok) return sendJson(res, 502, { error: `Chess.com API error (HTTP ${archRes.status}).` });
+        const archJson = await archRes.json();
+        const archives = Array.isArray(archJson.archives) ? archJson.archives : [];
+        if (!archives.length) return sendJson(res, 200, { site, username: uname, games: [] });
+
+        let collected = [];
+        for (let i = archives.length - 1; i >= 0 && collected.length < 20 && i >= archives.length - 2; i--) {
+          const gRes = await fetch(archives[i], { headers, signal: AbortSignal.timeout(8000) });
+          if (!gRes.ok) continue;
+          const gJson = await gRes.json();
+          const list = Array.isArray(gJson.games) ? gJson.games.slice().reverse() : [];
+          for (const g of list) {
+            if (!g.pgn || collected.length >= 20) continue;
+            const wName = g.white?.username || "White";
+            const bName = g.black?.username || "Black";
+            const isW = wName.toLowerCase() === uname.toLowerCase();
+            const myRes = isW ? g.white?.result : g.black?.result;
+            const outcome = myRes === "win" ? "win" : (["agreed","repetition","stalemate","insufficient","50move","timevsinsufficient"].includes(myRes) ? "draw" : "loss");
+            const oppName = isW ? bName : wName;
+            const resStr = g.white?.result === "win" ? "1-0" : (g.black?.result === "win" ? "0-1" : "1/2-1/2");
+            collected.push({
+              id: String(g.uuid || g.url || collected.length),
+              source: "chesscom",
+              opponent: oppName,
+              white: wName,
+              black: bName,
+              time_control: String(g.time_control || g.time_class || "—"),
+              result: resStr,
+              outcome,
+              elo_change: 0,
+              pgn: g.pgn,
+              url: g.url || ""
+            });
+          }
+        }
+        return sendJson(res, 200, { site, username: uname, games: collected });
+      }
+
+      // Lichess NDJSON public API
+      const lRes = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(uname)}?max=20&pgnInJson=true&opening=true&perfType=bullet,blitz,rapid,classical`, {
+        headers: { ...headers, Accept: "application/x-ndjson" },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (lRes.status === 404) return sendJson(res, 404, { error: `Lichess player "${uname}" not found.` });
+      if (!lRes.ok) return sendJson(res, 502, { error: `Lichess API error (HTTP ${lRes.status}).` });
+      const rawText = await lRes.text();
+      const games = [];
+      for (const line of rawText.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        let g;
+        try { g = JSON.parse(trimmed); } catch { continue; }
+        if (!g.pgn) continue;
+        const wName = g.players?.white?.user?.name || "Anonymous";
+        const bName = g.players?.black?.user?.name || "Anonymous";
+        const isW = wName.toLowerCase() === uname.toLowerCase();
+        const resStr = g.winner === "white" ? "1-0" : (g.winner === "black" ? "0-1" : "1/2-1/2");
+        const outcome = !g.winner ? "draw" : ((g.winner === "white" && isW) || (g.winner === "black" && !isW) ? "win" : "loss");
+        const oppName = isW ? bName : wName;
+        const tc = g.clock ? `${g.clock.initial}+${g.clock.increment}` : (g.speed || "—");
+        games.push({
+          id: String(g.id || games.length),
+          source: "lichess",
+          opponent: oppName,
+          white: wName,
+          black: bName,
+          time_control: tc,
+          result: resStr,
+          outcome,
+          elo_change: isW ? (g.players?.white?.ratingDiff || 0) : (g.players?.black?.ratingDiff || 0),
+          pgn: g.pgn,
+          url: `https://lichess.org/${g.id}`
+        });
+      }
+      return sendJson(res, 200, { site, username: uname, games });
     }
 
     /* ───── Blocking & Reporting ───── */

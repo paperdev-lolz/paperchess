@@ -1079,9 +1079,32 @@
           <button type="button" class="btn" id="btnCopyMyTheme" style="padding:5px 9px;font-size:11px;">Copy Code</button>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;margin-bottom:4px;">
-          <div class="section-title" style="margin:0;">Recent Games</div>
+        <!-- Linked Accounts (Chess.com & Lichess) -->
+        <div class="linked-box" style="margin:10px 0 12px;">
+          <div class="section-title" style="margin:0 0 7px;">Linked Accounts</div>
+          <div class="linked-row">
+            <span class="linked-site cc">♟ Chess.com</span>
+            <input class="auth-input" id="profChesscomInp" maxlength="32" placeholder="Username" style="padding:5px 8px;font-size:11.5px;flex:1;min-width:0;" />
+            <button type="button" class="btn accent" id="btnLinkChesscom" style="padding:5px 9px;font-size:11px;">Link</button>
+          </div>
+          <div class="linked-row" style="margin-top:6px;">
+            <span class="linked-site li">♞ Lichess</span>
+            <input class="auth-input" id="profLichessInp" maxlength="32" placeholder="Username" style="padding:5px 8px;font-size:11.5px;flex:1;min-width:0;" />
+            <button type="button" class="btn accent" id="btnLinkLichess" style="padding:5px 9px;font-size:11px;">Link</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;margin-bottom:6px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="section-title" style="margin:0;">Recent Games</div>
+            <button type="button" class="btn" id="btnRefreshGames" title="Refresh game history & linked accounts" style="padding:3px 7px;font-size:11px;">↻ Refresh</button>
+          </div>
           <span id="profGamesCount" style="font-size:10.5px;color:var(--text-muted);"></span>
+        </div>
+        <div class="pz-theme-pills" id="profGamesTabs" style="margin-bottom:7px;">
+          <button type="button" class="pz-chip active" data-pggsrc="paper">PaperChess</button>
+          <button type="button" class="pz-chip" data-pggsrc="chesscom">Chess.com</button>
+          <button type="button" class="pz-chip" data-pggsrc="lichess">Lichess</button>
         </div>
         <div id="profGames"></div>
 
@@ -1178,6 +1201,7 @@
               <span id="pubProfOnline" class="online-dot" title="Offline"></span>
             </div>
             <div id="pubProfBio" style="font-size:11.5px;color:var(--text-dim);margin-top:1px;"></div>
+            <div id="pubProfLinked" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;"></div>
             <div id="pubProfWld" style="font-size:11px;color:var(--text-muted);margin-top:1px;">0W / 0L / 0D</div>
           </div>
         </div>

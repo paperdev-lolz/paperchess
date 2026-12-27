@@ -2653,8 +2653,19 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v2.1.0";
+  const NEWS_VER = "v2.2.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v2.2.0",
+      date: "Dec 27, 2026",
+      kind: "feature",
+      title: "Link Chess.com & Lichess + Import Games!",
+      items: [
+        "<strong>Linked Accounts:</strong> Connect your <strong>Chess.com</strong> and <strong>Lichess</strong> usernames right on your Profile (badges also appear on your public profile!).",
+        "<strong>1-Click Game Importer:</strong> Browse your recent Chess.com &amp; Lichess games inside your profile and hit <strong>Analyze</strong> to launch Stockfish 12 Game Review instantly.",
+        "<strong>History Refresh Button:</strong> Hit <strong>↻ Refresh</strong> on Recent Games anytime to pull your latest PaperChess, Chess.com, and Lichess games."
+      ]
+    },
     {
       ver: "v2.1.0",
       date: "Dec 27, 2026",
@@ -8991,6 +9002,83 @@
 
     let profGamesExpanded = false;
     let pubGamesExpanded = false;
+    let profGameSrc = "paper"; // "paper" | "chesscom" | "lichess"
+    let extGamesCache = { chesscom: null, lichess: null }; // { username, games, error }
+
+    async function fetchExternalGames(site, username, force = false) {
+      const clean = String(username || "").trim().replace(/^@/, "");
+      if (!clean) { extGamesCache[site] = null; return null; }
+      if (!force && extGamesCache[site] && extGamesCache[site].username.toLowerCase() === clean.toLowerCase()) {
+        return extGamesCache[site];
+      }
+      const res = await api(`/api/external/games?site=${encodeURIComponent(site)}&username=${encodeURIComponent(clean)}`);
+      extGamesCache[site] = { username: clean, games: res.games || [], error: "" };
+      return extGamesCache[site];
+    }
+
+    function renderExternalGamesList(box, countEl, site, linkUser, expanded, onToggle) {
+      const label = site === "chesscom" ? "Chess.com" : "Lichess";
+      if (!linkUser) {
+        if (countEl) countEl.textContent = "";
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Link your ${label} username above to import &amp; analyze your games!</div>`;
+        return;
+      }
+      const cached = extGamesCache[site];
+      if (!cached || cached.username.toLowerCase() !== linkUser.toLowerCase()) {
+        if (countEl) countEl.textContent = "Loading…";
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Fetching ${label} games for <b>${escapeHtml(linkUser)}</b>…</div>`;
+        fetchExternalGames(site, linkUser, false)
+          .then(() => { if (profGameSrc === site) renderProfile(); })
+          .catch(err => {
+            extGamesCache[site] = { username: linkUser, games: [], error: err.message };
+            if (profGameSrc === site) renderProfile();
+          });
+        return;
+      }
+      if (cached.error) {
+        if (countEl) countEl.textContent = "";
+        box.innerHTML = `<div style="font-size:12px;color:#fca5a5;padding:8px 0;">${escapeHtml(cached.error)}</div>`;
+        return;
+      }
+      const arr = cached.games || [];
+      if (countEl) countEl.textContent = arr.length ? `${arr.length} imported` : "";
+      if (!arr.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">No recent ${label} games found for <b>${escapeHtml(linkUser)}</b>.</div>`;
+        return;
+      }
+      const limit = expanded ? arr.length : Math.min(4, arr.length);
+      const shown = arr.slice(0, limit);
+      const hidden = arr.length - limit;
+      box.innerHTML = shown.map(g => {
+        const pillCls = g.outcome === "win" ? "w" : (g.outcome === "loss" ? "l" : "d");
+        const pillTxt = g.outcome === "win" ? "WIN" : (g.outcome === "loss" ? "LOSS" : "DRAW");
+        const safeUrl = g.url && /^https:\/\//.test(g.url) ? g.url : "";
+        return `
+          <div class="hist-row">
+            <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <span class="res-pill ${pillCls}">${pillTxt}</span><strong>vs. ${escapeHtml(g.opponent)}</strong>
+              <span style="color:var(--text-muted);margin-left:5px;font-size:11px;">${escapeHtml(g.time_control)} · ${escapeHtml(g.result)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              ${safeUrl ? `<a class="btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener" title="Open on ${label}" style="padding:4px 6px;font-size:11px;text-decoration:none;">↗</a>` : ""}
+              <button class="btn" style="padding:4px 8px;font-size:11px;" data-ext-az="${escapeHtml(g.id)}">Analyze</button>
+            </div>
+          </div>
+        `;
+      }).join("") + (arr.length > 4
+        ? `<button type="button" class="btn hist-more-btn" data-toggle-more="1">${expanded ? "Show Less ▲" : `View More (${hidden} older) ▼`}</button>`
+        : "");
+      box.querySelector("[data-toggle-more]")?.addEventListener("click", onToggle);
+      box.querySelectorAll("[data-ext-az]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const found = arr.find(x => String(x.id) === btn.dataset.extAz);
+          if (!found?.pgn) return;
+          modal.classList.remove("open");
+          switchView("analyze");
+          loadAndAnalyze(found.pgn, null);
+        });
+      });
+    }
 
     function renderAvatarPicker() {
       const grid = document.getElementById("profAvatarGrid");
@@ -9068,12 +9156,31 @@
       renderBannerPicker();
       renderFlairPicker();
 
+      // Sync linked Chess.com & Lichess inputs
+      const ccInp = document.getElementById("profChesscomInp");
+      const liInp = document.getElementById("profLichessInp");
+      const ccBtn = document.getElementById("btnLinkChesscom");
+      const liBtn = document.getElementById("btnLinkLichess");
+      if (ccInp && document.activeElement !== ccInp) ccInp.value = user.chesscom_user || "";
+      if (liInp && document.activeElement !== liInp) liInp.value = user.lichess_user || "";
+      if (ccBtn) ccBtn.textContent = user.chesscom_user ? "Update" : "Link";
+      if (liBtn) liBtn.textContent = user.lichess_user ? "Update" : "Link";
+
+      document.querySelectorAll("#profGamesTabs [data-pggsrc]").forEach(b => b.classList.toggle("active", b.dataset.pggsrc === profGameSrc));
       const list = document.getElementById("profGames");
       const countEl = document.getElementById("profGamesCount");
-      renderGamesListWithMore(list, countEl, games, user.username, profGamesExpanded, () => {
-        profGamesExpanded = !profGamesExpanded;
-        renderProfile();
-      }, "data-analyze-gid");
+      if (profGameSrc === "paper") {
+        renderGamesListWithMore(list, countEl, games, user.username, profGamesExpanded, () => {
+          profGamesExpanded = !profGamesExpanded;
+          renderProfile();
+        }, "data-analyze-gid");
+      } else {
+        const linkUser = profGameSrc === "chesscom" ? user.chesscom_user : user.lichess_user;
+        renderExternalGamesList(list, countEl, profGameSrc, linkUser, profGamesExpanded, () => {
+          profGamesExpanded = !profGamesExpanded;
+          renderProfile();
+        });
+      }
     }
 
     async function syncThemeCode(code) {
@@ -9664,6 +9771,13 @@
         dot.title = p.online ? "Online now" : "Offline";
         const bioEl = document.getElementById("pubProfBio");
         if (bioEl) bioEl.textContent = p.bio || "";
+        const lnkEl = document.getElementById("pubProfLinked");
+        if (lnkEl) {
+          const chips = [];
+          if (p.chesscom_user) chips.push(`<a class="linked-chip cc" href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_user)}" target="_blank" rel="noopener">♟ ${escapeHtml(p.chesscom_user)} ↗</a>`);
+          if (p.lichess_user) chips.push(`<a class="linked-chip li" href="https://lichess.org/@/${encodeURIComponent(p.lichess_user)}" target="_blank" rel="noopener">♞ ${escapeHtml(p.lichess_user)} ↗</a>`);
+          lnkEl.innerHTML = chips.join("");
+        }
         const tot = (p.wins || 0) + (p.losses || 0) + (p.draws || 0);
         const wr = tot ? Math.round((p.wins / tot) * 100) : 0;
         document.getElementById("pubProfWld").textContent = `${p.wins}W / ${p.losses}L / ${p.draws}D${tot ? ` (${wr}% win rate)` : ""}`;
@@ -9803,6 +9917,63 @@
         renderProfile();
         showGlobalToast("Bio saved!", "ok");
       } catch (err) { setMsg(err.message, true); }
+    });
+
+    // Linked Chess.com / Lichess account handlers + Refresh button
+    const linkExternalAccount = async (site, inputId, btnId) => {
+      if (!user) return;
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      const label = site === "chesscom" ? "Chess.com" : "Lichess";
+      const val = (inp?.value || "").trim().replace(/^@/, "");
+      const field = site === "chesscom" ? "chesscom_user" : "lichess_user";
+      if (btn) { btn.disabled = true; btn.textContent = "…"; }
+      try {
+        if (val) {
+          // Verify account exists and fetch games immediately
+          await fetchExternalGames(site, val, true);
+        } else {
+          extGamesCache[site] = null;
+        }
+        const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ [field]: val }) });
+        user = data.user;
+        if (val) { profGameSrc = site; profGamesExpanded = false; }
+        renderProfile();
+        showGlobalToast(val ? `Linked ${label}: ${val}!` : `Unlinked ${label}.`, "ok");
+      } catch (err) {
+        showGlobalToast(err.message, "err");
+        setMsg(err.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = user?.[field] ? "Update" : "Link"; }
+      }
+    };
+    document.getElementById("btnLinkChesscom")?.addEventListener("click", () => linkExternalAccount("chesscom", "profChesscomInp", "btnLinkChesscom"));
+    document.getElementById("btnLinkLichess")?.addEventListener("click", () => linkExternalAccount("lichess", "profLichessInp", "btnLinkLichess"));
+    document.getElementById("profChesscomInp")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); linkExternalAccount("chesscom", "profChesscomInp", "btnLinkChesscom"); } });
+    document.getElementById("profLichessInp")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); linkExternalAccount("lichess", "profLichessInp", "btnLinkLichess"); } });
+    document.querySelectorAll("#profGamesTabs [data-pggsrc]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        profGameSrc = btn.dataset.pggsrc;
+        profGamesExpanded = false;
+        renderProfile();
+      });
+    });
+    document.getElementById("btnRefreshGames")?.addEventListener("click", async e => {
+      if (!user) return;
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spin-txt">↻</span> Refresh`;
+      try {
+        const jobs = [loadMe()];
+        if (user.chesscom_user) jobs.push(fetchExternalGames("chesscom", user.chesscom_user, true).catch(() => {}));
+        if (user.lichess_user) jobs.push(fetchExternalGames("lichess", user.lichess_user, true).catch(() => {}));
+        await Promise.all(jobs);
+        renderProfile();
+        showGlobalToast("Game history refreshed!", "ok");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Refresh";
+      }
     });
     document.getElementById("btnCopyMyTheme")?.addEventListener("click", async () => {
       const code = encodeThemeCode();
