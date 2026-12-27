@@ -2635,6 +2635,114 @@
 
   // Global view switching
   let currentView = "analyze";
+  /* ───── Title Tooltips (exact labels) ───── */
+  const TITLE_TOOLTIPS = {
+    BM: "Blundermaster",
+    CM: "Candidates Master",
+    FM: "FIDE Master",
+    IM: "International Master",
+    GM: "Grandmaster",
+    SGM: "Super Grandmaster",
+    PM: "Papermaster",
+    OWNER: "Owner and Creator of this website!",
+    ADMIN: "Site Administrator"
+  };
+  function getTitleTooltip(label) {
+    const key = String(label || "").trim().toUpperCase();
+    return TITLE_TOOLTIPS[key] || "";
+  }
+
+  /* ───── News & Changelogs Data ───── */
+  const NEWS_VER = "v2.0.0";
+  const NEWS_ENTRIES = [
+    {
+      ver: "v2.0.0",
+      date: "Dec 27, 2026",
+      kind: "feature",
+      title: "Season 2: Identity, Rematch Scores & Safety",
+      items: [
+        "<strong>Emoji Flairs:</strong> Pick any emoji flair to display next to your name across PaperChess.",
+        "<strong>Profile Banners:</strong> Choose from 7 gradient banners or upload a custom banner image.",
+        "<strong>Rematch Series Scores:</strong> Live head-to-head scores (e.g. <code>2 – 1</code>) track automatically across rematches with automatic color swaps.",
+        "<strong>Blocking &amp; Reporting:</strong> Block or report players right from their profile, with a full Admin Reports queue.",
+        "<strong>Streamer Mode:</strong> Hide online chat, blur room codes, and censor opponent names in one toggle (Settings → Play).",
+        "<strong>Title Tooltips:</strong> Hover over <code>BM</code>, <code>CM</code>, <code>FM</code>, <code>IM</code>, <code>GM</code>, <code>SGM</code>, <code>PM</code>, or <code>OWNER</code> to see what each title means.",
+        "<strong>News &amp; Changelogs Tab:</strong> You're reading it! New drops light up a green unread dot."
+      ]
+    },
+    {
+      ver: "v1.5.0",
+      date: "Dec 27, 2026",
+      kind: "feature",
+      title: "Live on Render, Chess960, Position Builder & Theme Codes",
+      items: [
+        "<strong>Custom Position Builder:</strong> Right-click any square in Pass &amp; Play → Custom to place pieces, pick turn, and set time control — plus free drag-and-drop.",
+        "<strong>Chess960 (Fischer Random):</strong> Shuffle valid random back ranks with <code>[SetUp \"1\"]</code> PGN export into Analyze.",
+        "<strong>Shareable Theme Codes:</strong> Copy &amp; apply <code>PC1-…</code> codes from Settings → Look or any player's profile.",
+        "<strong>Profile Pictures &amp; Bios:</strong> 14 preset avatars + canvas-resized photo upload, custom bio, W/L/D bar, and <code>View More</code> on Recent Games.",
+        "<strong>Levy Avatar Glow-Up &amp; Direct Challenge Fixes:</strong> Fixed Levy's hair, queued WebSocket challenges cleanly, and added global feedback toasts."
+      ]
+    },
+    {
+      ver: "v1.4.0",
+      date: "Dec 26, 2026",
+      kind: "update",
+      title: "4 Animated Coaches, TTS Voices & Vs. Coach Mode",
+      items: [
+        "<strong>4 Coaches (1,500+ lines):</strong> Paper (head-bob), Shrimp (talking tabby-white cat), Levy Chessman, and Maggy Carl.",
+        "<strong>Vs. Coach (Learn tab):</strong> Play your active coach across 4 difficulties with a live eval bar and move badges.",
+        "<strong>Coach TTS:</strong> Browser Speech (free) or Local Neural Piper/Kokoro with spoken SAN humanizer.",
+        "<strong>5-Tab Settings:</strong> Custom board colors, 3 SVG piece sets, custom RMB arrow colors, sound uploads, and renameable move badges."
+      ]
+    },
+    {
+      ver: "v1.3.0",
+      date: "Dec 25, 2026",
+      kind: "fix",
+      title: "Brilliant Detection Fix, 13th Move Label & Friends",
+      items: [
+        "<strong>Fixed Brilliant (<code>!!</code>):</strong> Now properly detects piece sacrifice offers like <code>15. Rxh6</code>, <code>16. Ne4</code>, and Legal's Trap.",
+        "<strong>Added Forced Move Label:</strong> Green right-arrow badge whenever only one legal move exists.",
+        "<strong>Friends, Profiles, Spectating &amp; Saved Analyses:</strong> Live online matchmaking, room links, chat, and notifications bell."
+      ]
+    }
+  ];
+
+  let newsFilter = "all";
+  function renderNewsView() {
+    const box = document.getElementById("newsList");
+    if (!box) return;
+    localStorage.setItem("paperchess_last_news_ver", NEWS_VER);
+    const dot = document.getElementById("newsUnreadDot");
+    if (dot) dot.style.display = "none";
+    document.querySelectorAll("#newsFilterPills [data-newsfilter]").forEach(b => b.classList.toggle("active", b.dataset.newsfilter === newsFilter));
+    const list = NEWS_ENTRIES.filter(e => newsFilter === "all" || e.kind === newsFilter);
+    if (!list.length) {
+      box.innerHTML = `<div class="news-card"><div style="color:var(--text-muted);font-size:13px;">No entries in this category yet.</div></div>`;
+      return;
+    }
+    box.innerHTML = list.map(e => `
+      <article class="news-card">
+        <div class="news-card-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="news-ver">${e.ver}</span>
+            <span class="utag ${e.kind === "feature" ? "green" : e.kind === "fix" ? "red" : "blue"}">${e.kind.toUpperCase()}</span>
+          </div>
+          <span style="font-size:11.5px;color:var(--text-muted);">${e.date}</span>
+        </div>
+        <h3>${e.title}</h3>
+        <ul class="news-items">${e.items.map(i => `<li>${i}</li>`).join("")}</ul>
+      </article>
+    `).join("");
+  }
+  document.querySelectorAll("#newsFilterPills [data-newsfilter]").forEach(btn => {
+    btn.addEventListener("click", () => { newsFilter = btn.dataset.newsfilter; renderNewsView(); });
+  });
+  if (localStorage.getItem("paperchess_last_news_ver") !== NEWS_VER) {
+    const dot = document.getElementById("newsUnreadDot");
+    if (dot) dot.style.display = "block";
+  }
+
   window.switchView = function (id) {
     currentView = id;
     document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === id));
@@ -2643,6 +2751,7 @@
     if (id === "bots" && typeof BotsGame !== "undefined") BotsGame.ensureInit();
     if (id === "puzzles" && typeof PuzzlesApp !== "undefined") PuzzlesApp.ensureInit();
     if (id === "learn" && typeof LearnApp !== "undefined") LearnApp.ensureInit();
+    if (id === "news") renderNewsView();
   };
 
   document.querySelectorAll(".nav-tab").forEach(btn => {
@@ -3458,7 +3567,8 @@
     let _spectateRoom = null;
     let _joinRoom = null;
     let _sendChallenge = null;
-    let onlineOpp = null; // { username, tag, tagColor, elo }
+    let onlineOpp = null; // { username, tag, tagColor, elo, avatar, flair }
+    let onlineSeriesScore = null; // { white, black }
     let onlineYou = null; // { username, tag, tagColor, elo }
     let onlinePgnOverride = null;
     let selectedBot = BOT_ROSTER[0];
@@ -3727,9 +3837,18 @@
         el.style.display = "inline-block";
         el.textContent = bot.title;
         el.className = "title-pill " + (bot.titleClass || bot.title.toLowerCase());
+        el.title = getTitleTooltip(bot.title) || bot.title;
       } else {
         el.style.display = "none";
+        el.title = "";
       }
+    }
+
+    function fmtScoreNum(n) {
+      return Number.isInteger(n) ? String(n) : Number(n || 0).toFixed(1);
+    }
+    function streamMask(name, fallback = "Opponent") {
+      return (typeof prefs !== "undefined" && prefs.streamerMode) ? fallback : name;
     }
 
     function renderBotHeaders() {
@@ -3766,48 +3885,61 @@
 
           const tAv = document.getElementById("botTopAvatar");
           setOnlineAvatarEl(tAv, onlineOpp);
-          document.getElementById("botTopName").textContent = onlineOpp.username;
+          const oppDisp = `${streamMask(onlineOpp.username, "Black")}${onlineOpp.flair && !(typeof prefs !== "undefined" && prefs.streamerMode) ? " " + onlineOpp.flair : ""}`;
+          const youDisp = `${streamMask(onlineYou.username, "White")}${onlineYou.flair && !(typeof prefs !== "undefined" && prefs.streamerMode) ? " " + onlineYou.flair : ""}`;
+          document.getElementById("botTopName").textContent = oppDisp;
           document.getElementById("botTopElo").textContent = `(${onlineOpp.elo})`;
           const tt = document.getElementById("botTopTitle");
-          if (onlineOpp.tag) { tt.style.display = "inline-block"; tt.textContent = onlineOpp.tag; tt.className = `utag ${onlineOpp.tagColor || "green"}`; }
+          if (onlineOpp.tag) { tt.style.display = "inline-block"; tt.textContent = onlineOpp.tag; tt.className = `utag ${onlineOpp.tagColor || "green"}`; tt.title = getTitleTooltip(onlineOpp.tag); }
           else tt.style.display = "none";
-          document.getElementById("botChatBubble").textContent = `Spectating · ${state.turn === "w" ? `${onlineYou.username} to move` : `${onlineOpp.username} to move`}`;
+          document.getElementById("botChatBubble").textContent = `Spectating · ${state.turn === "w" ? `${youDisp} to move` : `${oppDisp} to move`}`;
 
           const uAv = document.getElementById("botUserAvatar");
           uAv.className = "player-avatar white";
           setOnlineAvatarEl(uAv, onlineYou);
-          document.getElementById("botUserSideLbl").textContent = `(${onlineYou.username} · ${onlineYou.elo})`;
+          document.getElementById("botUserSideLbl").textContent = `(${youDisp} · ${onlineYou.elo})`;
           return;
         }
         const hAv = document.getElementById("botHeroAvatar");
         hAv.classList.remove("has-svg");
         hAv.textContent = "🌐";
-        document.getElementById("botHeroName").textContent = onlineInMatch ? `vs. ${oppName}` : "Online Lobby";
-        document.getElementById("botHeroElo").textContent = onlineRoomCode ? `#${onlineRoomCode}` : "LIVE";
+        const isSm = typeof prefs !== "undefined" && prefs.streamerMode;
+        const safeOpp = isSm ? "Opponent" : oppName;
+        const safeYou = isSm ? "You" : youName;
+        const mySc = onlineSeriesScore ? (userColor === "w" ? onlineSeriesScore.white : onlineSeriesScore.black) : 0;
+        const opSc = onlineSeriesScore ? (userColor === "w" ? onlineSeriesScore.black : onlineSeriesScore.white) : 0;
+        const hasSeries = onlineSeriesScore && (mySc > 0 || opSc > 0);
+        const oppFlairStr = (!isSm && onlineOpp?.flair) ? ` ${onlineOpp.flair}` : "";
+        const youFlairStr = (!isSm && onlineYou?.flair) ? ` ${onlineYou.flair}` : "";
+        document.getElementById("botHeroName").innerHTML = onlineInMatch
+          ? `vs. ${safeOpp}${oppFlairStr}${hasSeries ? `<span class="series-score-pill" title="Head-to-head series score">${fmtScoreNum(mySc)} – ${fmtScoreNum(opSc)}</span>` : ""}`
+          : "Online Lobby";
+        document.getElementById("botHeroElo").textContent = onlineRoomCode ? (isSm ? "#••••••" : `#${onlineRoomCode}`) : "LIVE";
         document.getElementById("botHeroBio").textContent = onlineInMatch
           ? `Rated if both players are signed in · ${userColor === "w" ? "You play White" : "You play Black"}.`
           : "Quick Match, share a room link, or watch a live game below.";
         document.getElementById("botHeroTitle").style.display = "none";
 
         const tAv = document.getElementById("botTopAvatar");
-        if (onlineOpp) setOnlineAvatarEl(tAv, onlineOpp);
-        else { tAv.classList.remove("has-svg"); tAv.textContent = "🌐"; }
-        document.getElementById("botTopName").textContent = oppName;
+        if (onlineOpp && !isSm) setOnlineAvatarEl(tAv, onlineOpp);
+        else { tAv.classList.remove("has-svg"); tAv.textContent = isSm ? "🎭" : (onlineOpp ? (onlineOpp.username[0] || "O").toUpperCase() : "🌐"); }
+        document.getElementById("botTopName").innerHTML = `${safeOpp}${oppFlairStr}${hasSeries ? `<span class="series-score-pill" title="Opponent series score">${fmtScoreNum(opSc)}</span>` : ""}`;
         document.getElementById("botTopElo").textContent = onlineOpp ? `(${onlineOpp.elo})` : "";
         const tt = document.getElementById("botTopTitle");
-        if (onlineOpp?.tag) {
+        if (onlineOpp?.tag && !isSm) {
           tt.style.display = "inline-block";
           tt.textContent = onlineOpp.tag;
           tt.className = `utag ${onlineOpp.tagColor || "green"}`;
+          tt.title = getTitleTooltip(onlineOpp.tag);
         } else tt.style.display = "none";
         document.getElementById("botChatBubble").textContent = onlineInMatch
-          ? `Live match · ${state.turn === userColor ? "Your move" : `${oppName}'s move`}`
+          ? `Live match · ${state.turn === userColor ? "Your move" : `${safeOpp}'s move`}`
           : "Find a match or share a room code.";
 
         const uAv = document.getElementById("botUserAvatar");
         uAv.className = "player-avatar " + (userColor === "w" ? "white" : "black");
         setOnlineAvatarEl(uAv, onlineYou || { username: youName, avatar: (typeof AuthApp !== "undefined" && AuthApp.getUser()?.avatar) || "" });
-        document.getElementById("botUserSideLbl").textContent = `(${youName}${onlineYou?.elo ? ` · ${onlineYou.elo}` : ""})`;
+        document.getElementById("botUserSideLbl").innerHTML = `(${safeYou}${youFlairStr}${onlineYou?.elo ? ` · ${onlineYou.elo}` : ""})${hasSeries ? `<span class="series-score-pill" title="Your series score">${fmtScoreNum(mySc)}</span>` : ""}`;
         return;
       }
 
@@ -3942,7 +4074,7 @@
           const card = document.createElement("button");
           card.className = "bot-card" + (bot.id === selectedBot.id ? " active" : "");
           card.dataset.botId = bot.id;
-          const titleHtml = bot.title ? `<span class="title-pill ${bot.titleClass || bot.title.toLowerCase()}">${bot.title}</span>` : "";
+          const titleHtml = bot.title ? `<span class="title-pill ${bot.titleClass || bot.title.toLowerCase()}" title="${getTitleTooltip(bot.title) || bot.title}">${bot.title}</span>` : "";
           card.innerHTML = `
             <div class="bot-avatar ${BOT_AVATARS[bot.id] ? "has-svg" : ""}">${BOT_AVATARS[bot.id] || bot.avatar}</div>
             <div class="bot-card-info">
@@ -4909,10 +5041,11 @@
       }
 
       function addChatLine(from, tag, tagColor, text) {
+        if (typeof prefs !== "undefined" && prefs.streamerMode) return;
         const log = document.getElementById("onlineChatLog");
         if (!log) return;
         const safe = s => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-        const tagSpan = tag ? `<span class="utag ${["green","purple","gold","red","blue","grey"].includes(tagColor)?tagColor:"green"}" style="margin-right:4px;">${safe(tag)}</span>` : "";
+        const tagSpan = tag ? `<span class="utag ${["green","purple","gold","red","blue","grey"].includes(tagColor)?tagColor:"green"}" title="${safe(getTitleTooltip(tag))}" style="margin-right:4px;">${safe(tag)}</span>` : "";
         const div = document.createElement("div");
         div.innerHTML = `${tagSpan}<b>${safe(from)}:</b> ${safe(text)}`;
         log.appendChild(div);
@@ -4923,6 +5056,7 @@
         const box = document.getElementById("liveGamesList");
         if (!box) return;
         const safe = s => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+        const isSm = typeof prefs !== "undefined" && prefs.streamerMode;
         if (!Array.isArray(games) || !games.length) {
           box.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);padding:6px 0;">No live games right now.</div>`;
           return;
@@ -4930,9 +5064,9 @@
         box.innerHTML = games.map(g => `
           <div class="live-game-row">
             <div class="live-game-names">
-              <span class="user-link" data-open-profile="${safe(g.white.username)}">${safe(g.white.username)}</span>
+              <span class="user-link" ${isSm ? "" : `data-open-profile="${safe(g.white.username)}"`}>${isSm ? "Player 1" : safe(g.white.username)}</span>
               <span style="color:var(--text-muted);">vs</span>
-              <span class="user-link" data-open-profile="${safe(g.black.username)}">${safe(g.black.username)}</span>
+              <span class="user-link" ${isSm ? "" : `data-open-profile="${safe(g.black.username)}"`}>${isSm ? "Player 2" : safe(g.black.username)}</span>
               <div style="font-size:10px;color:var(--text-dim);">${safe(g.tc)} · ${g.moveCount} ply · 👁 ${g.spectators || 0}</div>
             </div>
             <button class="btn" data-watch-code="${safe(g.code)}" style="padding:4px 8px;font-size:11px;">Watch</button>
@@ -5046,7 +5180,8 @@
             pendingChallenge = m;
             if (typeof NotifsApp !== "undefined") NotifsApp.addChallenge(m.from, m.tc);
             const toast = document.getElementById("challengeToast");
-            document.getElementById("challengeToastTitle").textContent = `⚔ ${m.from.username} challenged you!`;
+            const chalFrom = (typeof prefs !== "undefined" && prefs.streamerMode) ? "Someone" : m.from.username;
+            document.getElementById("challengeToastTitle").textContent = `⚔ ${chalFrom} challenged you!`;
             document.getElementById("challengeToastSub").textContent = `${m.from.elo} Elo · ${m.tc}`;
             document.getElementById("btnAcceptChallenge").textContent = "Accept";
             document.getElementById("btnDeclineChallenge").textContent = "Decline";
@@ -5191,6 +5326,7 @@
             flipped = userColor === "b";
             onlineYou = userColor === "w" ? m.white : m.black;
             onlineOpp = userColor === "w" ? m.black : m.white;
+            onlineSeriesScore = m.seriesScore || { white: 0, black: 0 };
             tcBaseMs = m.baseMs;
             tcIncMs = m.incMs;
             timeMs = { ...m.timeMs };
@@ -5258,6 +5394,7 @@
             premoveQueue = [];
             document.getElementById("onlineDrawBanner").classList.remove("show");
             if (m.timeMs) { timeMs = { ...m.timeMs }; renderClocks(); }
+            if (m.seriesScore) { onlineSeriesScore = m.seriesScore; renderBotHeaders(); }
             if (m.kind === "draw") {
               showBotEnding({ kind: "draw", reason: m.drawReason || "Agreement" }, true);
             } else {
@@ -5622,7 +5759,8 @@
       respondChallenge: (from, accept) => { ensureInit(); _respondChallenge?.(from, accept); },
       ensureOnlineWs: () => { ensureInit(); _connectWs?.(); },
       reconnectWs: () => { ensureInit(); _reconnectWs?.(); },
-      refreshPieces: () => { if (initialized) renderBoard(); }
+      refreshPieces: () => { if (initialized) renderBoard(); },
+      refreshHeaders: () => { if (initialized) renderBotHeaders(); }
     };
   })();
 
@@ -7985,6 +8123,7 @@
     legal: true,
     sound: true,
     soundPack: "default",
+    streamerMode: false,
     ttsEnabled: false,
     ttsBackend: "browser",
     customBoard: { light: "#a8adb5", dark: "#4b5059", lastL: "#7fb07a", lastD: "#4a754c" },
@@ -8284,6 +8423,12 @@
     document.body.classList.toggle("hide-coords", !prefs.coords);
     document.body.classList.toggle("no-piece-anim", !prefs.anims);
     document.body.classList.toggle("hide-legal", !prefs.legal);
+    document.body.classList.toggle("streamer-mode", !!prefs.streamerMode);
+    const smPill = document.getElementById("streamerPill");
+    if (smPill) smPill.style.display = prefs.streamerMode ? "inline-flex" : "none";
+    const smCheck = document.getElementById("setStreamer");
+    if (smCheck) smCheck.checked = !!prefs.streamerMode;
+    if (typeof BotsGame !== "undefined" && BotsGame.refreshHeaders) BotsGame.refreshHeaders();
 
     if (Sound.isEnabled() !== prefs.sound) {
       Sound.toggle();
@@ -8481,6 +8626,12 @@
   document.getElementById("setCoords").addEventListener("change", e => { prefs.coords = e.target.checked; savePrefs(); applyPrefs(); });
   document.getElementById("setAnims").addEventListener("change", e => { prefs.anims = e.target.checked; savePrefs(); applyPrefs(); });
   document.getElementById("setLegal").addEventListener("change", e => { prefs.legal = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setStreamer")?.addEventListener("change", e => {
+    prefs.streamerMode = e.target.checked;
+    savePrefs();
+    applyPrefs();
+    showSettingsToast(prefs.streamerMode ? "Streamer Mode ON — chat hidden & names censored." : "Streamer Mode OFF.");
+  });
 
   // Keep top-bar sound toggle synced with Settings
   document.getElementById("btnSound").addEventListener("click", () => {
@@ -8533,7 +8684,89 @@
     function tagHtml(tag, color) {
       if (!tag) return "";
       const c = ["green","purple","gold","red","blue","grey"].includes(color) ? color : "green";
-      return `<span class="utag ${c}">${escapeHtml(tag)}</span>`;
+      const tip = getTitleTooltip(tag);
+      return `<span class="utag ${c}"${tip ? ` title="${escapeHtml(tip)}"` : ""}>${escapeHtml(tag)}</span>`;
+    }
+
+    const BANNER_PRESETS = [
+      ["emerald", "Emerald",  "linear-gradient(135deg,#064e3b 0%,#0f172a 55%,#16a34a 100%)"],
+      ["crimson", "Crimson",  "linear-gradient(135deg,#450a0a 0%,#18181b 55%,#dc2626 100%)"],
+      ["ocean",   "Ocean",    "linear-gradient(135deg,#0c4a6e 0%,#0f172a 55%,#0284c7 100%)"],
+      ["sunset",  "Sunset",   "linear-gradient(135deg,#4c1d95 0%,#7c2d12 60%,#f59e0b 100%)"],
+      ["royal",   "Royal",    "linear-gradient(135deg,#1e1b4b 0%,#3b0764 55%,#a855f7 100%)"],
+      ["gold",    "Gold",     "linear-gradient(135deg,#27272a 0%,#713f12 55%,#eab308 100%)"],
+      ["void",    "Void",     "linear-gradient(135deg,#09090b 0%,#1e293b 65%,#334155 100%)"]
+    ];
+    const FLAIR_PRESETS = ["🔥","👑","♟️","⚡","🐱","💀","😎","🎯","💎","🏆","🌟","🧠","👻","🤖","🍕","❤️"];
+
+    function applyBannerToEl(el, banner) {
+      if (!el) return;
+      const b = String(banner || "").trim();
+      el.innerHTML = el.id === "profBanner"
+        ? `<button type="button" class="prof-banner-edit" id="btnProfBannerToggle" title="Change profile banner">🎨 Banner</button>`
+        : "";
+      if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b)) {
+        el.style.background = "#0f172a";
+        const img = document.createElement("img");
+        img.src = b; img.alt = "";
+        el.insertBefore(img, el.firstChild);
+      } else if (b.startsWith("preset:")) {
+        const found = BANNER_PRESETS.find(x => x[0] === b.slice(7));
+        el.style.background = found ? found[2] : BANNER_PRESETS[0][2];
+      } else {
+        el.style.background = BANNER_PRESETS[0][2];
+      }
+      if (el.id === "profBanner") {
+        el.querySelector("#btnProfBannerToggle")?.addEventListener("click", () => {
+          const box = document.getElementById("profBannerPicker");
+          if (!box) return;
+          const show = box.style.display === "none";
+          box.style.display = show ? "block" : "none";
+          if (show) renderBannerPicker();
+        });
+      }
+    }
+
+    function flairHtml(flair) {
+      if (!flair) return "";
+      return `<span class="user-flair">${escapeHtml(flair)}</span>`;
+    }
+
+    function renderBannerPicker() {
+      const grid = document.getElementById("profBannerGrid");
+      if (!grid || !user) return;
+      grid.innerHTML = BANNER_PRESETS.map(([id, lbl, grad]) =>
+        `<button type="button" class="banner-opt${user.banner === "preset:" + id ? " active" : ""}" data-bn-pick="preset:${id}" title="${lbl}" style="background:${grad};"></button>`
+      ).join("");
+      grid.querySelectorAll("[data-bn-pick]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ banner: btn.dataset.bnPick }) });
+            user = data.user;
+            renderProfile();
+            showGlobalToast("Banner updated!", "ok");
+          } catch (err) { setMsg(err.message, true); }
+        });
+      });
+    }
+
+    function renderFlairPicker() {
+      const grid = document.getElementById("profFlairGrid");
+      if (!grid || !user) return;
+      grid.innerHTML = FLAIR_PRESETS.map(em =>
+        `<button type="button" class="flair-opt${user.flair === em ? " active" : ""}" data-fl-pick="${em}">${em}</button>`
+      ).join("");
+      grid.querySelectorAll("[data-fl-pick]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ flair: btn.dataset.flPick }) });
+            user = data.user;
+            renderAccountPill();
+            renderProfile();
+            showGlobalToast(`Flair set to ${btn.dataset.flPick}!`, "ok");
+          } catch (err) { setMsg(err.message, true); }
+        });
+      });
     }
 
     function renderAccountPill() {
@@ -8544,7 +8777,7 @@
         return;
       }
       btn.classList.add("signed");
-      btn.innerHTML = `${renderUserAvatarBadge(user.avatar, user.username, 20)}${tagHtml(user.tag, user.tag_color)}<span>${escapeHtml(user.username)}</span><span style="color:var(--green-bright);font-variant-numeric:tabular-nums;">${user.elo_rapid}</span>`;
+      btn.innerHTML = `${renderUserAvatarBadge(user.avatar, user.username, 20)}${tagHtml(user.tag, user.tag_color)}<span>${escapeHtml(user.username)}${flairHtml(user.flair)}</span><span style="color:var(--green-bright);font-variant-numeric:tabular-nums;">${user.elo_rapid}</span>`;
     }
 
     function computeGameOutcomeBadge(g, ownerName) {
@@ -8661,6 +8894,9 @@
 
     function renderProfile() {
       if (!user) return;
+      applyBannerToEl(document.getElementById("profBanner"), user.banner);
+      const flBtn = document.getElementById("profFlairShow");
+      if (flBtn) flBtn.textContent = user.flair || "＋";
       const avEl = document.getElementById("profAvatar");
       if (avEl) avEl.innerHTML = renderUserAvatarInner(user.avatar, user.username);
       document.getElementById("profName").textContent = user.username;
@@ -8689,6 +8925,8 @@
       const pLbl = document.getElementById("profThemeLabel");
       if (pLbl) pLbl.textContent = thSum.label;
       renderAvatarPicker();
+      renderBannerPicker();
+      renderFlairPicker();
 
       const list = document.getElementById("profGames");
       const countEl = document.getElementById("profGamesCount");
@@ -8753,7 +8991,7 @@
             <div style="display:flex;align-items:center;gap:6px;min-width:0;">
               ${renderUserAvatarBadge(p.avatar, p.username, 22)}
               ${tagHtml(p.tag, p.tag_color)}
-              <strong class="user-link" data-open-prof="${escapeHtml(p.username)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.username)}</strong>
+              <strong class="user-link" data-open-prof="${escapeHtml(p.username)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.username)}${flairHtml(p.flair)}</strong>
             </div>
             <span style="font-size:11px;color:var(--text-muted);text-align:right;">${p.wins}W/${p.losses}L</span>
             <strong style="text-align:right;color:var(--green-bright);font-variant-numeric:tabular-nums;">${p[key]}</strong>
@@ -8890,7 +9128,164 @@
     document.querySelectorAll(".auth-tab").forEach(b => b.addEventListener("click", () => switchAuthTab(b.dataset.authtab)));
     document.querySelectorAll("[data-lbmode]").forEach(b => b.addEventListener("click", () => loadLeaderboard(b.dataset.lbmode)));
     document.getElementById("adminSearch").addEventListener("input", renderAdminUsers);
+    async function loadBlockedPlayers() {
+      const box = document.getElementById("blockedPlayersList");
+      if (!box) return;
+      if (!user) { box.innerHTML = `<span style="color:var(--text-muted);">Sign in to manage blocked players.</span>`; return; }
+      try {
+        const data = await api("/api/blocks");
+        const list = data.blocked || [];
+        if (!list.length) { box.innerHTML = `<span style="color:var(--text-muted);">No blocked players.</span>`; return; }
+        box.innerHTML = list.map(p => `
+          <div class="friend-row" style="margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${renderUserAvatarBadge(p.avatar, p.username, 22)}
+              <strong>${escapeHtml(p.username)}${flairHtml(p.flair)}</strong>
+            </div>
+            <button type="button" class="btn" data-unblock-u="${escapeHtml(p.username)}" style="padding:3px 8px;font-size:10.5px;">Unblock</button>
+          </div>
+        `).join("");
+        box.querySelectorAll("[data-unblock-u]").forEach(btn => btn.addEventListener("click", async () => {
+          try {
+            await api("/api/blocks/toggle", { method: "POST", body: JSON.stringify({ username: btn.dataset.unblockU }) });
+            loadBlockedPlayers();
+            showGlobalToast(`Unblocked ${btn.dataset.unblockU}.`, "ok");
+          } catch (err) { showGlobalToast(err.message, "err"); }
+        }));
+      } catch {}
+    }
+
+    async function loadAdminReports() {
+      const box = document.getElementById("adminReportsList");
+      const badge = document.getElementById("adminReportBadge");
+      if (!box) return;
+      try {
+        const data = await api("/api/admin/reports");
+        const rows = data.reports || [];
+        const openCount = rows.filter(r => r.status === "open").length;
+        if (badge) { badge.style.display = openCount ? "inline-block" : "none"; badge.textContent = String(openCount); }
+        if (!rows.length) { box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">No reports submitted.</div>`; return; }
+        box.innerHTML = rows.map(r => `
+          <div class="report-card ${r.status !== "open" ? "resolved" : ""}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+              <div><strong>${escapeHtml(r.target_username)}</strong> <span class="utag red">${escapeHtml(r.reason)}</span></div>
+              <span class="utag ${r.status === "open" ? "gold" : "grey"}">${escapeHtml(r.status.toUpperCase())}</span>
+            </div>
+            <div style="color:var(--text-dim);margin-bottom:6px;">By <b>${escapeHtml(r.reporter || "Unknown")}</b>${r.details ? ` — ${escapeHtml(r.details)}` : ""}</div>
+            ${r.status === "open" ? `
+              <div style="display:flex;gap:5px;">
+                <button type="button" class="btn accent" data-rep-res="${r.id}" data-rep-st="resolved" style="padding:3px 8px;font-size:10.5px;">Resolve</button>
+                <button type="button" class="btn" data-rep-res="${r.id}" data-rep-st="dismissed" style="padding:3px 8px;font-size:10.5px;">Dismiss</button>
+              </div>` : ""}
+          </div>
+        `).join("");
+        box.querySelectorAll("[data-rep-res]").forEach(btn => btn.addEventListener("click", async () => {
+          try {
+            await api("/api/admin/reports/resolve", { method: "POST", body: JSON.stringify({ reportId: btn.dataset.repRes, status: btn.dataset.repSt }) });
+            loadAdminReports();
+          } catch (err) { setMsg(err.message, true); }
+        }));
+      } catch (err) {
+        box.innerHTML = `<div style="font-size:12px;color:#fca5a5;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
     document.getElementById("btnAdminRefresh").addEventListener("click", loadAdminUsers);
+    document.getElementById("btnAdminReportsRefresh")?.addEventListener("click", loadAdminReports);
+    document.querySelectorAll("[data-admtab]").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-admtab]").forEach(b => b.classList.toggle("active", b === btn));
+      const isRep = btn.dataset.admtab === "reports";
+      document.getElementById("admPaneUsers").style.display = isRep ? "none" : "block";
+      document.getElementById("admPaneReports").style.display = isRep ? "block" : "none";
+      if (isRep) loadAdminReports();
+    }));
+    document.getElementById("btnSettings")?.addEventListener("click", () => { loadBlockedPlayers(); });
+
+    // Banner & Flair pickers
+    document.getElementById("btnProfBannerClear")?.addEventListener("click", async () => {
+      try {
+        const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ banner: "" }) });
+        user = data.user; renderProfile(); showGlobalToast("Banner reset.", "ok");
+      } catch (err) { setMsg(err.message, true); }
+    });
+    document.getElementById("profBannerFile")?.addEventListener("change", async e => {
+      const file = e.target.files?.[0]; if (!file) return;
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => { const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error("Bad image.")); im.src = r.result; };
+          r.onerror = () => reject(new Error("Read failed.")); r.readAsDataURL(file);
+        });
+        const cv = document.createElement("canvas");
+        cv.width = 480; cv.height = 120;
+        const ctx = cv.getContext("2d");
+        const scale = Math.max(480 / img.width, 120 / img.height);
+        const w = img.width * scale, h = img.height * scale;
+        ctx.drawImage(img, (480 - w) / 2, (120 - h) / 2, w, h);
+        const dataUrl = cv.toDataURL("image/jpeg", 0.78);
+        const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ banner: dataUrl }) });
+        user = data.user; renderProfile(); showGlobalToast("Banner uploaded!", "ok");
+      } catch (err) { setMsg(err.message || "Banner upload failed.", true); }
+      finally { e.target.value = ""; }
+    });
+    document.getElementById("btnProfFlairToggle")?.addEventListener("click", () => {
+      const box = document.getElementById("profFlairPicker");
+      if (!box) return;
+      const show = box.style.display === "none";
+      box.style.display = show ? "block" : "none";
+      if (show) renderFlairPicker();
+    });
+    document.getElementById("btnProfFlairClear")?.addEventListener("click", async () => {
+      try {
+        const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ flair: "" }) });
+        user = data.user; renderAccountPill(); renderProfile(); showGlobalToast("Flair cleared.", "ok");
+      } catch (err) { setMsg(err.message, true); }
+    });
+    document.getElementById("btnProfFlairSave")?.addEventListener("click", async () => {
+      const fl = (document.getElementById("profFlairCustom")?.value || "").trim();
+      try {
+        const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ flair: fl }) });
+        user = data.user; renderAccountPill(); renderProfile(); showGlobalToast(fl ? `Flair set to ${fl}!` : "Flair cleared.", "ok");
+      } catch (err) { setMsg(err.message, true); }
+    });
+
+    // Block & Report handlers
+    const reportModal = document.getElementById("reportModal");
+    let reportTarget = "";
+    document.getElementById("btnPubBlock")?.addEventListener("click", async () => {
+      if (!activePubProfile?.profile?.username) return;
+      const uname = activePubProfile.profile.username;
+      try {
+        const res = await api("/api/blocks/toggle", { method: "POST", body: JSON.stringify({ username: uname }) });
+        showGlobalToast(res.message, "ok");
+        await openPublicProfile(uname);
+        if (modal.classList.contains("open")) loadFriends();
+      } catch (err) { showGlobalToast(err.message, "err"); }
+    });
+    document.getElementById("btnPubReport")?.addEventListener("click", () => {
+      if (!activePubProfile?.profile?.username || !reportModal) return;
+      reportTarget = activePubProfile.profile.username;
+      document.getElementById("reportTargetName").textContent = reportTarget;
+      document.getElementById("reportDetailsInput").value = "";
+      document.getElementById("reportMsg").textContent = "";
+      reportModal.classList.add("open");
+    });
+    document.getElementById("btnCloseReport")?.addEventListener("click", () => reportModal?.classList.remove("open"));
+    reportModal?.addEventListener("click", e => { if (e.target === reportModal) reportModal.classList.remove("open"); });
+    document.getElementById("formReportPlayer")?.addEventListener("submit", async e => {
+      e.preventDefault();
+      const msgEl = document.getElementById("reportMsg");
+      try {
+        const reason = document.getElementById("reportReasonSelect").value;
+        const details = document.getElementById("reportDetailsInput").value.trim();
+        await api("/api/reports", { method: "POST", body: JSON.stringify({ username: reportTarget, reason, details }) });
+        reportModal.classList.remove("open");
+        showGlobalToast(`Report submitted against ${reportTarget}.`, "ok");
+      } catch (err) {
+        msgEl.style.color = "#fca5a5";
+        msgEl.textContent = err.message;
+      }
+    });
 
     document.getElementById("formLogin").addEventListener("submit", async e => {
       e.preventDefault();
@@ -8971,7 +9366,7 @@
                 <span class="online-dot ${p.online ? "live" : ""}"></span>
                 ${renderUserAvatarBadge(p.avatar, p.username, 24)}
                 ${tagHtml(p.tag, p.tag_color)}
-                <strong class="user-link" data-open-prof="${escapeHtml(p.username)}">${escapeHtml(p.username)}</strong>
+                <strong class="user-link" data-open-prof="${escapeHtml(p.username)}">${escapeHtml(p.username)}${flairHtml(p.flair)}</strong>
                 <span style="color:var(--text-muted);">(${p.elo_rapid})</span>
               </div>
               <div style="display:flex;gap:5px;">
@@ -8994,7 +9389,7 @@
                 <span class="online-dot ${p.online ? "live" : ""}" title="${p.online ? "Online" : "Offline"}"></span>
                 ${renderUserAvatarBadge(p.avatar, p.username, 26)}
                 ${tagHtml(p.tag, p.tag_color)}
-                <strong class="user-link" data-open-prof="${escapeHtml(p.username)}">${escapeHtml(p.username)}</strong>
+                <strong class="user-link" data-open-prof="${escapeHtml(p.username)}">${escapeHtml(p.username)}${flairHtml(p.flair)}</strong>
                 <span style="color:var(--text-muted);">(${p.elo_rapid})</span>
               </div>
               <div style="display:flex;gap:5px;">
@@ -9057,7 +9452,7 @@
             <div style="display:flex;align-items:center;gap:6px;">
               <span class="online-dot ${p.online ? "live" : ""}"></span>
               ${tagHtml(p.tag, p.tag_color)}
-              <strong class="user-link" data-open-prof="${escapeHtml(p.username)}">${escapeHtml(p.username)}</strong>
+              <strong class="user-link" data-open-prof="${escapeHtml(p.username)}">${escapeHtml(p.username)}${flairHtml(p.flair)}</strong>
               <span style="color:var(--text-muted);">(${p.elo_rapid})</span>
             </div>
             <div style="display:flex;gap:5px;">
@@ -9090,6 +9485,18 @@
         activePubProfile = data;
         const p = data.profile;
         msg.textContent = "";
+        if (data.profile?.banner !== undefined) applyBannerToEl(document.getElementById("pubProfBanner"), p.banner);
+        const pubFl = document.getElementById("pubProfFlair");
+        if (pubFl) pubFl.textContent = p.flair || "";
+        const blkBtn = document.getElementById("btnPubBlock");
+        const repBtn = document.getElementById("btnPubReport");
+        if (blkBtn && repBtn) {
+          const showSafety = data.friendStatus !== "self" && !!user;
+          blkBtn.style.display = showSafety ? "" : "none";
+          repBtn.style.display = showSafety ? "" : "none";
+          blkBtn.textContent = data.isBlocked ? "Unblock" : "🚫";
+          blkBtn.title = data.isBlocked ? "Unblock player" : "Block player";
+        }
         document.getElementById("pubProfAvatar").innerHTML = renderUserAvatarInner(p.avatar, p.username);
         document.getElementById("pubProfName").textContent = p.username;
         document.getElementById("pubProfTag").innerHTML = tagHtml(p.tag, p.tag_color);

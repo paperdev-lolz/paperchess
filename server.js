@@ -117,6 +117,27 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (friend_id) REFERENCES users(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS blocks (
+    user_id INTEGER NOT NULL,
+    blocked_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, blocked_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reporter_id INTEGER,
+    target_username TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    pgn TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE SET NULL
+  );
 `);
 
 // Safe additive migrations for existing databases (never wipes user data)
@@ -125,6 +146,17 @@ db.exec(`
   if (!cols.has("avatar")) db.exec("ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT ''");
   if (!cols.has("bio")) db.exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
   if (!cols.has("theme_code")) db.exec("ALTER TABLE users ADD COLUMN theme_code TEXT NOT NULL DEFAULT ''");
+  if (!cols.has("flair")) db.exec("ALTER TABLE users ADD COLUMN flair TEXT NOT NULL DEFAULT ''");
+  if (!cols.has("banner")) db.exec("ALTER TABLE users ADD COLUMN banner TEXT NOT NULL DEFAULT ''");
+}
+
+function isBlocked(userId, targetId) {
+  if (!userId || !targetId) return false;
+  return !!db.prepare("SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?").get(userId, targetId);
+}
+function isBlockedEither(a, b) {
+  if (!a || !b) return false;
+  return !!db.prepare("SELECT 1 FROM blocks WHERE (user_id = ? AND blocked_id = ?) OR (user_id = ? AND blocked_id = ?)").get(a, b, b, a);
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
@@ -171,6 +203,8 @@ function publicUser(u) {
     tag: u.tag,
     tag_color: u.tag_color,
     avatar: u.avatar || "",
+    flair: u.flair || "",
+    banner: u.banner || "",
     bio: u.bio || "",
     theme_code: u.theme_code || "",
     is_banned: !!u.is_banned,
@@ -408,7 +442,7 @@ async function handleApi(req, res, pathname) {
       const colMap = { rapid: "elo_rapid", blitz: "elo_blitz", bullet: "elo_bullet", puzzle: "elo_puzzle" };
       const col = colMap[mode] || "elo_rapid";
       const rows = db.prepare(`
-        SELECT id, username, role, tag, tag_color, avatar, bio, theme_code, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
+        SELECT id, username, role, tag, tag_color, avatar, flair, banner, bio, theme_code, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
         FROM users
         WHERE is_banned = 0
         ORDER BY ${col} DESC, wins DESC
@@ -559,7 +593,7 @@ async function handleApi(req, res, pathname) {
       if (!q) return sendJson(res, 200, { users: [] });
       const onlineIds = getOnlineUserIds();
       const rows = db.prepare(`
-        SELECT id, username, role, tag, tag_color, avatar, bio, theme_code, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
+        SELECT id, username, role, tag, tag_color, avatar, flair, banner, bio, theme_code, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
         FROM users
         WHERE is_banned = 0 AND username LIKE ?
         ORDER BY elo_rapid DESC
@@ -601,7 +635,8 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 200, {
         profile: { ...publicUser(target), online: onlineIds.has(target.id), liveRoomCode },
         games: recGames,
-        friendStatus
+        friendStatus,
+        isBlocked: me ? isBlocked(me.id, target.id) : false
       });
     }
 
@@ -617,7 +652,7 @@ async function handleApi(req, res, pathname) {
         return null;
       };
       const friends = db.prepare(`
-        SELECT DISTINCT u.id, u.username, u.tag, u.tag_color, u.avatar, u.bio, u.theme_code, u.elo_rapid, u.elo_blitz, u.wins, u.losses
+        SELECT DISTINCT u.id, u.username, u.tag, u.tag_color, u.avatar, u.flair, u.banner, u.bio, u.theme_code, u.elo_rapid, u.elo_blitz, u.wins, u.losses
         FROM friendships f
         JOIN users u ON (u.id = CASE WHEN f.user_id = ? THEN f.friend_id ELSE f.user_id END)
         WHERE (f.user_id = ? OR f.friend_id = ?) AND f.status = 'accepted' AND u.is_banned = 0
@@ -625,7 +660,7 @@ async function handleApi(req, res, pathname) {
       `).all(u.id, u.id, u.id).map(r => ({ ...r, online: onlineIds.has(r.id), liveRoomCode: pickLiveCode(r.id) }));
 
       const incoming = db.prepare(`
-        SELECT u.id, u.username, u.tag, u.tag_color, u.avatar, u.elo_rapid
+        SELECT u.id, u.username, u.tag, u.tag_color, u.avatar, u.flair, u.elo_rapid
         FROM friendships f
         JOIN users u ON u.id = f.user_id
         WHERE f.friend_id = ? AND f.status = 'pending' AND u.is_banned = 0
@@ -633,7 +668,7 @@ async function handleApi(req, res, pathname) {
       `).all(u.id).map(r => ({ ...r, online: onlineIds.has(r.id) }));
 
       const outgoing = db.prepare(`
-        SELECT u.id, u.username, u.tag, u.tag_color, u.avatar, u.elo_rapid
+        SELECT u.id, u.username, u.tag, u.tag_color, u.avatar, u.flair, u.elo_rapid
         FROM friendships f
         JOIN users u ON u.id = f.friend_id
         WHERE f.user_id = ? AND f.status = 'pending' AND u.is_banned = 0
@@ -650,6 +685,7 @@ async function handleApi(req, res, pathname) {
       const target = db.prepare("SELECT id, username, is_banned FROM users WHERE username = ?").get(String(username || "").trim());
       if (!target || target.is_banned) return sendJson(res, 404, { error: "Player not found." });
       if (target.id === u.id) return sendJson(res, 400, { error: "You cannot add yourself." });
+      if (isBlockedEither(u.id, target.id)) return sendJson(res, 403, { error: "Cannot send friend request (player is blocked)." });
 
       const existingOut = db.prepare("SELECT status FROM friendships WHERE user_id = ? AND friend_id = ?").get(u.id, target.id);
       const existingIn = db.prepare("SELECT status FROM friendships WHERE user_id = ? AND friend_id = ?").get(target.id, u.id);
@@ -722,6 +758,24 @@ async function handleApi(req, res, pathname) {
         }
       }
 
+      if (body.flair !== undefined) {
+        const fl = String(body.flair || "").trim();
+        if (fl.length <= 16 && !/[<>]/.test(fl)) {
+          sets.push("flair = ?"); vals.push(fl);
+        } else {
+          return sendJson(res, 400, { error: "Flair must be a single short emoji." });
+        }
+      }
+
+      if (body.banner !== undefined) {
+        const bn = String(body.banner || "").trim();
+        if (bn === "" || /^preset:[a-z0-9_-]{1,24}$/.test(bn) || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(bn) && bn.length <= 125000)) {
+          sets.push("banner = ?"); vals.push(bn);
+        } else {
+          return sendJson(res, 400, { error: "Invalid banner (use a preset or PNG/JPEG/WebP under 90 KB)." });
+        }
+      }
+
       if (sets.length) {
         vals.push(u.id);
         db.prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...vals);
@@ -729,6 +783,51 @@ async function handleApi(req, res, pathname) {
       const fresh = db.prepare("SELECT * FROM users WHERE id = ?").get(u.id);
       wsClients.forEach(c => { if (c.user && c.user.id === u.id) c.user = fresh; });
       return sendJson(res, 200, { user: publicUser(fresh) });
+    }
+
+    /* ───── Blocking & Reporting ───── */
+    if (req.method === "GET" && pathname === "/api/blocks") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in first." });
+      const rows = db.prepare(`
+        SELECT u.id, u.username, u.avatar, u.flair, u.tag, u.tag_color
+        FROM blocks b
+        JOIN users u ON u.id = b.blocked_id
+        WHERE b.user_id = ?
+        ORDER BY b.created_at DESC
+      `).all(u.id);
+      return sendJson(res, 200, { blocked: rows });
+    }
+
+    if (req.method === "POST" && pathname === "/api/blocks/toggle") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in first." });
+      const { username } = await readJson(req);
+      const target = db.prepare("SELECT id, username FROM users WHERE username = ?").get(String(username || "").trim());
+      if (!target) return sendJson(res, 404, { error: "Player not found." });
+      if (target.id === u.id) return sendJson(res, 400, { error: "You cannot block yourself." });
+      if (isBlocked(u.id, target.id)) {
+        db.prepare("DELETE FROM blocks WHERE user_id = ? AND blocked_id = ?").run(u.id, target.id);
+        return sendJson(res, 200, { blocked: false, message: `Unblocked ${target.username}.` });
+      }
+      db.prepare("INSERT OR IGNORE INTO blocks (user_id, blocked_id) VALUES (?, ?)").run(u.id, target.id);
+      db.prepare("DELETE FROM friendships WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)").run(u.id, target.id, target.id, u.id);
+      return sendJson(res, 200, { blocked: true, message: `Blocked ${target.username}.` });
+    }
+
+    if (req.method === "POST" && pathname === "/api/reports") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Sign in to submit a report." });
+      const { username, reason, details, pgn } = await readJson(req);
+      const targetName = String(username || "").trim().slice(0, 32);
+      const cleanReason = String(reason || "Other").trim().slice(0, 40);
+      const cleanDetails = String(details || "").trim().slice(0, 400);
+      const cleanPgn = String(pgn || "").slice(0, 8000);
+      if (!targetName) return sendJson(res, 400, { error: "Missing player username." });
+      if (targetName.toLowerCase() === u.username.toLowerCase()) return sendJson(res, 400, { error: "You cannot report yourself." });
+      db.prepare("INSERT INTO reports (reporter_id, target_username, reason, details, pgn) VALUES (?, ?, ?, ?, ?)")
+        .run(u.id, targetName, cleanReason, cleanDetails, cleanPgn);
+      return sendJson(res, 201, { ok: true, message: `Report submitted against ${targetName}.` });
     }
 
     /* ───── Admin-Only Endpoints ───── */
@@ -741,11 +840,31 @@ async function handleApi(req, res, pathname) {
       // GET /api/admin/users
       if (req.method === "GET" && pathname === "/api/admin/users") {
         const users = db.prepare(`
-          SELECT id, username, role, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, tag, tag_color, avatar, bio, theme_code, is_banned, ban_reason, wins, losses, draws, created_at
+          SELECT id, username, role, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, tag, tag_color, avatar, flair, banner, bio, theme_code, is_banned, ban_reason, wins, losses, draws, created_at
           FROM users
           ORDER BY id ASC
         `).all().map(publicUser);
         return sendJson(res, 200, { users });
+      }
+
+      // GET /api/admin/reports
+      if (req.method === "GET" && pathname === "/api/admin/reports") {
+        const rows = db.prepare(`
+          SELECT r.id, r.target_username, r.reason, r.details, r.pgn, r.status, r.created_at, u.username AS reporter
+          FROM reports r
+          LEFT JOIN users u ON u.id = r.reporter_id
+          ORDER BY CASE WHEN r.status = 'open' THEN 0 ELSE 1 END, r.id DESC
+          LIMIT 50
+        `).all();
+        return sendJson(res, 200, { reports: rows });
+      }
+
+      // POST /api/admin/reports/resolve
+      if (req.method === "POST" && pathname === "/api/admin/reports/resolve") {
+        const { reportId, status } = await readJson(req);
+        const st = ["open", "resolved", "dismissed"].includes(status) ? status : "resolved";
+        db.prepare("UPDATE reports SET status = ? WHERE id = ?").run(st, Number(reportId));
+        return sendJson(res, 200, { ok: true });
       }
 
       // POST /api/admin/tag
@@ -1172,6 +1291,7 @@ function clientPublic(c) {
     tag: c.user ? c.user.tag : "",
     tagColor: c.user ? c.user.tag_color : "grey",
     avatar: c.user ? (c.user.avatar || "") : "",
+    flair: c.user ? (c.user.flair || "") : "",
     elo: c.user ? (c.user[cat] || c.user.elo_rapid) : 1200,
     isGuest: !c.user
   };
@@ -1183,6 +1303,28 @@ function removeFromQueues(client) {
     if (idx !== -1) arr.splice(idx, 1);
     if (arr.length === 0) matchQueues.delete(key);
   });
+}
+
+const seriesScores = new Map(); // pairKey -> Map(ident -> score)
+
+function clientIdent(c) {
+  return c.user ? `u:${c.user.id}` : `g:${c.guestName.toLowerCase()}`;
+}
+function pairKey(c1, c2) {
+  return [clientIdent(c1), clientIdent(c2)].sort().join("::");
+}
+function getPairScores(c1, c2) {
+  const m = seriesScores.get(pairKey(c1, c2));
+  const id1 = clientIdent(c1), id2 = clientIdent(c2);
+  return { [id1]: m ? (m.get(id1) || 0) : 0, [id2]: m ? (m.get(id2) || 0) : 0 };
+}
+function addPairScore(c1, c2, add1, add2) {
+  const key = pairKey(c1, c2);
+  let m = seriesScores.get(key);
+  if (!m) { m = new Map(); seriesScores.set(key, m); }
+  const id1 = clientIdent(c1), id2 = clientIdent(c2);
+  m.set(id1, (m.get(id1) || 0) + add1);
+  m.set(id2, (m.get(id2) || 0) + add2);
 }
 
 function startOnlineRoom(c1, c2, tcRaw, forcedCode = null, fixedColors = false) {
@@ -1234,6 +1376,9 @@ function startOnlineRoom(c1, c2, tcRaw, forcedCode = null, fixedColors = false) 
     }, 250);
   }
 
+  const ps = getPairScores(white, black);
+  const wScore = ps[clientIdent(white)] || 0;
+  const bScore = ps[clientIdent(black)] || 0;
   const startPayload = {
     type: "match_start",
     code,
@@ -1242,7 +1387,8 @@ function startOnlineRoom(c1, c2, tcRaw, forcedCode = null, fixedColors = false) 
     incMs: tc.incMs,
     white: clientPublic(white),
     black: clientPublic(black),
-    timeMs: { ...room.timeMs }
+    timeMs: { ...room.timeMs },
+    seriesScore: { white: wScore, black: bScore }
   };
   wsSend(white.socket, { ...startPayload, yourColor: "w" });
   wsSend(black.socket, { ...startPayload, yourColor: "b" });
@@ -1298,6 +1444,12 @@ function finishOnlineRoom(room, result, kind, winLabel, loseLabel, drawReason = 
     }
   }
 
+  // Update head-to-head series score for rematches
+  if (result === "1-0") addPairScore(wC, bC, 1, 0);
+  else if (result === "0-1") addPairScore(wC, bC, 0, 1);
+  else if (result === "1/2-1/2") addPairScore(wC, bC, 0.5, 0.5);
+  const psEnd = getPairScores(wC, bC);
+
   const basePayload = {
     type: "game_over",
     result,
@@ -1307,7 +1459,8 @@ function finishOnlineRoom(room, result, kind, winLabel, loseLabel, drawReason = 
     drawReason,
     pgn,
     timeMs: { ...room.timeMs },
-    category: room.cat.replace("elo_", "")
+    category: room.cat.replace("elo_", ""),
+    seriesScore: { white: psEnd[clientIdent(wC)] || 0, black: psEnd[clientIdent(bC)] || 0 }
   };
   wsSend(wC.socket, { ...basePayload, eloDelta: deltaW, user: wUserFresh });
   wsSend(bC.socket, { ...basePayload, eloDelta: deltaB, user: bUserFresh });
@@ -1486,6 +1639,11 @@ function handleWsMessage(client, msg) {
       wsSend(client.socket, { type: "error", message: `${targetName} is already in a live game.` });
       return;
     }
+    const tUser = freeTargets[0].user;
+    if (tUser && isBlockedEither(client.user.id, tUser.id)) {
+      wsSend(client.socket, { type: "error", message: `Cannot challenge ${tUser.username} (player is blocked).` });
+      return;
+    }
     const canonicalName = freeTargets[0].user ? freeTargets[0].user.username : freeTargets[0].guestName;
     const tc = parseTc(msg.tc || "300+0").label;
     client.pendingChallenge = { to: canonicalName.toLowerCase(), tc, ts: Date.now() };
@@ -1645,11 +1803,16 @@ function handleWsMessage(client, msg) {
   if (msg.type === "chat") {
     const text = String(msg.text || "").trim().slice(0, 180);
     if (!text) return;
-    const payload = { type: "chat", from: clientPublic(client).username, tag: clientPublic(client).tag, tagColor: clientPublic(client).tagColor, text };
+    const pub = clientPublic(client);
+    const payload = { type: "chat", from: pub.username, flair: pub.flair || "", tag: pub.tag, tagColor: pub.tagColor, text };
     wsSend(client.socket, payload);
-    wsSend(oppClient.socket, payload);
+    if (!(client.user && oppClient.user && isBlockedEither(client.user.id, oppClient.user.id))) {
+      wsSend(oppClient.socket, payload);
+    }
     if (room.spectators && room.spectators.size) {
-      room.spectators.forEach(s => wsSend(s.socket, payload));
+      room.spectators.forEach(s => {
+        if (!(client.user && s.user && isBlocked(s.user.id, client.user.id))) wsSend(s.socket, payload);
+      });
     }
     return;
   }

@@ -38,9 +38,11 @@
     <button class="nav-tab active" data-view="analyze">Analyze</button>
     <button class="nav-tab" data-view="puzzles">Puzzles</button>
     <button class="nav-tab" data-view="learn">Learn</button>
+    <button class="nav-tab" data-view="news" id="navNewsBtn" style="position:relative;">News<span id="newsUnreadDot" class="news-dot" style="display:none;"></span></button>
   </nav>
 
   <div class="nav-actions">
+    <span id="streamerPill" class="streamer-pill" style="display:none;" title="Streamer Mode is ON (Settings → Play)">🎥 Streamer</span>
     <div class="engine-pill" id="enginePill" title="Initializing Stockfish 12 WASM…">
       <span class="engine-dot"></span>
       <span id="enginePillText">Loading SF12…</span>
@@ -110,6 +112,7 @@
     <button class="msb-link active" data-msb-view="analyze"><span>📊</span> Analyze</button>
     <button class="msb-link" data-msb-view="puzzles"><span>🧩</span> Puzzles</button>
     <button class="msb-link" data-msb-view="learn"><span>📖</span> Learn</button>
+    <button class="msb-link" data-msb-view="news"><span>📰</span> News</button>
   </nav>
 
   <div class="msb-section-lbl">Quick Actions</div>
@@ -929,6 +932,24 @@
       </aside>
     </div>
   </section>
+  <!-- ───── NEWS / CHANGELOGS VIEW ───── -->
+  <section class="view" id="view-news">
+    <div class="news-wrap">
+      <div class="news-hero">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em;">📰 PaperChess News &amp; Changelogs</h2>
+          <p style="margin:0;font-size:13px;color:var(--text-dim);">Every feature drop, balance tweak, and fix straight from PaperPurr Studios.</p>
+        </div>
+        <div class="pz-theme-pills" id="newsFilterPills">
+          <button type="button" class="pz-chip active" data-newsfilter="all">All</button>
+          <button type="button" class="pz-chip" data-newsfilter="feature">Features</button>
+          <button type="button" class="pz-chip" data-newsfilter="fix">Fixes</button>
+          <button type="button" class="pz-chip" data-newsfilter="update">Updates</button>
+        </div>
+      </div>
+      <div id="newsList" class="news-list"></div>
+    </div>
+  </section>
 </main>
 
 <!-- ───── ACCOUNT / LEADERBOARD / ADMIN MODAL ───── -->
@@ -970,24 +991,51 @@
 
       <!-- Profile -->
       <div id="paneAuthProfile" data-authpane="profile" style="display:none">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+        <div class="prof-banner" id="profBanner">
+          <button type="button" class="prof-banner-edit" id="btnProfBannerToggle" title="Change profile banner">🎨 Banner</button>
+        </div>
+        <div id="profBannerPicker" class="prof-av-picker" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+            <span class="section-title" style="margin:0;">Choose Banner</span>
+            <div style="display:flex;gap:6px;">
+              <label class="btn" style="padding:4px 8px;font-size:11px;cursor:pointer;">📷 Upload<input type="file" id="profBannerFile" accept="image/png,image/jpeg,image/webp" style="display:none;" /></label>
+              <button type="button" class="btn" id="btnProfBannerClear" style="padding:4px 8px;font-size:11px;">Reset</button>
+            </div>
+          </div>
+          <div class="banner-grid" id="profBannerGrid"></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;margin-top:-22px;padding:0 4px;">
           <div style="display:flex;align-items:center;gap:10px;min-width:0;">
             <button type="button" class="prof-av-btn" id="profAvatarBtn" title="Change profile picture">
-              <div class="user-av" id="profAvatar" style="width:48px;height:48px;font-size:20px;">P</div>
+              <div class="user-av" id="profAvatar" style="width:52px;height:52px;font-size:21px;border-width:3px;border-color:var(--panel);">P</div>
               <span class="prof-av-edit">✎</span>
             </button>
-            <div style="min-width:0;">
+            <div style="min-width:0;padding-top:18px;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <strong id="profName" style="font-size:18px;">—</strong>
+                <button type="button" class="flair-pick-btn" id="btnProfFlairToggle" title="Choose emoji flair"><span id="profFlairShow">＋</span></button>
                 <span id="profTag"></span>
-                <span id="profRole" class="utag gold" style="display:none">ADMIN</span>
+                <span id="profRole" class="utag gold" style="display:none" title="Owner and Creator of this website!">ADMIN</span>
               </div>
               <div id="profBioShow" style="font-size:11.5px;color:var(--text-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-shrink:0;">
+          <div style="display:flex;gap:6px;flex-shrink:0;padding-top:18px;">
             <button type="button" class="btn" id="btnShareMyProf" title="Copy profile link" style="padding:6px 9px;font-size:11.5px;">🔗</button>
             <button class="btn" id="btnLogout">Log Out</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Emoji Flair Picker -->
+        <div id="profFlairPicker" class="prof-av-picker" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+            <span class="section-title" style="margin:0;">Emoji Flair</span>
+            <button type="button" class="btn" id="btnProfFlairClear" style="padding:3px 8px;font-size:10.5px;">Clear</button>
+          </div>
+          <div class="flair-grid" id="profFlairGrid"></div>
+          <div style="display:flex;gap:6px;margin-top:7px;">
+            <input type="text" class="auth-input" id="profFlairCustom" maxlength="8" placeholder="Or paste any emoji…" style="padding:5px 8px;font-size:12px;" />
+            <button type="button" class="btn accent" id="btnProfFlairSave" style="padding:5px 10px;font-size:11px;">Set</button>
           </div>
         </div>
 
@@ -1087,11 +1135,23 @@
 
       <!-- Admin Panel -->
       <div id="paneAuthAdmin" data-authpane="admin" style="display:none">
-        <div style="display:flex;gap:8px;margin-bottom:10px;">
-          <input class="auth-input" id="adminSearch" placeholder="Search players…" style="padding:8px 10px;font-size:12px;" />
-          <button class="btn" id="btnAdminRefresh">Refresh</button>
+        <div class="pz-theme-pills" style="margin-bottom:10px;">
+          <button type="button" class="pz-chip active" data-admtab="users">Users</button>
+          <button type="button" class="pz-chip" data-admtab="reports">Reports <span id="adminReportBadge" class="utag red" style="display:none;margin-left:3px;">0</span></button>
         </div>
-        <div id="adminUserList"></div>
+        <div id="admPaneUsers">
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input class="auth-input" id="adminSearch" placeholder="Search players…" style="padding:8px 10px;font-size:12px;" />
+            <button class="btn" id="btnAdminRefresh">Refresh</button>
+          </div>
+          <div id="adminUserList"></div>
+        </div>
+        <div id="admPaneReports" style="display:none;">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+            <button class="btn" id="btnAdminReportsRefresh" style="padding:5px 10px;font-size:11px;">Refresh Reports</button>
+          </div>
+          <div id="adminReportsList"><div style="font-size:12px;color:var(--text-muted);">No reports.</div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1104,14 +1164,16 @@
       <h3>👤 Player Profile</h3>
       <button class="icon-btn" id="btnClosePubProf" aria-label="Close Profile">✕</button>
     </div>
-    <div class="settings-body">
-      <div id="pubProfMsg" style="font-size:12px;min-height:14px;margin-bottom:6px;"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+    <div class="settings-body" style="padding-top:10px;">
+      <div class="prof-banner" id="pubProfBanner"></div>
+      <div id="pubProfMsg" style="font-size:12px;min-height:14px;margin-bottom:4px;"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;margin-top:-24px;padding:0 4px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-          <div class="user-av" id="pubProfAvatar" style="width:48px;height:48px;font-size:20px;">P</div>
-          <div style="min-width:0;">
+          <div class="user-av" id="pubProfAvatar" style="width:52px;height:52px;font-size:21px;border-width:3px;border-color:var(--panel);">P</div>
+          <div style="min-width:0;padding-top:20px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong id="pubProfName" style="font-size:18px;">—</strong>
+              <span id="pubProfFlair" style="font-size:16px;"></span>
               <span id="pubProfTag"></span>
               <span id="pubProfOnline" class="online-dot" title="Offline"></span>
             </div>
@@ -1119,7 +1181,11 @@
             <div id="pubProfWld" style="font-size:11px;color:var(--text-muted);margin-top:1px;">0W / 0L / 0D</div>
           </div>
         </div>
-        <button type="button" class="btn" id="btnSharePubProf" title="Copy profile link" style="padding:5px 8px;font-size:11px;">🔗</button>
+        <div style="display:flex;gap:5px;padding-top:20px;">
+          <button type="button" class="btn" id="btnSharePubProf" title="Copy profile link" style="padding:5px 8px;font-size:11px;">🔗</button>
+          <button type="button" class="btn" id="btnPubBlock" title="Block player" style="padding:5px 8px;font-size:11px;display:none;">🚫</button>
+          <button type="button" class="btn" id="btnPubReport" title="Report player" style="padding:5px 8px;font-size:11px;color:#fca5a5;display:none;">⚑</button>
+        </div>
       </div>
       <div class="wld-bar" id="pubProfWldBar" style="margin-bottom:10px;"></div>
       <div class="elo-cards" style="margin-bottom:10px;">
@@ -1159,6 +1225,29 @@
       </div>
       <div id="pubProfGames"></div>
     </div>
+  </div>
+</div>
+
+<!-- ───── REPORT PLAYER MODAL ───── -->
+<div class="modal-backdrop" id="reportModal" role="dialog" aria-modal="true">
+  <div class="settings-modal auth-modal" style="max-width:420px;">
+    <div class="settings-head">
+      <h3>⚑ Report Player</h3>
+      <button class="icon-btn" id="btnCloseReport" aria-label="Close Report">✕</button>
+    </div>
+    <form class="settings-body auth-form" id="formReportPlayer" style="gap:10px;">
+      <div style="font-size:12.5px;color:var(--text-dim);">Reporting <strong id="reportTargetName" style="color:var(--text);">—</strong></div>
+      <select class="tc-select" id="reportReasonSelect">
+        <option value="Harassment / Abuse">Harassment / Abuse</option>
+        <option value="Cheating / Engine">Cheating / Engine</option>
+        <option value="Inappropriate Name / Avatar">Inappropriate Name / Avatar</option>
+        <option value="Stalling / Griefing">Stalling / Griefing</option>
+        <option value="Other">Other</option>
+      </select>
+      <textarea class="auth-input" id="reportDetailsInput" rows="3" maxlength="400" placeholder="Optional details (what happened?)…" style="resize:vertical;"></textarea>
+      <div id="reportMsg" style="font-size:11.5px;min-height:14px;"></div>
+      <button type="submit" class="btn" style="border-color:rgba(248,113,113,.6);color:#fca5a5;">Submit Report</button>
+    </form>
   </div>
 </div>
 
@@ -1331,6 +1420,15 @@
             <div><label>Legal Move Dots</label><small>Dots &amp; rings when selecting pieces</small></div>
             <label class="toggle-sw"><input type="checkbox" id="setLegal" checked /><span class="toggle-track"></span></label>
           </div>
+          <div class="set-row">
+            <div><label>Streamer Mode</label><small>Hides online chat, room codes &amp; censors names</small></div>
+            <label class="toggle-sw"><input type="checkbox" id="setStreamer" /><span class="toggle-track"></span></label>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Blocked Players</div>
+          <div id="blockedPlayersList" style="font-size:11.5px;color:var(--text-muted);">No blocked players.</div>
         </div>
 
         <div class="set-group">
