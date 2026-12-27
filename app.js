@@ -2797,8 +2797,17 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v2.3.0";
+  const NEWS_VER = "v2.3.1";
   const NEWS_ENTRIES = [
+    {
+      ver: "v2.3.1",
+      date: "Dec 27, 2026",
+      kind: "feature",
+      title: "New Bot: SuperFrog (100 Elo BM)!",
+      items: [
+        "<strong>SuperFrog (100 Elo BM):</strong> A smug tuxedo frog who charges <code>$6.92/mo</code> to unblur a <code>-0.12</code> inaccuracy and still can't fit rank 1 on screen. Beat him for free!"
+      ]
+    },
     {
       ver: "v2.3.0",
       date: "Dec 27, 2026",
@@ -3173,6 +3182,38 @@
       }
     },
     {
+      id: "superfrog", tier: "Beginner", name: "SuperFrog", title: "BM", titleClass: "bm", elo: 100, eloDisplay: "100", avatar: "🐸",
+      bio: "Charges $6.92/mo to unblur a -0.12 inaccuracy. Couldn't fit rank 1 on screen.",
+      sfDepth: 1, jsDepth: 0, randomChance: 0.78, blunderCp: 850,
+      quotes: {
+        start: [
+          "Welcome! Unlock Supercoach for $6.92/mo to see my opening.",
+          "Hold on, my fireworks banner pushed rank 1 off my screen."
+        ],
+        move: [
+          "Your move is inaccuracy.",
+          "I spotted a broken principle here. Pay $6.92/mo to see which one.",
+          "Blurring my own pieces for premium vibes.",
+          "Deep Review says I'm winning (do not check the eval bar)."
+        ],
+        capture: [
+          "I took that piece at 100% accuracy (actually 24.3%).",
+          "Free capture — unlock Explain to know why."
+        ],
+        win: [
+          "100% accuracy! ( box below says 61.2% )",
+          "Save 51% today on losing to a 100 Elo frog!"
+        ],
+        lose: [
+          "Okay, I lost. Unlock Supercoach to see my excuse.",
+          "My countdown timer expired before rank 1 loaded."
+        ],
+        draw: [
+          "0.00 — principle blurred."
+        ]
+      }
+    },
+    {
       id: "shrimp", tier: "Beginner", name: "Shrimp", title: "", elo: 250, avatar: "🦐",
       bio: "Pure chaos, random blunders, accidental tactics.",
       sfDepth: 1, jsDepth: 1, randomChance: 0.72, blunderCp: 900,
@@ -3442,6 +3483,7 @@
   const BOT_AVATARS = {
     cpu: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avCpu" cx="50%" cy="35%" r="70%"><stop offset="0%" stop-color="#22312a"/><stop offset="100%" stop-color="#0f1419"/></radialGradient></defs><rect width="64" height="64" fill="url(#avCpu)"/><g fill="none" stroke="#4ade80" stroke-width="2.4" opacity=".9"><circle cx="32" cy="32" r="14"/><circle cx="32" cy="32" r="6" fill="#22c55e" stroke="none"/></g><g fill="#374151" stroke="#4ade80" stroke-width="1.6"><rect x="29" y="10" width="6" height="8" rx="1.5"/><rect x="29" y="46" width="6" height="8" rx="1.5"/><rect x="10" y="29" width="8" height="6" rx="1.5"/><rect x="46" y="29" width="8" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5" transform="rotate(45 19 19)"/><rect x="42" y="16" width="6" height="6" rx="1.5" transform="rotate(45 45 19)"/><rect x="16" y="42" width="6" height="6" rx="1.5" transform="rotate(45 19 45)"/><rect x="42" y="42" width="6" height="6" rx="1.5" transform="rotate(45 45 45)"/></g><circle cx="32" cy="32" r="3" fill="#ecfdf5"/></svg>`,
     bezkitty: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avBzK" cx="25%" cy="25%" r="85%"><stop offset="0%" stop-color="#d9944a"/><stop offset="55%" stop-color="#b89878"/><stop offset="100%" stop-color="#5c4938"/></radialGradient></defs><rect width="64" height="64" fill="url(#avBzK)"/><ellipse cx="32" cy="9" rx="11" ry="2.7" fill="none" stroke="#fde047" stroke-width="1.9" opacity=".9"/><path d="M12 64c1-12 7-19 20-19s19 7 20 19z" fill="#6b5139"/><path d="M21 64c-1-10 3-19 11-20 8 1 12 10 11 20z" fill="#f8fafc"/><polygon points="15,28 15,9 29,21" fill="#5c4634" stroke="#2f2218" stroke-width="1.2"/><polygon points="49,28 49,9 35,21" fill="#5c4634" stroke="#2f2218" stroke-width="1.2"/><polygon points="18,25 18,14 25,22" fill="#e7d5c6"/><polygon points="46,25 46,14 39,22" fill="#e7d5c6"/><ellipse cx="32" cy="34" rx="19" ry="16.5" fill="#7c5e42"/><path d="M14 31c5 1 11 4 14 7M50 31c-5 1-11 4-14 7M13 38c6 0 11 2 14 5M51 38c-6 0-11 2-14 5" stroke="#241911" stroke-width="2.1" stroke-linecap="round"/><path d="M26 20l2 7 4-5 4 5 2-7" fill="none" stroke="#1e150e" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="32" cy="42.5" rx="9.5" ry="6.2" fill="#f8fafc"/><path d="M28 33l4 8 4-8" fill="#a17b54"/><path d="M18 31q6-2 10 3q-4 4-10 0z" fill="#90a955" stroke="#16110d" stroke-width="1.4"/><path d="M46 31q-6-2-10 3q4 4 10 0z" fill="#90a955" stroke="#16110d" stroke-width="1.4"/><ellipse cx="23.5" cy="33" rx="2" ry="2.7" fill="#0d0d0d"/><ellipse cx="40.5" cy="33" rx="2" ry="2.7" fill="#0d0d0d"/><circle cx="24.5" cy="31.8" r="1" fill="#fff"/><circle cx="41.5" cy="31.8" r="1" fill="#fff"/><polygon points="32,40 28.5,43 35.5,43" fill="#b45a52"/><path d="M32 43v2.5M28 45.5q4 2 4 0q0 2 4 0" fill="none" stroke="#2f2218" stroke-width="1.4" stroke-linecap="round"/><path d="M24 41L7 38M24 43L6 44M24 45L9 50M40 41l17-3M40 43l18 1M40 45l15 6" stroke="#f8fafc" stroke-width="1.15" opacity=".88" stroke-linecap="round"/></svg>`,
+    superfrog: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avFrg" cx="50%" cy="30%" r="76%"><stop offset="0%" stop-color="#365314"/><stop offset="100%" stop-color="#090c12"/></radialGradient></defs><rect width="64" height="64" fill="url(#avFrg)"/><rect x="44" y="8" width="12" height="10" rx="2.5" fill="#fbbf24" stroke="#78350f" stroke-width="1.2"/><path d="M47 8V5.5a3 3 0 0 1 6 0V8" fill="none" stroke="#fde047" stroke-width="1.8"/><circle cx="50" cy="13" r="1.4" fill="#78350f"/><path d="M10 64c2-14 10-20 22-20s20 6 22 20z" fill="#1e293b"/><polygon points="27,45 37,45 34,64 30,64" fill="#f8fafc"/><polygon points="32,46 29.5,56 32,60 34.5,56" fill="#eab308"/><circle cx="22" cy="22" r="7" fill="#65a30d"/><circle cx="42" cy="22" r="7" fill="#65a30d"/><ellipse cx="32" cy="34" rx="17.5" ry="13.5" fill="#84cc16"/><ellipse cx="32" cy="39" rx="13" ry="6.5" fill="#d9f99d"/><ellipse cx="22" cy="22" rx="3.4" ry="3.6" fill="#fef9c3"/><ellipse cx="42" cy="22" rx="3.4" ry="3.6" fill="#fef9c3"/><circle cx="22" cy="22.8" r="1.8" fill="#0f172a"/><circle cx="42" cy="22.8" r="1.8" fill="#0f172a"/><path d="M16 17.5q6-3 10.5.8M37.5 18.3q4.5-3.8 10.5-.8" fill="none" stroke="#1a2e05" stroke-width="2.1" stroke-linecap="round"/><path d="M32 34c-3.5-2.5-8.5-2-10 2.5c3.5 1 7.5 0 10-2.5zm0 0c3.5-2.5 8.5-2 10 2.5c-3.5 1-7.5 0-10-2.5z" fill="#18181b"/><path d="M26 42q6 2.5 12 0" fill="none" stroke="#365314" stroke-width="1.9" stroke-linecap="round"/></svg>`,
     shrimp: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="avShr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38667d"/><stop offset="55%" stop-color="#7c7365"/><stop offset="100%" stop-color="#4e463b"/></linearGradient></defs><rect width="64" height="64" fill="url(#avShr)"/><ellipse cx="32" cy="56" rx="34" ry="12" fill="#8f8371"/><path d="M12 64c-1-12 6-20 20-20s21 8 20 20z" fill="#f5f3ef"/><ellipse cx="18" cy="53" rx="7" ry="5" fill="#4b4237" opacity=".88"/><ellipse cx="47" cy="55" rx="6" ry="4.5" fill="#4b4237" opacity=".82"/><polygon points="15,28 16,12 28,22" fill="#6b5c4a" stroke="#362e24" stroke-width="1.1"/><polygon points="49,28 48,12 36,22" fill="#6b5c4a" stroke="#362e24" stroke-width="1.1"/><polygon points="18,25 19,16 25,22" fill="#e5cfc4"/><polygon points="46,25 45,16 39,22" fill="#e5cfc4"/><ellipse cx="32" cy="35" rx="19" ry="16" fill="#f8f6f2"/><path d="M14 31c1-11 11-16 18-13-4 5-7 10-8 16-4 0-8-1-10-3z" fill="#5e503f"/><path d="M50 31c-1-11-11-16-18-13 4 5 7 10 8 16 4 0 8-1 10-3z" fill="#5e503f"/><path d="M21 21l2 5M26 20l1 5M43 21l-2 5M38 20l-1 5" stroke="#2c241b" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="23.5" cy="34.5" rx="4.4" ry="4" fill="#e9c846" stroke="#29231d" stroke-width="1.4"/><ellipse cx="40.5" cy="34.5" rx="4.4" ry="4" fill="#e9c846" stroke="#29231d" stroke-width="1.4"/><circle cx="23.5" cy="34.5" r="1.9" fill="#0d0d0d"/><circle cx="40.5" cy="34.5" r="1.9" fill="#0d0d0d"/><circle cx="24.6" cy="33.1" r="1" fill="#fff"/><circle cx="41.6" cy="33.1" r="1" fill="#fff"/><circle cx="27" cy="42.5" r="1.4" fill="#b46a34" opacity=".8"/><circle cx="37" cy="42.5" r="1.4" fill="#b46a34" opacity=".8"/><polygon points="32,39.5 29,42.5 35,42.5" fill="#f29cb0"/><path d="M32 42.5v2.2M28 45q4 2 4 0q0 2 4 0" fill="none" stroke="#3b3228" stroke-width="1.4" stroke-linecap="round"/><path d="M21 41L7 39M21 44L8 47M43 41l14-2M43 44l13 3" stroke="#fff" stroke-width="1" opacity=".75" stroke-linecap="round"/></svg>`,
     paper: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="avPap" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14532d"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="64" height="64" fill="url(#avPap)"/><polygon points="18,16 32,8 46,16 46,52 18,52" fill="#f8fafc"/><polygon points="32,8 46,16 32,20" fill="#cbd5e1"/><path d="M23 21h18" stroke="#94a3b8" stroke-width="1.5"/><rect x="20" y="29" width="10" height="7" rx="2" fill="#0f172a"/><rect x="34" y="29" width="10" height="7" rx="2" fill="#0f172a"/><path d="M30 32h4" stroke="#0f172a" stroke-width="2"/><rect x="22" y="31" width="6" height="3" rx="1" fill="#4ade80" opacity=".8"/><rect x="36" y="31" width="6" height="3" rx="1" fill="#4ade80" opacity=".8"/><path d="M26 44q6 5 12 0" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/><polygon points="27,13 32,6 37,13" fill="#4ade80"/></svg>`,
     joe: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avJoe" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#452c1e"/><stop offset="100%" stop-color="#161214"/></radialGradient></defs><rect width="64" height="64" fill="url(#avJoe)"/><path d="M25 18q-2-5 1-8M33 17q-2-5 1-8M41 19q-2-4 1-7" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M44 29h6a5 5 0 0 1 0 10h-6" fill="none" stroke="#e5e7eb" stroke-width="4"/><rect x="16" y="24" width="30" height="27" rx="7" fill="#f3f4f6"/><rect x="16" y="24" width="30" height="8" rx="4" fill="#d6d3d1"/><ellipse cx="31" cy="27" rx="12" ry="3" fill="#78350f"/><circle cx="25" cy="39" r="2.4" fill="#292524"/><circle cx="37" cy="39" r="2.4" fill="#292524"/><path d="M26 44q5 3 10 0" fill="none" stroke="#292524" stroke-width="2" stroke-linecap="round"/></svg>`,
