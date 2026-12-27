@@ -2254,6 +2254,42 @@ server.on("upgrade", (req, socket) => {
   };
   wsClients.add(client);
   wsSend(socket, { type: "welcome", you: clientPublic(client), online: wsClients.size, playing: onlineRooms.size, activeGames: activeGamesList() });
+
+  // Re-attach logged-in user to active match if they briefly disconnected (e.g. mobile tab switch)
+  if (client.user) {
+    for (const [code, room] of onlineRooms.entries()) {
+      if (room.waiting || room.ended) continue;
+      for (const side of ["white", "black"]) {
+        const old = room[side];
+        if (old && old.user && old.user.id === client.user.id && old.disconnectTimer) {
+          clearTimeout(old.disconnectTimer);
+          old.disconnectTimer = null;
+          room[side] = client;
+          client.roomCode = code;
+          client.color = side === "white" ? "w" : "b";
+          client.tcCat = room.cat;
+          const ps = getPairScores(room.white, room.black);
+          wsSend(socket, {
+            type: "rejoin_match",
+            code,
+            tc: room.tc.label,
+            baseMs: room.tc.baseMs,
+            incMs: room.tc.incMs,
+            yourColor: client.color,
+            white: clientPublic(room.white),
+            black: clientPublic(room.black),
+            moves: room.moves,
+            timeMs: { ...room.timeMs },
+            turn: room.turn,
+            seriesScore: { white: ps[clientIdent(room.white)] || 0, black: ps[clientIdent(room.black)] || 0 }
+          });
+          break;
+        }
+      }
+      if (client.roomCode) break;
+    }
+  }
+
   broadcastPresence();
 
   let buf = Buffer.alloc(0);
@@ -2301,8 +2337,18 @@ server.on("upgrade", (req, socket) => {
     leaveSpectating(client);
     const room = onlineRooms.get(client.roomCode);
     if (room && !room.ended) {
-      if (room.waiting) onlineRooms.delete(room.code);
-      else {
+      if (room.waiting) {
+        onlineRooms.delete(room.code);
+      } else if (client.user && !client.disconnectTimer) {
+        // 15s reconnect grace window so mobile tab switches / brief drops don't instant-forfeit
+        client.disconnectTimer = setTimeout(() => {
+          client.disconnectTimer = null;
+          if (!room.ended && (room.white === client || room.black === client)) {
+            const winner = client.color === "w" ? "b" : "w";
+            finishOnlineRoom(room, winner === "w" ? "1-0" : "0-1", "win", "Win", "Abandon");
+          }
+        }, 15000);
+      } else if (!client.user) {
         const winner = client.color === "w" ? "b" : "w";
         finishOnlineRoom(room, winner === "w" ? "1-0" : "0-1", "win", "Win", "Abandon");
       }

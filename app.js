@@ -4503,6 +4503,7 @@
           el.dataset.vc = String(vc);
           el.addEventListener("pointerdown", ev => {
             if (ev.button !== 0) return;
+            ev.preventDefault();
             const [r, c] = visToRC(vr, vc);
             onSquareClick(r, c);
           });
@@ -4767,12 +4768,15 @@
           const [vr, vc] = rcToVis(r, c);
           el.style.transform = `translate(${vc * 100}%, ${vr * 100}%)`;
           el.innerHTML = pieceSvg(p);
-          if (!gameOver && (isCustomBuilding() || pieceColor(p) === (playMode === "pass" ? state.turn : userColor))) {
+          const onlineInteractive = playMode !== "online" || (onlineInMatch && !onlineSpectating);
+          if (!gameOver && onlineInteractive && (isCustomBuilding() || pieceColor(p) === (playMode === "pass" ? state.turn : userColor))) {
             el.addEventListener("pointerdown", ev => onPiecePointerDown(ev, r, c, el));
           } else {
             el.style.cursor = "default";
             el.addEventListener("pointerdown", ev => {
               if (ev.button !== 0) return;
+              ev.preventDefault();
+              if (!onlineInteractive) return;
               onSquareClick(r, c);
             });
           }
@@ -4834,6 +4838,22 @@
         }
       } else if (gameOver) {
         ind.textContent = "Game over";
+      } else if (playMode === "online") {
+        const oppNm = (typeof prefs !== "undefined" && prefs.streamerMode) ? "Opponent" : (onlineOpp?.username || "Opponent");
+        if (onlineSpectating) {
+          const turnNm = state.turn === "w" ? (onlineYou?.username || "White") : (onlineOpp?.username || "Black");
+          status.textContent = `Spectating · ${turnNm}'s move`;
+          ind.textContent = `Spectating (${state.turn === "w" ? "White" : "Black"} to move)`;
+        } else if (!onlineInMatch) {
+          status.textContent = "Online lobby";
+          ind.textContent = "Find a match or join a room";
+        } else if (state.turn === userColor) {
+          status.textContent = "Your move";
+          ind.textContent = `Your turn (${userColor === "w" ? "White" : "Black"})`;
+        } else {
+          status.innerHTML = `${oppNm}'s move${pmChip}`;
+          ind.innerHTML = `${oppNm}'s turn${pmChip}`;
+        }
       } else if (botThinking) {
         status.innerHTML = `<span class="thinking-dot"></span>${selectedBot.name} is thinking…${pmChip}`;
         ind.innerHTML = `<span class="thinking-dot"></span>${selectedBot.name} thinking…${pmChip}`;
@@ -4887,6 +4907,7 @@
         return;
       }
       if (gameOver) return;
+      if (playMode === "online" && (!onlineInMatch || onlineSpectating)) return;
       const activeCol = playMode === "pass" ? state.turn : userColor;
       const premoveMode = isPremovePhase();
       if (selectedSq) {
@@ -4963,6 +4984,7 @@
         return;
       }
       if (gameOver) return;
+      if (playMode === "online" && (!onlineInMatch || onlineSpectating)) return;
       const activeCol = playMode === "pass" ? state.turn : userColor;
       const premoveMode = isPremovePhase();
       const board = premoveMode && premoveQueue.length ? getDisplayBoard() : state.board;
@@ -5132,17 +5154,26 @@
       }
 
       if (endInfo) {
-        gameOver = true;
         stopClock();
+        if (playMode === "online") {
+          // Wait for authoritative server `game_over` (avoids double ending FX & attaches Elo/PGN cleanly)
+          renderBotHeaders();
+          renderBoard();
+          document.getElementById("botGameStateLbl").textContent = endInfo.kind === "mate"
+            ? (prev.turn === userColor ? "Checkmate — Finishing…" : "Checkmated — Finishing…")
+            : `Draw (${endInfo.reason}) — Finishing…`;
+          return;
+        }
+        gameOver = true;
         renderBoard();
         if (endInfo.kind === "mate") {
           endResult = prev.turn === "w" ? "1-0" : "0-1";
           document.getElementById("botGameStateLbl").textContent = prev.turn === userColor ? "Checkmate — You win!" : "Checkmate — You lose";
-          showBotEnding({ kind: "mate", winner: prev.turn, winLabel: "Mate", loseLabel: "Mated" }, playMode === "online");
+          showBotEnding({ kind: "mate", winner: prev.turn, winLabel: "Mate", loseLabel: "Mated" }, false);
         } else {
           endResult = "1/2-1/2";
           document.getElementById("botGameStateLbl").textContent = `Draw — ${endInfo.reason}`;
-          showBotEnding({ kind: "draw", reason: endInfo.reason }, playMode === "online");
+          showBotEnding({ kind: "draw", reason: endInfo.reason }, false);
         }
         return;
       }
@@ -5180,6 +5211,8 @@
       }
 
       if (playMode === "online") {
+        // Keep clock running when opponent reconnects or moves
+        if (tcBaseMs && !clockRunning && history.length >= 1) startClock();
         renderBotHeaders();
         renderBoard();
         if (!gameOver && state.turn === userColor && premoveQueue.length) tryRunNextPremove();
@@ -5793,6 +5826,57 @@
             renderBoard();
             Sound.check();
             document.querySelector('[data-botside="moves"]')?.click();
+          } else if (m.type === "rejoin_match") {
+            onlineQueued = false;
+            onlineSpectating = false;
+            onlineInMatch = true;
+            onlineRoomCode = m.code;
+            onlinePgnOverride = null;
+            playMode = "online";
+            switchView("bots");
+            document.getElementById("onlineRoomBox").style.display = "none";
+            document.getElementById("onlineDrawBanner").classList.remove("show");
+            document.getElementById("onlineRematchBanner").classList.remove("show");
+            setOnlineErr("");
+            stopClock();
+            clearBotFx();
+            clearHint();
+            gameOver = false;
+            endResult = "*";
+            premoveQueue = [];
+            selectedSq = null;
+            legalForSelected = [];
+            userColor = m.yourColor;
+            flipped = userColor === "b";
+            onlineYou = userColor === "w" ? m.white : m.black;
+            onlineOpp = userColor === "w" ? m.black : m.white;
+            onlineSeriesScore = m.seriesScore || { white: 0, black: 0 };
+            tcBaseMs = m.baseMs;
+            tcIncMs = m.incMs;
+            timeMs = { ...m.timeMs };
+            state = createStartState();
+            history = [];
+            repMap = new Map();
+            repMap.set(stateKey(state), 1);
+            for (const mvItem of (m.moves || [])) {
+              const leg = generateLegalMoves(state);
+              const mv = uciToMove(leg, mvItem.uci);
+              if (mv) {
+                const prev = state;
+                const san = mvItem.san || moveToSan(prev, mv, leg);
+                state = applyMoveFast(prev, mv);
+                const rk = stateKey(state);
+                repMap.set(rk, (repMap.get(rk) || 0) + 1);
+                history.push({ move: mv, san, prevState: prev, nextState: state, color: prev.turn, repKey: rk });
+              }
+            }
+            if (tcBaseMs && history.length >= 1) startClock();
+            updateCoords();
+            renderBotHeaders();
+            renderClocks();
+            renderBoard();
+            document.querySelector('[data-botside="moves"]')?.click();
+            if (typeof showGlobalToast === "function") showGlobalToast("Reconnected to live game!", "ok");
           } else if (m.type === "opponent_move") {
             if (m.timeMs) timeMs = { ...m.timeMs };
             const leg = generateLegalMoves(state);
@@ -6145,7 +6229,9 @@
         if (botAnnots) botAnnots.render();
       });
       document.getElementById("btnBotHint").addEventListener("click", requestHint);
-      document.getElementById("timeControlSelect").addEventListener("change", startNewGame);
+      document.getElementById("timeControlSelect").addEventListener("change", () => {
+        if (playMode !== "online") startNewGame();
+      });
       document.getElementById("btnBotAnalyze").addEventListener("click", sendToAnalyze);
       document.getElementById("btnBotAnalyzePanel").addEventListener("click", sendToAnalyze);
 
@@ -6798,6 +6884,7 @@
           el.className = "sq " + ((vr + vc) % 2 === 0 ? "light" : "dark");
           el.addEventListener("pointerdown", ev => {
             if (ev.button !== 0) return;
+            ev.preventDefault();
             const [r, c] = visToRC(vr, vc);
             onSquareClick(r, c);
           });
