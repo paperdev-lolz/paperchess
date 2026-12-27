@@ -2797,8 +2797,18 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v2.2.0";
+  const NEWS_VER = "v2.3.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v2.3.0",
+      date: "Dec 27, 2026",
+      kind: "feature",
+      title: "The Analyzer Update: Live Sandbox Coach & Free Principles",
+      items: [
+        "<strong>Sandbox Move Ratings &amp; Coach:</strong> What-if lines in Analyze now get live move badges stamped on the board, full coach reactions, TTS voice, better-move arrows, and principle pills!",
+        "<strong>Free Chess Principles ($0):</strong> Explains why your moves are Book/Good or Ass (center control, development, castling, early queen sorties, moving the same piece twice, flank pushes, open files, passed pawns) — zero Supercoach paywall."
+      ]
+    },
     {
       ver: "v2.2.0",
       date: "Dec 27, 2026",
@@ -10272,6 +10282,115 @@
     updateEvalBar(evWhite, isMate, mateIn);
     document.getElementById("bannerEval").textContent = formatEval(evWhite, isMate, mateIn);
     renderTopLines({ topLines });
+
+    // Rate the Sandbox / Explore move and trigger full Coach + Principle + TTS + badge!
+    const last = azExplore.moves[azExplore.moves.length - 1];
+    if (!last) return;
+    last.evalWhite = evWhite;
+    last.isMate = isMate;
+    last.mateIn = mateIn;
+    last.topLines = topLines;
+
+    const prevStep = azExplore.moves.length > 1 ? azExplore.moves[azExplore.moves.length - 2] : null;
+    const baseMove = !prevStep && game && currentPly > 0 ? game.moves[currentPly - 1] : null;
+    const prevSt = last.prevState;
+    const mover = prevSt.turn;
+    const prevLegal = generateLegalMoves(prevSt);
+    const playedUci = moveToUci(last.move);
+
+    let prevEvalWhite = prevStep ? prevStep.evalWhite : (baseMove ? baseMove.evalWhite : 15);
+    let bestUci = prevStep?.topLines?.[0]?.firstUci || baseMove?.topLines?.[0]?.firstUci || "";
+    let bestEvalWhite = prevStep?.topLines?.[0]?.evalWhite ?? (baseMove?.topLines?.[0]?.evalWhite ?? prevEvalWhite);
+    let secondEvalWhite = prevStep?.topLines?.[1]?.evalWhite ?? (baseMove?.topLines?.[1]?.evalWhite ?? null);
+
+    // If we don't already have the pre-move best line cached, do a quick search on prevSt
+    if (!bestUci && prevLegal.length > 1) {
+      try {
+        if (EngineHub.isWasmReady()) {
+          const pRes = await EngineHub.searchPosition(stateToFen(prevSt), 7, Math.min(2, prevLegal.length));
+          if (tok !== azExplore.evalTok || !azExplore.active) return;
+          if (pRes?.pvs?.[0]) {
+            bestUci = pRes.pvs[0].moveUci;
+            bestEvalWhite = scoreFromWhite(pRes.pvs[0].scoreCp, mover);
+            prevEvalWhite = bestEvalWhite;
+            if (pRes.pvs[1]) secondEvalWhite = scoreFromWhite(pRes.pvs[1].scoreCp, mover);
+          }
+        }
+      } catch {}
+    }
+    if (tok !== azExplore.evalTok || !azExplore.active) return;
+
+    const playedTurn = mover === "w" ? evWhite : -evWhite;
+    const bestTurn = mover === "w" ? bestEvalWhite : -bestEvalWhite;
+    const secondTurn = secondEvalWhite !== null ? (mover === "w" ? secondEvalWhite : -secondEvalWhite) : bestTurn - 80;
+    const lossCp = Math.max(0, Math.round(bestTurn - playedTurn));
+    const isBest = !bestUci || bestUci === playedUci || lossCp <= 5;
+    const gap2 = Math.max(0, Math.round(bestTurn - secondTurn));
+
+    // Check if the move offers a piece sacrifice (same logic as Analyze)
+    const pieceVals = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+    const movedVal = pieceVals[(last.move.piece || "").toLowerCase()] || 0;
+    const capVal = last.move.captured ? (pieceVals[last.move.captured.toLowerCase()] || 0) : 0;
+    let isSacOffer = false;
+    if (movedVal >= 320 && nextLegal.length) {
+      for (const oppMv of nextLegal) {
+        if (oppMv.tr === last.move.tr && oppMv.tc === last.move.tc) {
+          const oppAttVal = pieceVals[(oppMv.piece || "").toLowerCase()] || 0;
+          if (oppAttVal < movedVal || !isSquareAttacked(st.board, last.move.tr, last.move.tc, mover)) {
+            isSacOffer = true; break;
+          }
+        }
+      }
+    }
+
+    let badge = "good";
+    if (prevLegal.length === 1 && !last.san.endsWith("#")) badge = "forced";
+    else if (last.san.endsWith("#")) badge = "checkmate";
+    else if (isSacOffer && (playedTurn >= 30 || isMate) && (isBest || lossCp <= 65) && (last.san.includes("+") || capVal === 0 || movedVal > capVal)) badge = "brilliant";
+    else if (isBest && gap2 >= 160 && playedTurn >= 80) badge = "great";
+    else if (isBest || lossCp <= 12) badge = "best";
+    else if (lossCp <= 30) badge = "excellent";
+    else if (lossCp <= 65) badge = "good";
+    else if (lossCp <= 115) badge = "inaccuracy";
+    else if (lossCp <= 230) badge = "mistake";
+    else if (lossCp <= 450) badge = "blunder";
+    else badge = "worst";
+
+    const bestMoveObj = bestUci ? uciToMove(prevLegal, bestUci) : null;
+    const bestMoveSan = bestMoveObj ? moveToSan(prevSt, bestMoveObj, prevLegal) : "";
+
+    // Stamp badge on destination square + update banner + trigger full Coach + Principle + TTS!
+    const bInfo = BADGES[badge] || BADGES.good;
+    const badgeEl = document.getElementById("bannerBadge");
+    badgeEl.style.background = bInfo.color;
+    badgeEl.style.color = bInfo.darkText ? "#111316" : "#fff";
+    badgeEl.innerHTML = badgeInnerHtml(badge);
+    document.getElementById("bannerLabel").textContent = bInfo.label;
+    document.getElementById("bannerSan").textContent = last.san;
+    document.getElementById("bannerDesc").textContent = `Sandbox what-if line (from move ${currentPly})${bestMoveSan && bestMoveSan !== last.san && ["inaccuracy","mistake","blunder","worst"].includes(badge) ? ` · Better: ${bestMoveSan}` : ""}.`;
+
+    showCompactBadge(last.move.tr, last.move.tc, badge);
+    if (badge === "brilliant" || badge === "great" || badge === "checkmate" || badge === "blunder" || badge === "worst") {
+      Sound.badge(badge);
+    }
+
+    const coachMove = {
+      ...last.move,
+      color: mover,
+      san: last.san,
+      ply: currentPly + azExplore.moves.length,
+      evalWhite,
+      prevEvalWhite,
+      evalLoss: lossCp,
+      isBest,
+      bestMoveSan,
+      badge,
+      isMate,
+      mateIn,
+      prevState: prevSt,
+      nextState: st
+    };
+    updateCoachUI(coachMove);
   }
 
   function renderExploreState(playAudioMove = null) {
@@ -10296,7 +10415,7 @@
     document.getElementById("bannerDesc").textContent = `What-if branch from move ${currentPly}. Click "Back to Game" anytime.`;
     const bubble = document.getElementById("coachBubble");
     if (bubble) {
-      bubble.innerHTML = `<b>Sandbox mode!</b> Playing what-if move <b>${last ? last.san : ""}</b> — checking the live engine eval and top 3 lines.`;
+      bubble.innerHTML = `<b>Sandbox mode!</b> Evaluating <b>${last ? last.san : ""}</b>…`;
     }
 
     if (playAudioMove) {
