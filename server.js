@@ -148,6 +148,7 @@ db.exec(`
   if (!cols.has("theme_code")) db.exec("ALTER TABLE users ADD COLUMN theme_code TEXT NOT NULL DEFAULT ''");
   if (!cols.has("flair")) db.exec("ALTER TABLE users ADD COLUMN flair TEXT NOT NULL DEFAULT ''");
   if (!cols.has("banner")) db.exec("ALTER TABLE users ADD COLUMN banner TEXT NOT NULL DEFAULT ''");
+  if (!cols.has("show_owner")) db.exec("ALTER TABLE users ADD COLUMN show_owner INTEGER NOT NULL DEFAULT 1");
 }
 
 function isBlocked(userId, targetId) {
@@ -205,6 +206,7 @@ function publicUser(u) {
     avatar: u.avatar || "",
     flair: u.flair || "",
     banner: u.banner || "",
+    show_owner: u.role === "admin" ? (u.show_owner === undefined ? true : !!u.show_owner) : false,
     bio: u.bio || "",
     theme_code: u.theme_code || "",
     is_banned: !!u.is_banned,
@@ -442,7 +444,7 @@ async function handleApi(req, res, pathname) {
       const colMap = { rapid: "elo_rapid", blitz: "elo_blitz", bullet: "elo_bullet", puzzle: "elo_puzzle" };
       const col = colMap[mode] || "elo_rapid";
       const rows = db.prepare(`
-        SELECT id, username, role, tag, tag_color, avatar, flair, banner, bio, theme_code, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
+        SELECT id, username, role, tag, tag_color, avatar, flair, banner, bio, theme_code, show_owner, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
         FROM users
         WHERE is_banned = 0
         ORDER BY ${col} DESC, wins DESC
@@ -593,7 +595,7 @@ async function handleApi(req, res, pathname) {
       if (!q) return sendJson(res, 200, { users: [] });
       const onlineIds = getOnlineUserIds();
       const rows = db.prepare(`
-        SELECT id, username, role, tag, tag_color, avatar, flair, banner, bio, theme_code, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
+        SELECT id, username, role, tag, tag_color, avatar, flair, banner, bio, theme_code, show_owner, elo_rapid, elo_blitz, elo_bullet, elo_puzzle, wins, losses, draws
         FROM users
         WHERE is_banned = 0 AND username LIKE ?
         ORDER BY elo_rapid DESC
@@ -774,6 +776,10 @@ async function handleApi(req, res, pathname) {
         } else {
           return sendJson(res, 400, { error: "Invalid banner (use a preset or PNG/JPEG/WebP under 90 KB)." });
         }
+      }
+
+      if (body.show_owner !== undefined && u.role === "admin") {
+        sets.push("show_owner = ?"); vals.push(body.show_owner ? 1 : 0);
       }
 
       if (sets.length) {

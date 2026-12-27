@@ -1165,9 +1165,9 @@
       <button class="icon-btn" id="btnClosePubProf" aria-label="Close Profile">✕</button>
     </div>
     <div class="settings-body" style="padding-top:10px;">
+      <div id="pubProfMsg" style="font-size:12px;min-height:0;margin-bottom:4px;"></div>
       <div class="prof-banner" id="pubProfBanner"></div>
-      <div id="pubProfMsg" style="font-size:12px;min-height:14px;margin-bottom:4px;"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;margin-top:-24px;padding:0 4px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;margin-top:-28px;padding:0 8px;flex-wrap:wrap;position:relative;z-index:2;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
           <div class="user-av" id="pubProfAvatar" style="width:52px;height:52px;font-size:21px;border-width:3px;border-color:var(--panel);">P</div>
           <div style="min-width:0;padding-top:20px;">
@@ -1423,6 +1423,10 @@
           <div class="set-row">
             <div><label>Streamer Mode</label><small>Hides online chat, room codes &amp; censors names</small></div>
             <label class="toggle-sw"><input type="checkbox" id="setStreamer" /><span class="toggle-track"></span></label>
+          </div>
+          <div class="set-row" id="ownerBadgeSettingRow" style="display:none;">
+            <div><label>Show Owner Badge</label><small>Keep the purple OWNER badge alongside your custom title (e.g. PM)</small></div>
+            <label class="toggle-sw"><input type="checkbox" id="setShowOwner" checked /><span class="toggle-track"></span></label>
           </div>
         </div>
 

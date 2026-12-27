@@ -8769,6 +8769,12 @@
       });
     }
 
+    function ownerBadgeHtml(u) {
+      if (!u || u.role !== "admin" || !u.show_owner) return "";
+      if (String(u.tag || "").trim().toUpperCase() === "OWNER") return "";
+      return `<span class="utag purple" title="${escapeHtml(getTitleTooltip("OWNER"))}">OWNER</span>`;
+    }
+
     function renderAccountPill() {
       const btn = document.getElementById("btnAccount");
       if (!user) {
@@ -8777,7 +8783,7 @@
         return;
       }
       btn.classList.add("signed");
-      btn.innerHTML = `${renderUserAvatarBadge(user.avatar, user.username, 20)}${tagHtml(user.tag, user.tag_color)}<span>${escapeHtml(user.username)}${flairHtml(user.flair)}</span><span style="color:var(--green-bright);font-variant-numeric:tabular-nums;">${user.elo_rapid}</span>`;
+      btn.innerHTML = `${renderUserAvatarBadge(user.avatar, user.username, 20)}${ownerBadgeHtml(user)}${tagHtml(user.tag, user.tag_color)}<span>${escapeHtml(user.username)}${flairHtml(user.flair)}</span><span style="color:var(--green-bright);font-variant-numeric:tabular-nums;">${user.elo_rapid}</span>`;
     }
 
     function computeGameOutcomeBadge(g, ownerName) {
@@ -8900,7 +8906,7 @@
       const avEl = document.getElementById("profAvatar");
       if (avEl) avEl.innerHTML = renderUserAvatarInner(user.avatar, user.username);
       document.getElementById("profName").textContent = user.username;
-      document.getElementById("profTag").innerHTML = tagHtml(user.tag, user.tag_color);
+      document.getElementById("profTag").innerHTML = `${ownerBadgeHtml(user)}${tagHtml(user.tag, user.tag_color)}`;
       document.getElementById("profRole").style.display = user.role === "admin" ? "inline-block" : "none";
       const bioShow = document.getElementById("profBioShow");
       if (bioShow) bioShow.textContent = user.bio || "No bio yet — add one below!";
@@ -8990,7 +8996,7 @@
             <strong style="color:${i===0?"#fde047":i===1?"#d1d5db":i===2?"#fb923c":"var(--text-muted)"}">#${i+1}</strong>
             <div style="display:flex;align-items:center;gap:6px;min-width:0;">
               ${renderUserAvatarBadge(p.avatar, p.username, 22)}
-              ${tagHtml(p.tag, p.tag_color)}
+              ${ownerBadgeHtml(p)}${tagHtml(p.tag, p.tag_color)}
               <strong class="user-link" data-open-prof="${escapeHtml(p.username)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.username)}${flairHtml(p.flair)}</strong>
             </div>
             <span style="font-size:11px;color:var(--text-muted);text-align:right;">${p.wins}W/${p.losses}L</span>
@@ -9199,7 +9205,26 @@
       document.getElementById("admPaneReports").style.display = isRep ? "block" : "none";
       if (isRep) loadAdminReports();
     }));
-    document.getElementById("btnSettings")?.addEventListener("click", () => { loadBlockedPlayers(); });
+    document.getElementById("btnSettings")?.addEventListener("click", () => {
+      loadBlockedPlayers();
+      const ownRow = document.getElementById("ownerBadgeSettingRow");
+      const ownChk = document.getElementById("setShowOwner");
+      if (ownRow) ownRow.style.display = (user && user.role === "admin") ? "flex" : "none";
+      if (ownChk && user) ownChk.checked = !!user.show_owner;
+    });
+    document.getElementById("setShowOwner")?.addEventListener("change", async e => {
+      if (!user || user.role !== "admin") return;
+      try {
+        const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ show_owner: e.target.checked }) });
+        user = data.user;
+        renderAccountPill();
+        renderProfile();
+        showSettingsToast(user.show_owner ? "Owner badge visible!" : "Owner badge hidden.");
+      } catch (err) {
+        e.target.checked = !e.target.checked;
+        showGlobalToast(err.message, "err");
+      }
+    });
 
     // Banner & Flair pickers
     document.getElementById("btnProfBannerClear")?.addEventListener("click", async () => {
@@ -9499,7 +9524,7 @@
         }
         document.getElementById("pubProfAvatar").innerHTML = renderUserAvatarInner(p.avatar, p.username);
         document.getElementById("pubProfName").textContent = p.username;
-        document.getElementById("pubProfTag").innerHTML = tagHtml(p.tag, p.tag_color);
+        document.getElementById("pubProfTag").innerHTML = `${ownerBadgeHtml(p)}${tagHtml(p.tag, p.tag_color)}`;
         const dot = document.getElementById("pubProfOnline");
         dot.classList.toggle("live", !!p.online);
         dot.title = p.online ? "Online now" : "Offline";
