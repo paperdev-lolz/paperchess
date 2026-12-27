@@ -3342,11 +3342,18 @@
       bio: "Witty Alien — hunts for the Alien Gambit vs. Caro-Kann and shameless sacrifices.",
       sfDepth: 5, jsDepth: 2, tacticalBias: true, blunderCp: 95,
       seqBook: [
+        { after: [], uci: "e2e4", chance: 0.92 },
+        { after: ["e4"], uci: "c7c6", chance: 0.92 },
         { after: ["e4", "c6"], uci: "d2d4", chance: 0.95 },
+        { after: ["e4", "c6", "d4"], uci: "d7d5", chance: 0.95 },
         { after: ["e4", "c6", "d4", "d5"], uci: "b1c3", chance: 0.95 },
+        { after: ["e4", "c6", "d4", "d5", "Nc3"], uci: "d5e4", chance: 0.95 },
         { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4"], uci: "c3e4", chance: 0.95 },
+        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4"], uci: "g8f6", chance: 0.92 },
         { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nf6"], uci: "e4g5", chance: 0.98 },
-        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nf6", "Ng5", "h6"], uci: "g5f7", chance: 1.0 }
+        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nf6", "Ng5", "h6"], uci: "g5f7", chance: 1.0 },
+        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nd7"], uci: "e4g5", chance: 0.95 },
+        { after: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Nd7", "Ng5", "Ngf6"], uci: "g5f7", chance: 1.0 }
       ],
       quotes: {
         start: ["Material is a human illusion.", "Initiating chaotic sacrifice protocol.", "Play the Caro-Kann. I dare you."],
