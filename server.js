@@ -934,6 +934,24 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 200, { blocked: true, message: `Blocked ${target.username}.` });
     }
 
+    if (req.method === "POST" && pathname === "/api/bugs") {
+      if (!checkRateLimit(`bug:${clientIp(req)}`, 10, 10 * 60 * 1000)) {
+        return sendJson(res, 429, { error: "Too many bug reports right now. Try again in a few minutes." });
+      }
+      const u = getSessionUser(req);
+      const { title, category, details, contact } = await readJson(req);
+      const cleanTitle = String(title || "").replace(/[\r\n]+/g, " ").trim().slice(0, 60);
+      const cleanCat = String(category || "UI / Visual").trim().slice(0, 32);
+      const cleanDetails = String(details || "").trim().slice(0, 600);
+      const cleanContact = String(contact || (u ? u.username : "Guest")).trim().slice(0, 40);
+      if (cleanTitle.length < 3) return sendJson(res, 400, { error: "Add a short title (at least 3 characters)." });
+      if (cleanDetails.length < 5) return sendJson(res, 400, { error: "Describe what went wrong (at least 5 characters)." });
+      const combined = `[From: ${cleanContact}] ${cleanDetails}`.slice(0, 650);
+      db.prepare("INSERT INTO reports (reporter_id, target_username, reason, details, pgn) VALUES (?, ?, ?, ?, ?)")
+        .run(u ? u.id : null, `BUG: ${cleanTitle}`, `Bug · ${cleanCat}`, combined, "");
+      return sendJson(res, 201, { ok: true, message: "Bug report sent straight to Paper!" });
+    }
+
     if (req.method === "POST" && pathname === "/api/reports") {
       const u = getSessionUser(req);
       if (!u) return sendJson(res, 401, { error: "Sign in to submit a report." });

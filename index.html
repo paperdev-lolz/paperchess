@@ -940,14 +940,54 @@
           <h2 style="margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em;">📰 PaperChess News &amp; Changelogs</h2>
           <p style="margin:0;font-size:13px;color:var(--text-dim);">Every feature drop, balance tweak, and fix straight from PaperPurr Studios.</p>
         </div>
-        <div class="pz-theme-pills" id="newsFilterPills">
+        <div class="pz-theme-pills" id="newsPageTabs">
+          <button type="button" class="pz-chip active" data-newspage="changelogs">Changelogs</button>
+          <button type="button" class="pz-chip" data-newspage="bugs">🐞 Report a Bug</button>
+        </div>
+      </div>
+
+      <div id="newsPageChangelogs">
+        <div class="pz-theme-pills" id="newsFilterPills" style="margin-bottom:12px;">
           <button type="button" class="pz-chip active" data-newsfilter="all">All</button>
           <button type="button" class="pz-chip" data-newsfilter="feature">Features</button>
           <button type="button" class="pz-chip" data-newsfilter="fix">Fixes</button>
           <button type="button" class="pz-chip" data-newsfilter="update">Updates</button>
         </div>
+        <div id="newsList" class="news-list"></div>
       </div>
-      <div id="newsList" class="news-list"></div>
+
+      <div id="newsPageBugs" style="display:none;">
+        <div class="news-card">
+          <div class="news-card-head">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="news-ver">🐞 BUG REPORT</span>
+              <span class="utag gold">DIRECT TO PAPER</span>
+            </div>
+            <span style="font-size:11.5px;color:var(--text-muted);">No login required</span>
+          </div>
+          <h3>Found something broken?</h3>
+          <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-dim);">Drop the bug below and it goes straight into Paper's Admin Reports queue. (And no, we won't charge you $6.92/mo to report it.)</p>
+          <form id="formBugReport" class="auth-form" style="gap:9px;">
+            <input class="auth-input" id="bugTitleInput" maxlength="60" placeholder="Short title (e.g. Board flipped on Chess960 rematch)" required />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <select class="tc-select" id="bugCategorySelect">
+                <option value="UI / Visual">UI / Visual</option>
+                <option value="Analyze / Engine">Analyze / Engine</option>
+                <option value="Bots">Bots</option>
+                <option value="Online / Challenges">Online / Challenges</option>
+                <option value="Profile / Accounts">Profile / Accounts</option>
+                <option value="Other">Other</option>
+              </select>
+              <input class="auth-input" id="bugContactInput" maxlength="40" placeholder="Your name / username (optional)" />
+            </div>
+            <textarea class="auth-input" id="bugDetailsInput" rows="4" maxlength="600" placeholder="What happened, and how do we reproduce it?" required style="resize:vertical;"></textarea>
+            <div id="bugReportMsg" style="font-size:12px;min-height:15px;"></div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn accent" id="btnSubmitBug" style="padding:8px 16px;">Send Bug Report</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   </section>
 </main>

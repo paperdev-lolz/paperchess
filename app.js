@@ -2925,6 +2925,50 @@
   document.querySelectorAll("#newsFilterPills [data-newsfilter]").forEach(btn => {
     btn.addEventListener("click", () => { newsFilter = btn.dataset.newsfilter; renderNewsView(); });
   });
+  document.querySelectorAll("#newsPageTabs [data-newspage]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#newsPageTabs [data-newspage]").forEach(b => b.classList.toggle("active", b === btn));
+      const isBug = btn.dataset.newspage === "bugs";
+      document.getElementById("newsPageChangelogs").style.display = isBug ? "none" : "block";
+      document.getElementById("newsPageBugs").style.display = isBug ? "block" : "none";
+      if (isBug) {
+        const cInp = document.getElementById("bugContactInput");
+        const u = typeof AuthApp !== "undefined" ? AuthApp.getUser() : null;
+        if (cInp && !cInp.value.trim() && u?.username) cInp.value = u.username;
+      }
+    });
+  });
+  document.getElementById("formBugReport")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = document.getElementById("btnSubmitBug");
+    const msg = document.getElementById("bugReportMsg");
+    const title = document.getElementById("bugTitleInput").value.trim();
+    const category = document.getElementById("bugCategorySelect").value;
+    const contact = document.getElementById("bugContactInput").value.trim();
+    const details = document.getElementById("bugDetailsInput").value.trim();
+    if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+    msg.textContent = "";
+    try {
+      const res = await fetch("/api/bugs", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, category, contact, details })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      msg.style.color = "var(--green-bright)";
+      msg.textContent = "✓ Bug report sent straight to Paper! Thanks for helping polish PaperChess.";
+      document.getElementById("bugTitleInput").value = "";
+      document.getElementById("bugDetailsInput").value = "";
+      if (typeof showGlobalToast === "function") showGlobalToast("🐞 Bug report sent!", "ok");
+    } catch (err) {
+      msg.style.color = "#fca5a5";
+      msg.textContent = err.message;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Send Bug Report"; }
+    }
+  });
   if (localStorage.getItem("paperchess_last_news_ver") !== NEWS_VER) {
     const dot = document.getElementById("newsUnreadDot");
     if (dot) dot.style.display = "block";
@@ -9639,7 +9683,7 @@
         box.innerHTML = rows.map(r => `
           <div class="report-card ${r.status !== "open" ? "resolved" : ""}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-              <div><strong>${escapeHtml(r.target_username)}</strong> <span class="utag red">${escapeHtml(r.reason)}</span></div>
+              <div><strong>${escapeHtml(r.target_username)}</strong> <span class="utag ${String(r.target_username || "").startsWith("BUG:") ? "gold" : "red"}">${escapeHtml(r.reason)}</span></div>
               <span class="utag ${r.status === "open" ? "gold" : "grey"}">${escapeHtml(r.status.toUpperCase())}</span>
             </div>
             <div style="color:var(--text-dim);margin-bottom:6px;">By <b>${escapeHtml(r.reporter || "Unknown")}</b>${r.details ? ` — ${escapeHtml(r.details)}` : ""}</div>
