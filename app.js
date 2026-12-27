@@ -3377,15 +3377,16 @@
     },
     {
       id: "fisherman", tier: "Master", name: "Fisherman", title: "SGM", titleClass: "sgm", elo: 3450, avatar: "🎣",
-      bio: "Cold, Stockfish-like calculation machine.",
+      bio: "Relentless Bobby Fischer energy — plays 1. e4 'best by test', razor-sharp, hates chess.",
       sfDepth: 13, jsDepth: 2, blunderCp: 0,
+      book: { w: ["e2e4"], b: ["c7c5", "e7e5"] },
       quotes: {
-        start: ["…", "Depth scanning.", "I hate chess."],
-        move: ["+0.00.", "Optimal.", "…", "I hate chess."],
+        start: ["I hate chess.", "Best by test.", "…"],
+        move: ["Best by test.", "I hate chess.", "Optimal.", "No mercy."],
         capture: ["Forced.", "Taken."],
-        win: ["Checkmate.", "Calculated."],
-        lose: ["Error.", "GG.", "I hate chess."],
-        draw: ["0.00.", "I hate chess."]
+        win: ["I like the moment when I break a man's ego.", "Checkmate.", "Calculated."],
+        lose: ["I hate chess.", "Error.", "GG."],
+        draw: ["I hate chess.", "0.00."]
       }
     },
     {
@@ -3519,7 +3520,7 @@
     maggy: "Plays the Scandinavian because he can.",
     dr_nakamura: "Takes, takes, takes, and blames his mouse.",
     paperbot: "Zero caffeine, zero blunders, pure origami.",
-    fisherman: "Hates chess. Still crushes you anyway.",
+    fisherman: "Hates chess. Still plays 1. e4 like a legend.",
     papermaster: "His coffee literally never gets cold.",
     dr_boom: "Stand ten feet back before making your move.",
     drook: "I am Drook.",
