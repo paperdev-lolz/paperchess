@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PaperChess — Analyze · PaperPurr Studios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="icon-btn hamburger-btn" id="btnMenuOpen" title="Open Menu" aria-label="Open Navigation Menu" aria-expanded="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="4" y1="6" x2="20" y2="6"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="18" x2="20" y2="18"></line>
+      </svg>
+    </button>
+    <a class="brand" href="#" onclick="return false;">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#4ade80"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">Paper<span>Chess</span></div>
+        <div class="brand-sub">PaperPurr Studios</div>
+      </div>
+    </a>
+  </div>
+
+  <nav class="nav-tabs" role="tablist">
+    <button class="nav-tab" data-view="bots">Play</button>
+    <button class="nav-tab active" data-view="analyze">Analyze</button>
+    <button class="nav-tab" data-view="puzzles">Puzzles</button>
+    <button class="nav-tab" data-view="learn">Learn</button>
+  </nav>
+
+  <div class="nav-actions">
+    <div class="engine-pill" id="enginePill" title="Initializing Stockfish 12 WASM…">
+      <span class="engine-dot"></span>
+      <span id="enginePillText">Loading SF12…</span>
+    </div>
+    <button class="icon-btn on" id="btnSound" title="Toggle Sound (WebAudio)" aria-label="Toggle Sound">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" id="btnFlip" title="Flip Board (F)" aria-label="Flip Board">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 16V4m0 0L3 8m4-4l4 4"></path>
+        <path d="M17 8v12m0 0l4-4m-4 4l-4-4"></path>
+      </svg>
+    </button>
+    <div class="notif-wrap" id="notifWrap">
+      <button class="icon-btn notif-btn" id="btnNotifs" title="Notifications" aria-label="Notifications" aria-expanded="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span class="notif-badge" id="notifBadge" style="display:none;">0</span>
+      </button>
+      <div class="notif-panel" id="notifPanel" role="dialog" aria-label="Notifications">
+        <div class="notif-head">
+          <strong>Notifications</strong>
+          <button class="btn" id="btnClearNotifs" style="padding:3px 8px;font-size:10.5px;">Clear alerts</button>
+        </div>
+        <div class="notif-body" id="notifList">
+          <div class="notif-empty">All caught up — no notifications.</div>
+        </div>
+      </div>
+    </div>
+    <button class="account-btn" id="btnAccount" title="Account, Elos & Admin">👤 Sign In</button>
+    <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- ───── MOBILE SLIDE-OUT SIDEBAR DRAWER ───── -->
+<div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+<aside class="mobile-sidebar" id="mobileSidebar" aria-label="Mobile Navigation">
+  <div class="msb-head">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#4ade80"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">Paper<span>Chess</span></div>
+        <div class="brand-sub">PaperPurr Studios</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnMenuClose" aria-label="Close Menu">✕</button>
+  </div>
+
+  <div class="msb-section-lbl">Navigate</div>
+  <nav class="msb-nav">
+    <button class="msb-link" data-msb-view="bots"><span>⚔️</span> Play</button>
+    <button class="msb-link active" data-msb-view="analyze"><span>📊</span> Analyze</button>
+    <button class="msb-link" data-msb-view="puzzles"><span>🧩</span> Puzzles</button>
+    <button class="msb-link" data-msb-view="learn"><span>📖</span> Learn</button>
+  </nav>
+
+  <div class="msb-section-lbl">Quick Actions</div>
+  <div class="msb-actions">
+    <button class="msb-action" id="msbEngineBtn">
+      <span class="engine-dot" id="msbEngineDot"></span>
+      <span id="msbEngineTxt">Engine: Loading…</span>
+    </button>
+    <button class="msb-action" id="msbSoundBtn"><span>🔊</span> <span id="msbSoundTxt">Sound: On</span></button>
+    <button class="msb-action" id="msbFlipBtn"><span>⇅</span> Flip Board</button>
+    <button class="msb-action" id="msbAccountBtn"><span>👤</span> Account &amp; Admin</button>
+    <button class="msb-action" id="msbSettingsBtn"><span>⚙️</span> Settings</button>
+  </div>
+</aside>
+
+<main class="app">
+  <!-- ───── ANALYZE VIEW ───── -->
+  <section class="view active" id="view-analyze">
+    <div class="analyze-grid">
+      <!-- Board Column -->
+      <div class="board-column">
+        <div class="player-strip" id="stripTop">
+          <div class="player-info">
+            <div class="player-avatar black" id="avatarTop">B</div>
+            <div>
+              <div class="player-name-row">
+                <span class="player-name" id="nameTop">Black</span>
+                <span class="title-pill" id="titleTop" style="display:none"></span>
+              </div>
+              <div class="player-elo" id="eloTop">Est. —</div>
+            </div>
+          </div>
+          <div class="player-right">
+            <div class="captured-row" id="capTop"></div>
+            <div class="acc-chip" id="accTop">—%</div>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="eval-bar" id="evalBar">
+            <div class="eval-fill-white" id="evalFill"></div>
+            <div class="eval-midline"></div>
+            <div class="eval-label top" id="evalTopLbl"></div>
+            <div class="eval-label bottom" id="evalBotLbl">0.0</div>
+          </div>
+
+          <div class="board-wrap" id="boardWrap">
+            <div class="board-grid" id="boardGrid"></div>
+            <div class="pieces-layer" id="piecesLayer"></div>
+            <div class="fx-layer" id="fxLayer"></div>
+            <div class="promo-backdrop" id="azPromoBackdrop">
+              <div class="promo-modal">
+                <h4>Promote Pawn</h4>
+                <div class="promo-choices" id="azPromoChoices"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-strip" id="stripBot">
+          <div class="player-info">
+            <div class="player-avatar white" id="avatarBot">W</div>
+            <div>
+              <div class="player-name-row">
+                <span class="player-name" id="nameBot">White</span>
+                <span class="title-pill" id="titleBot" style="display:none"></span>
+              </div>
+              <div class="player-elo" id="eloBot">Est. —</div>
+            </div>
+          </div>
+          <div class="player-right">
+            <div class="captured-row" id="capBot"></div>
+            <div class="acc-chip good" id="accBot">—%</div>
+          </div>
+        </div>
+
+        <div class="explore-bar" id="exploreBar">
+          <div class="explore-meta">
+            <span class="utag gold">Exploring</span>
+            <span class="explore-line" id="exploreLineTxt">What-if line</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button class="btn" id="btnExploreUndo" style="padding:5px 9px;font-size:11.5px;">↶ Undo</button>
+            <button class="btn accent" id="btnBackToGame" style="padding:5px 11px;font-size:11.5px;">↩ Back to Game</button>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="ctrl-group">
+            <button class="ctrl-btn" id="btnStart" title="Start (Home)">|◀</button>
+            <button class="ctrl-btn" id="btnBack" title="Previous (←)">◀</button>
+            <button class="ctrl-btn primary" id="btnPlay" title="Play / Pause (Space)">▶ <span class="ctrl-label">Play</span></button>
+            <button class="ctrl-btn" id="btnNext" title="Next (→)">▶</button>
+            <button class="ctrl-btn" id="btnEnd" title="End (End)">▶|</button>
+          </div>
+          <div class="ctrl-group">
+            <button class="ctrl-btn" id="btnSaveAnalysis" title="Save this analysis &amp; create share link">
+              💾 <span class="ctrl-label">Save</span>
+            </button>
+            <button class="ctrl-btn" id="btnShareAnalysis" title="Copy shareable review link">
+              🔗 <span class="ctrl-label">Share</span>
+            </button>
+            <button class="ctrl-btn" id="btnReplayFx" title="Replay current move badge or ending animation">
+              ✨ <span class="ctrl-label">Replay FX</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side Panel -->
+      <aside class="side-panel">
+        <div class="coach-box" id="coachBox">
+          <div class="coach-head">
+            <div class="coach-id">
+              <div class="coach-avatar" id="coachAvatar">📄</div>
+              <div>
+                <div class="coach-name" id="coachName">Paper</div>
+                <div class="coach-role" id="coachRole">PaperPurr Coach</div>
+              </div>
+            </div>
+            <div class="coach-picker" role="group" aria-label="Choose Coach">
+              <button class="coach-opt active" data-coach="paper" title="Paper — Crisp strategic coach">Paper</button>
+              <button class="coach-opt" data-coach="shrimp" title="Shrimp (Cat) — Chaotic feline coach">Shrimp</button>
+              <button class="coach-opt" data-coach="levy" title="Levy Chessman — Dramatic shoutcaster">Levy</button>
+              <button class="coach-opt" data-coach="maggy" title="Maggy Carl — 5× World Champion">Maggy</button>
+              <button class="coach-opt" id="btnCoachSpeak" title="Read coach line aloud (TTS)">🔊</button>
+            </div>
+          </div>
+          <div class="coach-bubble" id="coachBubble">Step forward through the game and I'll break down every move!</div>
+        </div>
+
+        <div class="move-banner" id="moveBanner">
+          <div class="banner-badge" id="bannerBadge">★</div>
+          <div class="banner-meta">
+            <div class="banner-title">
+              <span id="bannerLabel">Ready to Analyze</span>
+              <span class="banner-san" id="bannerSan"></span>
+            </div>
+            <div class="banner-desc" id="bannerDesc">Use arrows, Space, or click any move in the list.</div>
+          </div>
+          <div class="banner-eval" id="bannerEval">0.0</div>
+        </div>
+
+        <div class="side-tabs" style="grid-template-columns:repeat(4,1fr);">
+          <button class="side-tab active" data-side="moves">Moves</button>
+          <button class="side-tab" data-side="summary">Summary</button>
+          <button class="side-tab" data-side="import">Import</button>
+          <button class="side-tab" data-side="saved">Saved</button>
+        </div>
+
+        <div class="side-body">
+          <!-- Moves Pane -->
+          <div class="side-pane active" id="pane-moves">
+            <div class="opening-pill">
+              <strong id="openingName">Uncommon Opening</strong>
+              <span id="moveCounter">Move 0 / 0</span>
+            </div>
+            <div class="pv-box" id="pvBox">
+              <div class="pv-head">Top Engine Lines (Hover to preview)</div>
+              <div id="pvLines"><div class="pv-empty">Step to any move to inspect the top 3 choices.</div></div>
+            </div>
+            <div class="move-table" id="moveTable"></div>
+            <div class="spark-box">
+              <div style="font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Evaluation Advantage Graph</div>
+              <svg id="evalSpark" viewBox="0 0 360 68" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+
+          <!-- Summary Pane -->
+          <div class="side-pane" id="pane-summary">
+            <div class="coach-verdict" id="coachVerdict">
+              <div class="coach-avatar" id="coachVerdictAvatar">📄</div>
+              <div id="coachVerdictText">Load a game to hear your coach's verdict.</div>
+            </div>
+            <div class="summary-grid">
+              <div class="stat-card">
+                <div class="stat-label" id="sumWhiteLbl">White Accuracy</div>
+                <div class="stat-big green" id="sumAccW">—%</div>
+                <div class="stat-sub" id="sumEloW">Est. Elo —</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label" id="sumBlackLbl">Black Accuracy</div>
+                <div class="stat-big" id="sumAccB">—%</div>
+                <div class="stat-sub" id="sumEloB">Est. Elo —</div>
+              </div>
+            </div>
+
+            <div class="section-title">
+              <span>Phase Ratings</span>
+              <span style="font-weight:600;color:var(--text-dim);">White · Black</span>
+            </div>
+            <div class="phase-list" id="phaseList"></div>
+
+            <div class="section-title">
+              <span>Move Classifications (All 13)</span>
+              <span>W / B</span>
+            </div>
+            <table class="badge-table" id="badgeTable">
+              <thead>
+                <tr>
+                  <th style="text-align:left">Badge</th>
+                  <th class="col-num">W</th>
+                  <th class="col-num">B</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <!-- Import PGN Pane -->
+          <div class="side-pane" id="pane-import">
+            <div class="section-title" style="margin-top:0">Paste PGN</div>
+            <textarea class="pgn-box" id="pgnInput" spellcheck="false" placeholder="Paste any valid PGN here..."></textarea>
+            <div class="btn-row" style="align-items:center;">
+              <button class="btn accent" id="btnAnalyzePgn">Analyze Game</button>
+              <button class="btn" id="btnLoadCurrentPgn">Reset Sample</button>
+            </div>
+            <div class="engine-controls">
+              <select id="engineSelect" title="Choose chess analysis engine">
+                <option value="sf12">Stockfish 12 WASM</option>
+                <option value="sf10">Stockfish 10 WASM (Lichess)</option>
+                <option value="js">JS Fallback (Offline)</option>
+              </select>
+              <select id="depthSelect" title="Engine search depth">
+                <option value="8">Depth 8</option>
+                <option value="10" selected>Depth 10</option>
+                <option value="12">Depth 12</option>
+                <option value="14">Depth 14</option>
+              </select>
+            </div>
+            <div class="engine-note" id="engineNote">Checking Stockfish WASM availability…</div>
+            <div class="progress-wrap" id="progressWrap">
+              <div class="progress-meta">
+                <span>Analyzing positions offline…</span>
+                <span id="progressPct">0%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill w" id="progressBar" style="width:0%"></div></div>
+            </div>
+            <div class="error-msg" id="pgnError"></div>
+
+            <div class="section-title">Sample Games</div>
+            <div class="preset-grid" id="presetGrid"></div>
+
+            <div class="section-title">Test Special Badge FX (3-Step)</div>
+            <div class="fx-lab">
+              <button class="btn" data-fx="brilliant" style="border-color:rgba(27,172,166,.5);color:#5eead4;">!! Brilliant</button>
+              <button class="btn" data-fx="great" style="border-color:rgba(59,130,246,.5);color:#93c5fd;">! Great</button>
+              <button class="btn" data-fx="tricky" style="border-color:rgba(168,85,247,.5);color:#d8b4fe;">!? Tricky</button>
+            </div>
+
+            <div class="section-title">Test King Ending Animations</div>
+            <div class="ending-row">
+              <select id="endReasonSelect">
+                <option value="win:Mate">Win — Mate (Crown)</option>
+                <option value="win:Time">Win — Time (Crown)</option>
+                <option value="win:Win">Win — Win (Crown)</option>
+                <option value="lose:Mated">Lose — Mated (Falling Crown)</option>
+                <option value="lose:Resign">Lose — Resign (Falling Crown)</option>
+                <option value="lose:Abandon">Lose — Abandon (Falling Crown)</option>
+                <option value="lose:Flagged">Lose — Flagged (Falling Crown)</option>
+                <option value="draw:Agreement">Draw — Agreement (½)</option>
+                <option value="draw:Stalemate">Draw — Stalemate (½)</option>
+                <option value="draw:Threefold">Draw — Threefold (½)</option>
+                <option value="draw:Checks">Draw — Checks (½)</option>
+                <option value="draw:50 Moves">Draw — 50 Moves (½)</option>
+              </select>
+              <button class="btn" id="btnPreviewEnd">Play</button>
+            </div>
+          </div>
+
+          <!-- Saved Analyses Pane -->
+          <div class="side-pane" id="pane-saved">
+            <div class="section-title" style="margin-top:0">Save Current Game</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input id="saveAnalysisTitle" class="tc-select" placeholder="Title (optional)" maxlength="80" />
+              <button class="btn accent" id="btnSaveAnalysisPane">Save</button>
+            </div>
+            <div id="savedAnalysisMsg" style="font-size:11.5px;min-height:15px;margin-bottom:8px;color:var(--green-bright);"></div>
+            <div class="section-title" style="margin-top:4px;">Your Saved Reviews</div>
+            <div id="savedAnalysesList"><div style="font-size:12px;color:var(--text-muted);padding:8px 0;">No saved analyses yet. Hit Save to store a game and get a shareable link!</div></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───── PLAY VS. BOTS VIEW ───── -->
+  <section class="view" id="view-bots">
+    <div class="bots-grid">
+      <div class="board-column">
+        <div class="bots-stage">
+          <div class="player-strip" id="botTopStrip">
+            <div class="player-info">
+              <div class="bot-avatar" id="botTopAvatar">🦐</div>
+              <div style="min-width:0">
+                <div class="player-name-row">
+                  <span class="title-pill" id="botTopTitle" style="display:none"></span>
+                  <span class="player-name" id="botTopName">Shrimp</span>
+                  <span class="player-elo" id="botTopElo">(250)</span>
+                </div>
+                <div class="bot-chat talk" id="botChatBubble">"I ate my bishop earlier."</div>
+              </div>
+            </div>
+            <div class="player-right">
+              <div class="captured-row" id="botTopCap"></div>
+              <div class="clock-box" id="botClock">05:00</div>
+            </div>
+          </div>
+
+          <div class="board-wrap" id="botBoardWrap">
+            <div class="board-grid" id="botBoardGrid"></div>
+            <div class="pieces-layer" id="botPiecesLayer" style="pointer-events:auto;"></div>
+            <div class="fx-layer" id="botFxLayer"></div>
+            <div class="promo-backdrop" id="promoBackdrop">
+              <div class="promo-modal">
+                <h4>Promote Pawn</h4>
+                <div class="promo-choices" id="promoChoices"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-strip" id="botUserStrip">
+            <div class="player-info">
+              <div class="player-avatar white" id="botUserAvatar">Y</div>
+              <div>
+                <div class="player-name-row">
+                  <span class="player-name">You</span>
+                  <span class="player-elo" id="botUserSideLbl">(White)</span>
+                </div>
+                <div class="player-elo" id="botGameStateLbl">Your move</div>
+              </div>
+            </div>
+            <div class="player-right">
+              <div class="captured-row" id="botUserCap"></div>
+              <div class="clock-box" id="userClock">05:00</div>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <button class="ctrl-btn primary" id="btnBotNewGame" title="Start new game">⟳ <span class="ctrl-label">New</span></button>
+              <button class="ctrl-btn" id="btnBotUndo" title="Take back last turn">↶ <span class="ctrl-label">Undo</span></button>
+              <button class="ctrl-btn" id="btnBotResign" title="Resign current game">⚑ <span class="ctrl-label">Resign</span></button>
+              <button class="ctrl-btn" id="btnBotFlip" title="Flip board">⇅ <span class="ctrl-label">Flip</span></button>
+              <button class="ctrl-btn hint-btn" id="btnBotHint" title="Show best move hint (H)">💡 <span class="ctrl-label">Hint</span></button>
+            </div>
+            <div class="ctrl-group">
+              <button class="ctrl-btn primary" id="btnBotRematch" title="Offer Rematch (swaps colors)" style="display:none">🔄 <span class="ctrl-label">Rematch</span></button>
+              <button class="ctrl-btn" id="btnBotDraw" title="Offer Draw (Online)" style="display:none">½ <span class="ctrl-label">Draw</span></button>
+              <button class="ctrl-btn" id="btnBotAnalyze" title="Send game to PaperChess Analyze">
+                📊 <span class="ctrl-label">Analyze Game</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="move-banner">
+          <div class="bot-avatar" id="botHeroAvatar" style="width:46px;height:46px;font-size:24px;">🦐</div>
+          <div class="banner-meta">
+            <div class="banner-title">
+              <span class="title-pill" id="botHeroTitle" style="display:none"></span>
+              <span id="botHeroName">Shrimp</span>
+              <span class="banner-san" id="botHeroElo">250</span>
+            </div>
+            <div class="banner-desc" id="botHeroBio">Pure chaos, random blunders, accidental tactics.</div>
+          </div>
+        </div>
+
+        <div class="side-tabs" style="grid-template-columns:repeat(3,1fr);">
+          <button class="side-tab active" data-botside="roster">Play</button>
+          <button class="side-tab" data-botside="moves">Moves</button>
+          <button class="side-tab" data-botside="history">History</button>
+        </div>
+
+        <div class="side-body">
+          <div class="side-pane active" id="botpane-roster">
+            <div class="side-picker" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px;">
+              <button class="side-opt active" data-playmode="bots">🤖 Bots</button>
+              <button class="side-opt" data-playmode="pass">👥 Pass</button>
+              <button class="side-opt" data-playmode="online">🌐 Online</button>
+            </div>
+
+            <div id="onlineConfigBox" style="display:none;margin-bottom:10px;">
+              <div class="online-pill">
+                <span><span class="online-dot" id="onlineDot"></span><span id="onlineStatusTxt">Connecting…</span></span>
+                <span id="onlineCountsTxt" style="color:var(--text-muted);font-variant-numeric:tabular-nums;">0 online</span>
+              </div>
+              <div id="onlineRoomBox" class="room-code-box" style="display:none;">
+                <div>
+                  <div style="font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);">Share Room Code</div>
+                  <div class="room-code-val" id="onlineRoomCode">------</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn" id="btnCopyRoom" style="padding:6px 9px;font-size:11px;">Copy Link</button>
+                  <button class="btn" id="btnLeaveRoom" style="padding:6px 9px;font-size:11px;">Cancel</button>
+                </div>
+              </div>
+              <button class="btn accent" id="btnQuickMatch" style="width:100%;margin-bottom:8px;">⚡ Quick Match</button>
+              <button class="btn" id="btnCreateRoom" style="width:100%;margin-bottom:8px;">Create Private Room</button>
+              <div style="display:flex;gap:6px;">
+                <input id="joinRoomInput" class="tc-select" placeholder="Room code / watch code" maxlength="6" style="text-transform:uppercase;" />
+                <button class="btn" id="btnJoinRoom">Join</button>
+              </div>
+              <div id="onlineErrMsg" style="font-size:11.5px;color:#fca5a5;margin-top:6px;min-height:14px;"></div>
+              <div class="section-title" style="margin-top:8px;">Live Games (Spectate)</div>
+              <div id="liveGamesList" class="live-games-list"><div style="font-size:11.5px;color:var(--text-muted);padding:6px 0;">No live games right now.</div></div>
+            </div>
+
+            <div id="passConfigBox" style="display:none;margin-bottom:10px;">
+              <div class="section-title" style="margin-top:0">Local 2-Player Names</div>
+              <div class="tc-row" style="margin-bottom:8px;">
+                <input id="passP1Input" class="tc-select" value="White" maxlength="20" placeholder="White player" />
+                <input id="passP2Input" class="tc-select" value="Black" maxlength="20" placeholder="Black player" />
+              </div>
+              <div class="set-row" style="padding:8px 10px;margin-bottom:8px;">
+                <div><label style="font-size:12px;">Auto-Flip Board</label><small>Flip each turn for the active player</small></div>
+                <label class="toggle-sw"><input type="checkbox" id="passAutoFlip" /><span class="toggle-track"></span></label>
+              </div>
+              <div class="section-title" style="margin-top:4px;">Starting Position</div>
+              <div class="side-picker" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px;">
+                <button type="button" class="side-opt active" data-passvar="classic">Classic</button>
+                <button type="button" class="side-opt" data-passvar="chess960">Chess960</button>
+                <button type="button" class="side-opt" data-passvar="custom">Custom</button>
+              </div>
+              <div id="pass960Box" class="online-pill" style="display:none;margin-bottom:8px;">
+                <span style="font-size:11.5px;">Rank: <strong id="pass960Rank" style="letter-spacing:.12em;color:var(--green-bright);">RNBQKBNR</strong></span>
+                <button type="button" class="btn" id="btnPass960Shuffle" style="padding:4px 9px;font-size:11px;">🎲 Shuffle</button>
+              </div>
+              <div id="passCustomBox" style="display:none;margin-bottom:8px;">
+                <div class="online-pill" style="margin-bottom:7px;font-size:11px;line-height:1.35;">
+                  <span id="passBuildHint">✏️ <strong>Right-click</strong> any square to add pieces, set turn &amp; time. Drag pieces freely.</span>
+                </div>
+                <div style="display:flex;gap:5px;margin-bottom:7px;">
+                  <button type="button" class="btn" id="btnPassClearBoard" style="flex:1;padding:5px 8px;font-size:11px;">Clear</button>
+                  <button type="button" class="btn" id="btnPassResetStart" style="flex:1;padding:5px 8px;font-size:11px;">Start Pos</button>
+                  <button type="button" class="btn" id="btnPassEditToggle" style="flex:1;padding:5px 8px;font-size:11px;">Edit Board</button>
+                </div>
+                <div class="side-picker" style="grid-template-columns:repeat(2,1fr);margin-bottom:7px;">
+                  <button type="button" class="side-opt active" data-passturn="w" style="font-size:11px;padding:6px;">♔ White to move</button>
+                  <button type="button" class="side-opt" data-passturn="b" style="font-size:11px;padding:6px;">♚ Black to move</button>
+                </div>
+                <div style="display:flex;gap:6px;margin-bottom:6px;">
+                  <input id="passFenInput" class="tc-select" placeholder="Paste FEN string…" style="font-size:11px;" />
+                  <button type="button" class="btn accent" id="btnPassLoadFen" style="padding:6px 10px;font-size:11px;">Load</button>
+                </div>
+                <div class="pz-theme-pills" style="margin-bottom:4px;">
+                  <button type="button" class="pz-chip" data-passfen="4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1">K+Q Endgame</button>
+                  <button type="button" class="pz-chip" data-passfen="1K1k4/1P6/8/8/8/8/r7/4R3 w - - 0 1">Rook Race</button>
+                  <button type="button" class="pz-chip" data-passfen="rnbq1bnr/ppppkppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR w - - 2 3">Bongcloud</button>
+                </div>
+                <div id="passFenErr" style="font-size:11px;color:#fca5a5;min-height:13px;"></div>
+              </div>
+            </div>
+
+            <div id="botsOnlyControls">
+              <div class="section-title" style="margin-top:0">Play As &amp; Time Control</div>
+              <div class="side-picker">
+                <button class="side-opt active" data-side="w">♔ White</button>
+                <button class="side-opt" data-side="r">🎲 Random</button>
+                <button class="side-opt" data-side="b">♚ Black</button>
+              </div>
+              <div class="cpu-elo-box" id="cpuEloBox" style="display:none;">
+                <div class="cpu-elo-head">
+                  <div class="cpu-elo-title">
+                    <span>CPU Strength</span>
+                    <span class="cpu-elo-tier" id="cpuEloTier">Club</span>
+                  </div>
+                  <div class="cpu-elo-numwrap">
+                    <input type="number" id="cpuEloInput" min="100" max="3500" step="25" value="1200" aria-label="CPU Elo rating" />
+                    <span>Elo</span>
+                  </div>
+                </div>
+                <input type="range" id="cpuEloSlider" class="cpu-elo-slider" min="100" max="3500" step="25" value="1200" aria-label="Adjust CPU Elo" />
+                <div class="cpu-elo-scale">
+                  <span>100</span>
+                  <span>1200</span>
+                  <span>2400</span>
+                  <span>3500</span>
+                </div>
+                <div class="cpu-elo-presets">
+                  <button type="button" class="cpu-preset-btn" data-cpu-elo="400">400</button>
+                  <button type="button" class="cpu-preset-btn" data-cpu-elo="800">800</button>
+                  <button type="button" class="cpu-preset-btn" data-cpu-elo="1200">1200</button>
+                  <button type="button" class="cpu-preset-btn" data-cpu-elo="1600">1600</button>
+                  <button type="button" class="cpu-preset-btn" data-cpu-elo="2000">2000</button>
+                  <button type="button" class="cpu-preset-btn" data-cpu-elo="2500">2500</button>
+                  <button type="button" class="cpu-preset-btn" data-cpu-elo="3200">3200</button>
+                </div>
+              </div>
+            </div>
+
+            <select class="tc-select" id="timeControlSelect" style="margin-bottom:10px;" title="Select Time Control">
+              <option value="unlimited" selected>∞ Unlimited (No Clock)</option>
+              <optgroup label="Bullet">
+                <option value="60+0">⚡ 1 + 0 Bullet</option>
+                <option value="60+1">⚡ 1 + 1 Bullet</option>
+                <option value="120+1">⚡ 2 + 1 Bullet</option>
+              </optgroup>
+              <optgroup label="Blitz">
+                <option value="180+0">🔥 3 + 0 Blitz</option>
+                <option value="180+2">🔥 3 + 2 Blitz</option>
+                <option value="300+0">🔥 5 + 0 Blitz</option>
+                <option value="300+3">🔥 5 + 3 Blitz</option>
+              </optgroup>
+              <optgroup label="Rapid">
+                <option value="600+0">⏱ 10 + 0 Rapid</option>
+                <option value="600+5">⏱ 10 + 5 Rapid</option>
+                <option value="900+10">⏱ 15 + 10 Rapid</option>
+              </optgroup>
+            </select>
+            <button class="btn accent" id="btnStartBotMatch" style="width:100%;margin-bottom:12px;">Play Against Shrimp</button>
+            <div id="botRosterList"></div>
+          </div>
+
+          <div class="side-pane" id="botpane-moves">
+            <div class="draw-offer-bar" id="onlineDrawBanner">
+              <span id="onlineDrawTxt">Opponent offers a draw</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn accent" id="btnAcceptDraw" style="padding:4px 9px;font-size:11px;">Accept</button>
+                <button class="btn" id="btnDeclineDraw" style="padding:4px 9px;font-size:11px;">Decline</button>
+              </div>
+            </div>
+            <div class="draw-offer-bar" id="onlineRematchBanner" style="background:rgba(34,197,94,0.14);border-color:rgba(74,222,128,0.5);">
+              <span id="onlineRematchTxt">Opponent wants a rematch!</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn accent" id="btnAcceptRematch" style="padding:4px 9px;font-size:11px;">Accept</button>
+                <button class="btn" id="btnDeclineRematch" style="padding:4px 9px;font-size:11px;">Decline</button>
+              </div>
+            </div>
+            <div class="bot-status-bar">
+              <span id="botTurnIndicator">Your turn (White)</span>
+              <span id="botMoveCount" style="color:var(--text-muted)">0 moves</span>
+            </div>
+            <div class="move-table" id="botMoveTable"></div>
+            <button class="btn accent" id="btnBotAnalyzePanel" style="width:100%;margin-top:14px;">Analyze This Game in PaperChess</button>
+            <div class="online-chat-wrap" id="onlineChatWrap">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div class="section-title" style="margin:0;">Live Chat</div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="specCountPill" class="spec-pill" style="display:none;">👁 0</span>
+                  <button class="btn" id="btnLeaveSpectate" style="display:none;padding:3px 8px;font-size:10.5px;">Stop Watching</button>
+                </div>
+              </div>
+              <div class="online-chat-log" id="onlineChatLog"></div>
+              <form class="online-chat-form" id="onlineChatForm">
+                <input id="onlineChatInput" placeholder="Say gg or trash talk…" maxlength="180" autocomplete="off" />
+                <button class="btn accent" type="submit" style="padding:7px 11px;font-size:12px;">Send</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="side-pane" id="botpane-history">
+            <div class="gh-summary">
+              <div class="gh-stat"><small>Games</small><strong id="ghTotal">0</strong></div>
+              <div class="gh-stat"><small>Wins</small><strong id="ghWins" style="color:var(--green-bright)">0</strong></div>
+              <div class="gh-stat"><small>Losses</small><strong id="ghLosses" style="color:#fca5a5">0</strong></div>
+              <div class="gh-stat"><small>Win %</small><strong id="ghWinPct">0%</strong></div>
+            </div>
+            <div class="pz-theme-pills" id="ghFilterPills" style="margin-bottom:8px;">
+              <button class="pz-chip active" data-ghfilter="all">All</button>
+              <button class="pz-chip" data-ghfilter="w">Wins</button>
+              <button class="pz-chip" data-ghfilter="l">Losses</button>
+              <button class="pz-chip" data-ghfilter="d">Draws</button>
+              <button class="btn" id="btnGhClearLocal" style="margin-left:auto;padding:4px 8px;font-size:10.5px;">Clear Local</button>
+            </div>
+            <div id="ghList"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───── PUZZLES VIEW ───── -->
+  <section class="view" id="view-puzzles">
+    <div class="bots-grid">
+      <div class="board-column">
+        <div class="bots-stage">
+          <div class="player-strip">
+            <div class="player-info">
+              <div class="bot-avatar" id="pzIcon">⚡</div>
+              <div>
+                <div class="player-name-row">
+                  <span class="title-pill im" id="pzThemePill">Mate in 1</span>
+                  <span class="player-name" id="pzTitle">Level 1 — Back Rank Strike</span>
+                </div>
+                <div class="player-elo" id="pzTurnBadge">White to move · Find the winning tactic</div>
+              </div>
+            </div>
+            <div class="player-right">
+              <div class="acc-chip good" id="pzRatingBadge">420</div>
+            </div>
+          </div>
+
+          <div class="board-wrap" id="pzBoardWrap">
+            <div class="board-grid" id="pzBoardGrid"></div>
+            <div class="pieces-layer" id="pzPiecesLayer" style="pointer-events:auto;"></div>
+            <div class="fx-layer" id="pzFxLayer"></div>
+            <div class="promo-backdrop" id="pzPromoBackdrop">
+              <div class="promo-modal">
+                <h4>Promote Pawn</h4>
+                <div class="promo-choices" id="pzPromoChoices"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <button class="ctrl-btn hint-btn" id="btnPzHint" title="Highlight piece / show arrow (H)">💡 <span class="ctrl-label">Hint</span></button>
+              <button class="ctrl-btn" id="btnPzRetry" title="Retry this puzzle">⟳ <span class="ctrl-label">Retry</span></button>
+              <button class="ctrl-btn" id="btnPzSolve" title="Show solution">👁 <span class="ctrl-label">Solution</span></button>
+              <button class="ctrl-btn" id="btnPzFlip" title="Flip board">⇅ <span class="ctrl-label">Flip</span></button>
+            </div>
+            <div class="ctrl-group">
+              <button class="ctrl-btn primary" id="btnPzNext" title="Next level (Enter / →)">Next Level →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="pz-stats-row">
+          <div class="pz-stat">
+            <div class="pz-stat-lbl">Rating</div>
+            <div class="pz-stat-val green" id="pzUserRating">1000</div>
+          </div>
+          <div class="pz-stat">
+            <div class="pz-stat-lbl">Streak</div>
+            <div class="pz-stat-val amber" id="pzStreak">0🔥</div>
+          </div>
+          <div class="pz-stat">
+            <div class="pz-stat-lbl">Best</div>
+            <div class="pz-stat-val" id="pzBestStreak">0</div>
+          </div>
+          <div class="pz-stat">
+            <div class="pz-stat-lbl">Solved</div>
+            <div class="pz-stat-val" id="pzSolvedCount">0</div>
+          </div>
+        </div>
+
+        <div class="side-tabs" style="grid-template-columns:1fr 1fr;">
+          <button class="side-tab active" data-pzside="play">Play</button>
+          <button class="side-tab" data-pzside="levels">Levels (∞)</button>
+        </div>
+
+        <div class="side-body">
+          <div class="side-pane active" id="pzpane-play">
+            <div class="pz-feedback" id="pzFeedback">
+              <strong>Your turn!</strong>
+              Find the strongest tactical move. Right-click to draw arrows.
+            </div>
+            <div class="btn-row" style="margin-bottom:12px;">
+              <button class="btn accent" id="btnPzDaily" style="flex:1;">📅 Daily Puzzle</button>
+              <button class="btn" id="btnPzEndless" style="flex:1;">∞ Endless Random</button>
+            </div>
+            <div class="section-title" style="margin-top:4px;">Filter Theme</div>
+            <div class="pz-theme-pills" id="pzThemePills"></div>
+            <div class="section-title">Puzzle Progress</div>
+            <div class="opening-pill">
+              <strong id="pzStepProgress">Step 1 / 1</strong>
+              <span id="pzLineText">—</span>
+            </div>
+            <button class="btn accent" id="btnPzNextPanel" style="width:100%;margin-top:6px;">Next Puzzle →</button>
+          </div>
+
+          <div class="side-pane" id="pzpane-levels">
+            <div class="section-title" style="margin-top:0">Curated Levels (1–42 Verified)</div>
+            <div class="pz-level-grid" id="pzLevelGrid"></div>
+            <div class="section-title" style="margin-top:16px;">Endless Procedural Levels (43 → ∞)</div>
+            <p style="font-size:11.5px;color:var(--text-dim);line-height:1.45;">Jump to any level number up to 99,999 — every endless puzzle is procedurally generated and legality-verified on the fly.</p>
+            <div class="pz-jump-row">
+              <input type="number" id="pzJumpInput" min="1" max="99999" value="43" placeholder="Level #"/>
+              <button class="btn accent" id="btnPzJump">Go</button>
+              <button class="btn" id="btnPzRandom43">Random ∞</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───── LEARN VIEW ───── -->
+  <section class="view" id="view-learn">
+    <div class="bots-grid">
+      <div class="board-column">
+        <div class="bots-stage">
+          <div class="player-strip">
+            <div class="player-info">
+              <div class="bot-avatar" id="lnIcon">📖</div>
+              <div>
+                <div class="player-name-row">
+                  <span class="title-pill sgm" id="lnCatPill">Opening</span>
+                  <span class="player-name" id="lnTitle">Scandinavian Defense</span>
+                </div>
+                <div class="player-elo" id="lnSubtitle">Step 1 / 4 · Watch or play the move</div>
+              </div>
+            </div>
+            <div class="player-right">
+              <div class="acc-chip good" id="lnProgressBadge">0/8</div>
+            </div>
+          </div>
+
+          <div class="ln-stage" id="lnStage">
+            <div class="eval-bar" id="lnEvalBar" style="display:none;" aria-label="Vs Coach evaluation bar">
+              <div class="eval-fill-white" id="lnEvalFill" style="height:50%"></div>
+              <div class="eval-label top" id="lnEvalTop"></div>
+              <div class="eval-label bot" id="lnEvalBot">0.0</div>
+            </div>
+            <div class="board-wrap" id="lnBoardWrap">
+              <div class="board-grid" id="lnBoardGrid"></div>
+              <div class="pieces-layer" id="lnPiecesLayer" style="pointer-events:auto;"></div>
+              <div class="fx-layer" id="lnFxLayer"></div>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <button class="ctrl-btn" id="btnLnPrev" title="Previous step">◀ <span class="ctrl-label">Back</span></button>
+              <button class="ctrl-btn hint-btn" id="btnLnHint" title="Show move arrow">💡 <span class="ctrl-label">Hint</span></button>
+              <button class="ctrl-btn" id="btnLnFlip" title="Flip board">⇅ <span class="ctrl-label">Flip</span></button>
+            </div>
+            <div class="ctrl-group">
+              <button class="ctrl-btn primary" id="btnLnNext">Next Step →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="coach-box" id="lnCoachBox">
+          <div class="coach-head">
+            <div class="coach-id">
+              <div class="coach-avatar" id="lnCoachAvatar">📄</div>
+              <div>
+                <div class="coach-name" id="lnCoachName">Paper</div>
+                <div class="coach-role" id="lnCoachRole">Lesson Coach</div>
+              </div>
+            </div>
+            <div class="coach-picker" role="group" aria-label="Choose Lesson Coach">
+              <button class="coach-opt" data-lncoach="paper">Paper</button>
+              <button class="coach-opt" data-lncoach="shrimp">Shrimp</button>
+              <button class="coach-opt" data-lncoach="levy">Levy</button>
+              <button class="coach-opt" data-lncoach="maggy">Maggy</button>
+              <button class="coach-opt" id="btnLnCoachSpeak" title="Read coach line aloud (TTS)">🔊</button>
+            </div>
+          </div>
+          <div class="coach-bubble" id="lnCoachBubble">Pick a lesson and let's dive in!</div>
+        </div>
+
+        <div class="side-tabs" style="grid-template-columns:repeat(4,1fr);">
+          <button class="side-tab active" data-lnside="lessons">Lessons</button>
+          <button class="side-tab" data-lnside="trainer">Trainer</button>
+          <button class="side-tab" data-lnside="vscoach">Vs. Coach</button>
+          <button class="side-tab" data-lnside="guide">Notes</button>
+        </div>
+
+        <div class="side-body">
+          <div class="side-pane active" id="lnpane-lessons">
+            <div id="lnLessonList"></div>
+          </div>
+          <div class="side-pane" id="lnpane-trainer">
+            <div class="trainer-stats">
+              <div class="gh-stat"><small>Mastered</small><strong id="trMastered" style="color:var(--green-bright)">0 / 96</strong></div>
+              <div class="gh-stat"><small>Streak</small><strong id="trStreak">0</strong></div>
+              <div class="gh-stat"><small>Accuracy</small><strong id="trAcc">—%</strong></div>
+            </div>
+            <div class="side-picker" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+              <button class="side-opt active" data-trside="w">♔ Play White</button>
+              <button class="side-opt" data-trside="b">♚ Play Black</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input id="trSearch" class="tc-select" placeholder="Search 96 openings (e.g. Sicilian, B90)…" />
+              <button class="btn" id="btnTrRandom" title="Drill random opening">🎲</button>
+            </div>
+            <div id="trOpeningList" class="trainer-list"></div>
+          </div>
+          <div class="side-pane" id="lnpane-vscoach">
+            <div class="vc-hero">
+              <div class="coach-avatar has-svg" id="vcPreviewAvatar" style="width:44px;height:44px;"></div>
+              <div style="min-width:0;">
+                <strong id="vcHeroName" style="font-size:14px;">Paper</strong>
+                <div id="vcHeroSub" style="font-size:11px;color:var(--text-dim);">Synced with Analyze &amp; Settings coach</div>
+              </div>
+            </div>
+            <div class="section-title" style="margin-top:0;">Select Difficulty</div>
+            <div class="vc-diff-grid">
+              <button class="side-opt" data-vcdiff="easy"><strong>Easy</strong><span>600</span></button>
+              <button class="side-opt active" data-vcdiff="normal"><strong>Normal</strong><span>1100</span></button>
+              <button class="side-opt" data-vcdiff="hard"><strong>Hard</strong><span>1800</span></button>
+              <button class="side-opt" data-vcdiff="boss"><strong>Boss</strong><span>2600</span></button>
+            </div>
+            <div class="section-title">Play As</div>
+            <div class="side-picker" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+              <button class="side-opt active" data-vcside="w">♔ White</button>
+              <button class="side-opt" data-vcside="b">♚ Black</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:10px;">
+              <button class="btn accent" id="btnVcStart" style="flex:1;">⚔ Start Match</button>
+              <button class="btn" id="btnVcAnalyze" title="Review this game in Analyze">Analyze</button>
+            </div>
+            <div class="section-title" style="margin-top:4px;">Moves</div>
+            <div class="vc-move-list" id="vcMoveList">Start a match to play against your coach!</div>
+          </div>
+          <div class="side-pane" id="lnpane-guide">
+            <div class="pz-feedback" id="lnStepNote">
+              <strong>Current Idea</strong>
+              Play the highlighted move or step through with Next.
+            </div>
+            <div class="section-title">Moves Covered</div>
+            <div class="opening-pill">
+              <strong id="lnMoveLine">—</strong>
+              <span id="lnDoneTag">In progress</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- ───── ACCOUNT / LEADERBOARD / ADMIN MODAL ───── -->
+<div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authHeading">
+  <div class="settings-modal auth-modal">
+    <div class="settings-head">
+      <h3 id="authHeading">👤 PaperChess Account</h3>
+      <button class="icon-btn" id="btnCloseAuth" aria-label="Close Account Modal">✕</button>
+    </div>
+    <div class="auth-tabs" id="authTabs">
+      <button class="auth-tab active" data-authtab="login">Log In</button>
+      <button class="auth-tab" data-authtab="signup">Sign Up</button>
+      <button class="auth-tab" data-authtab="profile" style="display:none">Profile</button>
+      <button class="auth-tab" data-authtab="friends" style="display:none">Friends</button>
+      <button class="auth-tab" data-authtab="leaderboard">Leaderboard</button>
+      <button class="auth-tab" data-authtab="admin" style="display:none">🛡️ Admin</button>
+    </div>
+    <div class="settings-body">
+      <div id="authMsg" style="font-size:12px;min-height:14px;"></div>
+
+      <!-- Log In -->
+      <form class="auth-form" id="formLogin" data-authpane="login">
+        <input class="auth-input" id="loginUser" placeholder="Username" autocomplete="username" required />
+        <input class="auth-input" id="loginPass" type="password" placeholder="Password" autocomplete="current-password" required />
+        <button class="btn accent" type="submit">Log In</button>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.45;">
+          Accounts &amp; Elos are stored in local SQLite (<code>paperchess.db</code>). Run <code>node server.js</code> to enable auth.<br/>
+          Default admin: <code>Paper</code> / <code>paperadmin</code> (override via <code>PAPERCHESS_ADMIN_PASSWORD</code>).
+        </div>
+      </form>
+
+      <!-- Sign Up -->
+      <form class="auth-form" id="formSignup" data-authpane="signup" style="display:none">
+        <input class="auth-input" id="signupUser" placeholder="Choose username (2–20 chars)" autocomplete="username" required />
+        <input class="auth-input" id="signupPass" type="password" placeholder="Password (min 6 chars)" autocomplete="new-password" required />
+        <button class="btn accent" type="submit">Create Account</button>
+        <div style="font-size:11px;color:var(--text-muted);">Starts at <b>1200</b> Rapid / Blitz / Bullet Elo and <b>1000</b> Puzzle Elo.</div>
+      </form>
+
+      <!-- Profile -->
+      <div id="paneAuthProfile" data-authpane="profile" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <button type="button" class="prof-av-btn" id="profAvatarBtn" title="Change profile picture">
+              <div class="user-av" id="profAvatar" style="width:48px;height:48px;font-size:20px;">P</div>
+              <span class="prof-av-edit">✎</span>
+            </button>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong id="profName" style="font-size:18px;">—</strong>
+                <span id="profTag"></span>
+                <span id="profRole" class="utag gold" style="display:none">ADMIN</span>
+              </div>
+              <div id="profBioShow" style="font-size:11.5px;color:var(--text-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" class="btn" id="btnShareMyProf" title="Copy profile link" style="padding:6px 9px;font-size:11.5px;">🔗</button>
+            <button class="btn" id="btnLogout">Log Out</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Avatar Picker -->
+        <div id="profAvatarPicker" class="prof-av-picker" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+            <span class="section-title" style="margin:0;">Choose Profile Picture</span>
+            <div style="display:flex;gap:6px;">
+              <label class="btn" style="padding:4px 8px;font-size:11px;cursor:pointer;">📷 Upload<input type="file" id="profAvatarFile" accept="image/png,image/jpeg,image/webp" style="display:none;" /></label>
+              <button type="button" class="btn" id="btnProfAvatarClear" style="padding:4px 8px;font-size:11px;">Reset</button>
+            </div>
+          </div>
+          <div class="avatar-grid" id="profAvatarGrid"></div>
+        </div>
+
+        <!-- Bio Editor -->
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <input class="auth-input" id="profBioInput" maxlength="120" placeholder="Add a short bio or chess status…" style="padding:6px 9px;font-size:11.5px;" />
+          <button type="button" class="btn" id="btnSaveBio" style="padding:6px 10px;font-size:11.5px;">Save</button>
+        </div>
+
+        <div class="elo-cards" style="margin-bottom:10px;">
+          <div class="elo-card"><small>Rapid</small><strong id="profRapid">1200</strong></div>
+          <div class="elo-card"><small>Blitz</small><strong id="profBlitz">1200</strong></div>
+          <div class="elo-card"><small>Bullet</small><strong id="profBullet">1200</strong></div>
+          <div class="elo-card"><small>Puzzle</small><strong id="profPuzzle" style="color:var(--green-bright)">1000</strong></div>
+        </div>
+
+        <div id="profWld" style="font-size:12px;color:var(--text-dim);margin-bottom:4px;">Record: 0W / 0L / 0D</div>
+        <div class="wld-bar" id="profWldBar"></div>
+
+        <!-- My Theme Card -->
+        <div class="theme-card" id="profThemeCard" style="margin:10px 0 12px;">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+            <div class="swatch-mini" id="profThemeSwatch" style="width:36px;height:26px;flex-shrink:0;"><div style="background:#a8adb5"></div><div style="background:#4b5059"></div></div>
+            <div style="min-width:0;">
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">Active Theme</div>
+              <div id="profThemeLabel" style="font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Charcoal · Classic</div>
+            </div>
+          </div>
+          <button type="button" class="btn" id="btnCopyMyTheme" style="padding:5px 9px;font-size:11px;">Copy Code</button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;margin-bottom:4px;">
+          <div class="section-title" style="margin:0;">Recent Games</div>
+          <span id="profGamesCount" style="font-size:10.5px;color:var(--text-muted);"></span>
+        </div>
+        <div id="profGames"></div>
+
+        <div class="section-title" style="margin-top:14px;">Change Password</div>
+        <form class="auth-form" id="formChangePass" style="gap:7px;">
+          <input class="auth-input" id="curPassInput" type="password" placeholder="Current password" autocomplete="current-password" required />
+          <input class="auth-input" id="newPassInput" type="password" placeholder="New password (min 6 chars)" autocomplete="new-password" required />
+          <button class="btn" type="submit">Update Password</button>
+        </form>
+      </div>
+
+      <!-- Friends -->
+      <div id="paneAuthFriends" data-authpane="friends" style="display:none">
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <input class="auth-input" id="friendSearchInput" placeholder="Find player by username…" style="padding:8px 10px;font-size:12px;" />
+          <button class="btn accent" id="btnFriendSearch" style="padding:8px 12px;font-size:12px;">Search</button>
+        </div>
+        <div id="friendSearchResults" style="margin-bottom:10px;"></div>
+        <div id="friendIncomingWrap" style="display:none;margin-bottom:10px;">
+          <div class="section-title" style="margin-top:0;">Incoming Requests</div>
+          <div id="friendIncomingList"></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+          <div class="section-title" style="margin:0;">Friends <span id="friendsOnlineBadge" style="color:var(--green-bright);font-weight:700;margin-left:4px;"></span></div>
+          <select id="friendChallengeTc" class="tc-select" style="width:auto;padding:4px 7px;font-size:11px;" title="Challenge time control">
+            <option value="60+0">1+0 Bullet</option>
+            <option value="180+0">3+0 Blitz</option>
+            <option value="180+2">3+2 Blitz</option>
+            <option value="300+0" selected>5+0 Blitz</option>
+            <option value="600+0">10+0 Rapid</option>
+            <option value="unlimited">∞ Casual</option>
+          </select>
+        </div>
+        <div id="friendsList"><div style="font-size:12px;color:var(--text-muted);">No friends yet. Search a username or click anyone on the leaderboard!</div></div>
+        <div id="friendOutgoingWrap" style="display:none;margin-top:10px;">
+          <div class="section-title" style="margin-top:0;">Sent Requests</div>
+          <div id="friendOutgoingList"></div>
+        </div>
+      </div>
+
+      <!-- Leaderboard -->
+      <div id="paneAuthLeaderboard" data-authpane="leaderboard" style="display:none">
+        <div class="pz-theme-pills" id="lbModePills" style="margin-bottom:8px;">
+          <button class="pz-chip active" data-lbmode="rapid">Rapid</button>
+          <button class="pz-chip" data-lbmode="blitz">Blitz</button>
+          <button class="pz-chip" data-lbmode="bullet">Bullet</button>
+          <button class="pz-chip" data-lbmode="puzzle">Puzzle</button>
+        </div>
+        <div id="lbList" style="background:var(--panel-2);border:1px solid var(--border);border-radius:10px;overflow:hidden;"></div>
+      </div>
+
+      <!-- Admin Panel -->
+      <div id="paneAuthAdmin" data-authpane="admin" style="display:none">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input class="auth-input" id="adminSearch" placeholder="Search players…" style="padding:8px 10px;font-size:12px;" />
+          <button class="btn" id="btnAdminRefresh">Refresh</button>
+        </div>
+        <div id="adminUserList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───── PUBLIC PROFILE MODAL ───── -->
+<div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="pubProfName">
+  <div class="settings-modal auth-modal" style="max-width:480px;">
+    <div class="settings-head">
+      <h3>👤 Player Profile</h3>
+      <button class="icon-btn" id="btnClosePubProf" aria-label="Close Profile">✕</button>
+    </div>
+    <div class="settings-body">
+      <div id="pubProfMsg" style="font-size:12px;min-height:14px;margin-bottom:6px;"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+          <div class="user-av" id="pubProfAvatar" style="width:48px;height:48px;font-size:20px;">P</div>
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong id="pubProfName" style="font-size:18px;">—</strong>
+              <span id="pubProfTag"></span>
+              <span id="pubProfOnline" class="online-dot" title="Offline"></span>
+            </div>
+            <div id="pubProfBio" style="font-size:11.5px;color:var(--text-dim);margin-top:1px;"></div>
+            <div id="pubProfWld" style="font-size:11px;color:var(--text-muted);margin-top:1px;">0W / 0L / 0D</div>
+          </div>
+        </div>
+        <button type="button" class="btn" id="btnSharePubProf" title="Copy profile link" style="padding:5px 8px;font-size:11px;">🔗</button>
+      </div>
+      <div class="wld-bar" id="pubProfWldBar" style="margin-bottom:10px;"></div>
+      <div class="elo-cards" style="margin-bottom:10px;">
+        <div class="elo-card"><small>Rapid</small><strong id="pubProfRapid">—</strong></div>
+        <div class="elo-card"><small>Blitz</small><strong id="pubProfBlitz">—</strong></div>
+        <div class="elo-card"><small>Bullet</small><strong id="pubProfBullet">—</strong></div>
+        <div class="elo-card"><small>Puzzle</small><strong id="pubProfPuzzle" style="color:var(--green-bright)">—</strong></div>
+      </div>
+      <div class="theme-card" id="pubProfThemeCard" style="display:none;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+          <div class="swatch-mini" id="pubProfThemeSwatch" style="width:36px;height:26px;flex-shrink:0;"><div></div><div></div></div>
+          <div style="min-width:0;">
+            <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">Player's Theme</div>
+            <div id="pubProfThemeLabel" style="font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="btn" id="btnPubCopyTheme" style="padding:4px 8px;font-size:11px;">Copy</button>
+          <button type="button" class="btn accent" id="btnPubApplyTheme" style="padding:4px 8px;font-size:11px;">Apply</button>
+        </div>
+      </div>
+      <div id="pubProfActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="btn accent" id="btnPubAddFriend" style="flex:1;min-width:120px;">+ Add Friend</button>
+        <select id="pubChallengeTc" class="tc-select" style="width:auto;min-width:110px;">
+          <option value="180+0">3+0 Blitz</option>
+          <option value="300+0" selected>5+0 Blitz</option>
+          <option value="600+0">10+0 Rapid</option>
+          <option value="60+0">1+0 Bullet</option>
+          <option value="unlimited">∞ Casual</option>
+        </select>
+        <button class="btn" id="btnPubChallenge" style="border-color:rgba(74,222,128,.5);color:var(--green-bright);">⚔ Challenge</button>
+        <button class="btn" id="btnPubWatch" style="display:none;border-color:rgba(59,130,246,.5);color:#93c5fd;">👁 Watch Live</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;margin-bottom:4px;">
+        <div class="section-title" style="margin:0;">Recent Games</div>
+        <span id="pubProfGamesCount" style="font-size:10.5px;color:var(--text-muted);"></span>
+      </div>
+      <div id="pubProfGames"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───── GLOBAL TOAST ───── -->
+<div id="globalToast" class="global-toast" role="status" aria-live="polite"></div>
+
+<!-- ───── INCOMING CHALLENGE TOAST ───── -->
+<div class="challenge-toast" id="challengeToast" role="alert">
+  <div style="font-size:13px;font-weight:800;margin-bottom:4px;" id="challengeToastTitle">⚔ Incoming Challenge!</div>
+  <div style="font-size:12px;color:var(--text-dim);margin-bottom:9px;" id="challengeToastSub">—</div>
+  <div style="display:flex;gap:7px;">
+    <button class="btn accent" id="btnAcceptChallenge" style="flex:1;padding:6px 10px;font-size:12px;">Accept</button>
+    <button class="btn" id="btnDeclineChallenge" style="flex:1;padding:6px 10px;font-size:12px;">Decline</button>
+  </div>
+</div>
+
+<!-- ───── SETTINGS MODAL ───── -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+  <div class="settings-modal">
+    <div class="settings-head">
+      <h3 id="settingsHeading">⚙️ PaperChess Settings</h3>
+      <button class="icon-btn" id="btnCloseSettings" aria-label="Close Settings">✕</button>
+    </div>
+    <div class="auth-tabs" id="settingsTabs" style="grid-template-columns:repeat(5,1fr);">
+      <button type="button" class="auth-tab active" data-settab="engine">Engine</button>
+      <button type="button" class="auth-tab" data-settab="appearance">Look</button>
+      <button type="button" class="auth-tab" data-settab="gameplay">Play</button>
+      <button type="button" class="auth-tab" data-settab="labels">Labels</button>
+      <button type="button" class="auth-tab" data-settab="data">Data</button>
+    </div>
+    <div class="settings-body">
+      <div class="set-group" data-setpane="engine">
+        <div class="set-group-title">Engine &amp; Coach</div>
+        <div class="set-row">
+          <div>
+            <label for="setEngine">Chess Engine</label>
+            <small>Used by Analyze, Bots &amp; Hints</small>
+          </div>
+          <select id="setEngine">
+            <option value="sf12">Stockfish 12 WASM</option>
+            <option value="sf10">Stockfish 10 (Lichess)</option>
+            <option value="js">JS Fallback (Offline)</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <div>
+            <label for="setDepth">Analysis Depth</label>
+            <small>Higher = stronger, slower</small>
+          </div>
+          <select id="setDepth">
+            <option value="8">Depth 8 (Fast)</option>
+            <option value="10">Depth 10 (Balanced)</option>
+            <option value="12">Depth 12 (Deep)</option>
+            <option value="14">Depth 14 (Strong)</option>
+          </select>
+        </div>
+        <div style="margin-top:4px;">
+          <div class="set-group-title" style="margin-bottom:7px;">Choose Your Coach</div>
+          <div class="coach-grid" id="coachPickerGrid"></div>
+        </div>
+        <div class="set-row">
+          <div>
+            <label>Coach Voice (TTS)</label>
+            <small>Auto-read coach lines aloud</small>
+          </div>
+          <label class="toggle-sw"><input type="checkbox" id="setTtsEnabled" /><span class="toggle-track"></span></label>
+        </div>
+        <div class="set-row">
+          <div>
+            <label for="setTtsBackend">TTS Voice Engine</label>
+            <small id="ttsStatusNote">Browser Speech works offline for $0</small>
+          </div>
+          <select id="setTtsBackend">
+            <option value="browser">Browser Speech (Free)</option>
+            <option value="local">Local Neural (Piper / Kokoro)</option>
+          </select>
+        </div>
+      </div>
+
+      <div data-setpane="appearance" style="display:none;flex-direction:column;gap:14px;">
+        <div class="set-group">
+          <div class="set-group-title">Board Theme</div>
+          <div class="theme-swatches" id="themeSwatches" style="grid-template-columns:repeat(5,1fr);">
+            <button type="button" class="swatch-btn active" data-theme="charcoal">
+              <div class="swatch-mini"><div style="background:#a8adb5"></div><div style="background:#4b5059"></div></div>
+              <span>Charcoal</span>
+            </button>
+            <button type="button" class="swatch-btn" data-theme="emerald">
+              <div class="swatch-mini"><div style="background:#b8ccb6"></div><div style="background:#3f6149"></div></div>
+              <span>Emerald</span>
+            </button>
+            <button type="button" class="swatch-btn" data-theme="wood">
+              <div class="swatch-mini"><div style="background:#e0c49a"></div><div style="background:#8f623d"></div></div>
+              <span>Wood</span>
+            </button>
+            <button type="button" class="swatch-btn" data-theme="ice">
+              <div class="swatch-mini"><div style="background:#a6b8cf"></div><div style="background:#3a4c66"></div></div>
+              <span>Ice</span>
+            </button>
+            <button type="button" class="swatch-btn" data-theme="custom">
+              <div class="swatch-mini" id="customSwatchMini"><div style="background:#a8adb5"></div><div style="background:#4b5059"></div></div>
+              <span>Custom</span>
+            </button>
+          </div>
+          <div class="color-picker-grid" style="margin-top:10px;">
+            <label class="cp-item"><span>Light</span><input type="color" id="cbLight" value="#a8adb5" /></label>
+            <label class="cp-item"><span>Dark</span><input type="color" id="cbDark" value="#4b5059" /></label>
+            <label class="cp-item"><span>Last L</span><input type="color" id="cbLastL" value="#7fb07a" /></label>
+            <label class="cp-item"><span>Last D</span><input type="color" id="cbLastD" value="#4a754c" /></label>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Piece Set</div>
+          <div class="piece-set-grid" id="pieceSetGrid">
+            <button type="button" class="swatch-btn active" data-pieceset="classic">
+              <div class="pset-preview" data-pset-icon="classic"></div>
+              <span>Classic</span>
+            </button>
+            <button type="button" class="swatch-btn" data-pieceset="neo">
+              <div class="pset-preview" data-pset-icon="neo"></div>
+              <span>Neo</span>
+            </button>
+            <button type="button" class="swatch-btn" data-pieceset="minimal">
+              <div class="pset-preview" data-pset-icon="minimal"></div>
+              <span>Minimal</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Shareable Theme Code</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-bottom:7px;">Share your board colors, piece set, arrows &amp; sound pack with one code — shown on your profile too!</div>
+          <div style="display:flex;gap:6px;margin-bottom:7px;">
+            <input type="text" id="themeCodeReadout" class="auth-input" readonly style="padding:6px 9px;font-size:11px;font-family:monospace;" />
+            <button type="button" class="btn accent" id="btnCopyThemeCode" style="padding:6px 10px;font-size:11.5px;flex-shrink:0;">Copy</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="themeCodePaste" class="auth-input" placeholder="Paste a PC1-… theme code" style="padding:6px 9px;font-size:11px;" />
+            <button type="button" class="btn" id="btnApplyThemeCode" style="padding:6px 10px;font-size:11.5px;flex-shrink:0;">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      <div data-setpane="gameplay" style="display:none;flex-direction:column;gap:14px;">
+        <div class="set-group">
+          <div class="set-group-title">Gameplay &amp; Audio</div>
+          <div class="set-row">
+            <div><label>Sound Effects</label><small>Synthesized WebAudio sounds</small></div>
+            <label class="toggle-sw"><input type="checkbox" id="setSound" checked /><span class="toggle-track"></span></label>
+          </div>
+          <div class="set-row">
+            <div><label for="setSoundPack">Sound Pack</label><small>Built-in tone style</small></div>
+            <select id="setSoundPack">
+              <option value="default">Default</option>
+              <option value="arcade">Arcade</option>
+              <option value="crisp">Crisp</option>
+              <option value="soft">Soft</option>
+            </select>
+          </div>
+          <div class="set-row">
+            <div><label>Board Coordinates</label><small>Show a–h and 1–8 labels</small></div>
+            <label class="toggle-sw"><input type="checkbox" id="setCoords" checked /><span class="toggle-track"></span></label>
+          </div>
+          <div class="set-row">
+            <div><label>Piece Animations</label><small>Smooth sliding transitions</small></div>
+            <label class="toggle-sw"><input type="checkbox" id="setAnims" checked /><span class="toggle-track"></span></label>
+          </div>
+          <div class="set-row">
+            <div><label>Legal Move Dots</label><small>Dots &amp; rings when selecting pieces</small></div>
+            <label class="toggle-sw"><input type="checkbox" id="setLegal" checked /><span class="toggle-track"></span></label>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Custom Arrow Colors (RMB)</div>
+          <div class="color-picker-grid">
+            <label class="cp-item"><span>Default</span><input type="color" id="arrGreen" value="#22c55e" /></label>
+            <label class="cp-item"><span>Shift</span><input type="color" id="arrRed" value="#ef4444" /></label>
+            <label class="cp-item"><span>Ctrl</span><input type="color" id="arrAmber" value="#f59e0b" /></label>
+            <label class="cp-item"><span>Alt</span><input type="color" id="arrBlue" value="#3b82f6" /></label>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Custom Move Label Sounds</div>
+          <div id="customSfxList" class="custom-sfx-list"></div>
+          <div style="font-size:10.5px;color:var(--text-muted);margin-top:4px;">Upload short MP3/WAV/OGG clips (&lt;450 KB each) — saved locally.</div>
+        </div>
+      </div>
+
+      <div class="set-group" data-setpane="labels" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div class="set-group-title" style="margin:0;">Rename Move Labels &amp; Colors</div>
+          <button type="button" class="btn" id="btnResetLabels" style="padding:4px 8px;font-size:10.5px;">Reset Labels</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Rename any badge (e.g. <b>Brilliant</b> → <b>Sigma</b>, <b>Blunder</b> → <b>Cooked</b>)!</div>
+        <div id="customLabelsList" class="custom-labels-list"></div>
+      </div>
+
+      <div class="set-group" data-setpane="data" style="display:none;">
+        <div class="set-group-title">Data &amp; Reset</div>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn" id="btnResetPuzzles" style="flex:1;">Reset Puzzle Stats</button>
+          <button class="btn" id="btnResetSettings" style="flex:1;">Reset All Settings</button>
+        </div>
+      </div>
+
+      <div id="settingsToast" style="font-size:11.5px;color:var(--green-bright);min-height:16px;text-align:center;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="lines.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

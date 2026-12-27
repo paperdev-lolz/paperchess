@@ -1,0 +1,13 @@
+{
+  "name": "paperchess",
+  "version": "1.0.0",
+  "description": "PaperChess — zero-dependency chess analysis, bots, lessons, puzzles, and online multiplayer.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "private": true
+}
