@@ -10225,6 +10225,26 @@
       const ev = chk ? (st.turn === "w" ? -29998 : 29998) : 0;
       updateEvalBar(ev, chk, chk ? 1 : null);
       document.getElementById("bannerEval").textContent = chk ? (ev > 0 ? "M1" : "-M1") : "0.0";
+      const lastEnd = azExplore.moves[azExplore.moves.length - 1];
+      if (lastEnd) {
+        const badge = chk ? "best" : "good";
+        const bInfo = BADGES[badge];
+        const badgeEl = document.getElementById("bannerBadge");
+        badgeEl.style.background = bInfo.color;
+        badgeEl.style.color = bInfo.darkText ? "#111316" : "#fff";
+        badgeEl.innerHTML = badgeInnerHtml(badge);
+        document.getElementById("bannerLabel").textContent = chk ? "Checkmate" : "Stalemate";
+        document.getElementById("bannerSan").textContent = lastEnd.san;
+        document.getElementById("bannerDesc").textContent = chk ? "Checkmate in Sandbox line!" : "Draw by stalemate in Sandbox line.";
+        showCompactBadge(lastEnd.move.tr, lastEnd.move.tc, badge);
+        if (chk) Sound.badge("checkmate");
+        updateCoachUI({
+          ...lastEnd.move, color: lastEnd.prevState.turn, san: lastEnd.san,
+          ply: currentPly + azExplore.moves.length, evalWhite: ev, prevEvalWhite: 0,
+          evalLoss: 0, isBest: true, bestMoveSan: lastEnd.san, badge,
+          isMate: chk, mateIn: chk ? 1 : null, prevState: lastEnd.prevState, nextState: st
+        });
+      }
       return;
     }
 
@@ -10345,7 +10365,7 @@
 
     let badge = "good";
     if (prevLegal.length === 1 && !last.san.endsWith("#")) badge = "forced";
-    else if (last.san.endsWith("#")) badge = "checkmate";
+    else if (last.san.endsWith("#")) badge = "best";
     else if (isSacOffer && (playedTurn >= 30 || isMate) && (isBest || lossCp <= 65) && (last.san.includes("+") || capVal === 0 || movedVal > capVal)) badge = "brilliant";
     else if (isBest && gap2 >= 160 && playedTurn >= 80) badge = "great";
     else if (isBest || lossCp <= 12) badge = "best";
@@ -10370,7 +10390,9 @@
     document.getElementById("bannerDesc").textContent = `Sandbox what-if line (from move ${currentPly})${bestMoveSan && bestMoveSan !== last.san && ["inaccuracy","mistake","blunder","worst"].includes(badge) ? ` · Better: ${bestMoveSan}` : ""}.`;
 
     showCompactBadge(last.move.tr, last.move.tc, badge);
-    if (badge === "brilliant" || badge === "great" || badge === "checkmate" || badge === "blunder" || badge === "worst") {
+    if (last.san.endsWith("#")) {
+      Sound.badge("checkmate");
+    } else if (badge === "brilliant" || badge === "great" || badge === "blunder" || badge === "worst") {
       Sound.badge(badge);
     }
 
