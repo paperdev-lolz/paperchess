@@ -3850,3 +3850,12 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   border-color: rgba(251, 191, 36, 0.38);
   color: #fde68a;
 }
+
+.bot-flavor {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-style: italic;
+  color: #94a3b8;
+  opacity: 0.88;
+}

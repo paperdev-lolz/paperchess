@@ -3504,6 +3504,30 @@
     jolly_paper: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avJly" cx="50%" cy="30%" r="78%"><stop offset="0%" stop-color="#14532d"/><stop offset="100%" stop-color="#7f1d1d"/></radialGradient></defs><rect width="64" height="64" fill="url(#avJly)"/><circle cx="10" cy="14" r="1.6" fill="#fff" opacity=".8"/><circle cx="52" cy="18" r="1.3" fill="#fff" opacity=".7"/><circle cx="14" cy="48" r="1.2" fill="#fde047" opacity=".8"/><polygon points="18,22 32,12 46,22 46,54 18,54" fill="#f8fafc"/><path d="M16 24q16-19 32 0" fill="#dc2626"/><circle cx="49" cy="15" r="4.5" fill="#f8fafc"/><rect x="15" y="21" width="34" height="6.5" rx="3.2" fill="#f8fafc"/><rect x="20" y="32" width="10" height="7" rx="2" fill="#0f172a"/><rect x="34" y="32" width="10" height="7" rx="2" fill="#0f172a"/><path d="M30 35.5h4" stroke="#0f172a" stroke-width="2"/><rect x="22" y="34" width="6" height="3" rx="1" fill="#4ade80"/><rect x="36" y="34" width="6" height="3" rx="1" fill="#4ade80"/><path d="M26 45q6 5 12 0" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/><polygon points="27,54 32,50 37,54" fill="#16a34a"/></svg>`
   };
 
+  const BOT_FLAVOR = {
+    cpu: "No ego. No excuses. Just math.",
+    bezkitty: "Shows 1 Elo. Actually eats Grandmasters for breakfast.",
+    superfrog: "Not so sigma, is he?",
+    shrimp: "Not a single thought behind those golden eyes.",
+    paper: "Built the whole platform. Still hangs his queen.",
+    joe: "Powered entirely by lukewarm coffee and vibes.",
+    bord: "One braincell, bouncing around like a DVD logo.",
+    jonathan: "Polite handshake before and after blundering a rook.",
+    alien: "Still mad about you stealing the Alien Gambit.",
+    secret_hero: "Refuses to reveal who's under the mask. Everyone knows.",
+    chatgpt: "Definitely not named after another AI. Definitely.",
+    maggy: "Plays the Scandinavian because he can.",
+    dr_nakamura: "Takes, takes, takes, and blames his mouse.",
+    paperbot: "Zero caffeine, zero blunders, pure origami.",
+    fisherman: "Hates chess. Still crushes you anyway.",
+    papermaster: "His coffee literally never gets cold.",
+    dr_boom: "Stand ten feet back before making your move.",
+    drook: "I am Drook.",
+    platinumman: "Scratch the visor and he takes it personally.",
+    catman: "Don't tell Bezkitty he's on the roster.",
+    jolly_paper: "Check the date — his Elo ages like fine wine."
+  };
+
   function setBotAvatarEl(el, bot) {
     if (!el || !bot) return;
     const svg = BOT_AVATARS[bot.id];
@@ -4321,8 +4345,10 @@
       setBotAvatarEl(document.getElementById("botHeroAvatar"), selectedBot);
       document.getElementById("botHeroName").textContent = selectedBot.name;
       document.getElementById("botHeroElo").textContent = selectedBot.eloDisplay || selectedBot.elo;
-      document.getElementById("botHeroBio").textContent = selectedBot.bio;
       setTitlePill(document.getElementById("botHeroTitle"), selectedBot);
+      const flv = BOT_FLAVOR[selectedBot.id];
+      const hBio = document.getElementById("botHeroBio");
+      hBio.innerHTML = flv ? `${selectedBot.bio}<span class="bot-flavor">“${flv}”</span>` : selectedBot.bio;
       document.getElementById("btnStartBotMatch").textContent = `Play Against ${selectedBot.name}`;
 
       setBotAvatarEl(document.getElementById("botTopAvatar"), selectedBot);
@@ -4394,6 +4420,7 @@
                 <span class="bot-card-elo">${bot.eloDisplay || bot.elo}</span>
               </div>
               <div class="bot-card-bio">${bot.bio}</div>
+              ${BOT_FLAVOR[bot.id] ? `<div class="bot-flavor">“${BOT_FLAVOR[bot.id]}”</div>` : ""}
             </div>
           `;
           card.addEventListener("click", () => {
