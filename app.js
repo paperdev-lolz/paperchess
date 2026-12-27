@@ -2223,6 +2223,146 @@
     el._talkTimer = setTimeout(() => el.classList.remove("talking"), ms);
   }
 
+  /* ───── Free Chess Principles Detector (zero paywall!) ───── */
+  function detectMovePrinciple(move) {
+    if (!move || !move.prevState || !move.nextState) return null;
+    const col = move.color;
+    const isW = col === "w";
+    const pLow = (move.piece || "").toLowerCase();
+    const badBadge = ["inaccuracy", "mistake", "miss", "blunder", "worst"].includes(move.badge);
+    const goodBadge = ["book", "brilliant", "great", "best", "excellent", "good"].includes(move.badge);
+    const ply = move.ply || 1;
+    const prevB = move.prevState.board;
+    const nextB = move.nextState.board;
+    const homeRank = isW ? 7 : 0;
+    const pawnHome = isW ? 6 : 1;
+    const toSq = idxToSq(move.tr, move.tc);
+    const centerSqs = new Set(["e4", "d4", "e5", "d5"]);
+    const extCenterSqs = new Set(["c4", "c5", "e4", "d4", "e5", "d5"]);
+
+    // 1. Broken principles on bad moves
+    if (badBadge) {
+      // Weakening f2/f7 or g2/g7 flank push near uncastled king
+      if (pLow === "p" && ply <= 18 && ["f", "g"].includes(FILES[move.fc])) {
+        const k = findKing(nextB, col);
+        if (k && k[0] === homeRank && k[1] === 4) {
+          return { kind: "bad", label: "Weakening king safety", detail: `Pushing the ${FILES[move.fc]}-pawn opens diagonals straight toward your uncastled king.` };
+        }
+      }
+      // Early queen sortie before developing minor pieces
+      if (pLow === "q" && ply <= 14 && move.fr === homeRank && !move.captured) {
+        let undeveloped = 0;
+        for (const fc of [1, 2, 5, 6]) {
+          const pc = nextB[homeRank][fc];
+          if (pc && pieceColor(pc) === col && ["n", "b"].includes(pc.toLowerCase())) undeveloped++;
+        }
+        if (undeveloped >= 2) {
+          return { kind: "bad", label: "Queen out too early", detail: "Develop your knights and bishops before launching the queen — it can get kicked around with tempo." };
+        }
+      }
+      // Moving the same piece twice in the opening
+      if (ply <= 16 && ["n", "b", "q"].includes(pLow) && !move.captured && game && Array.isArray(game.moves)) {
+        const movedBefore = game.moves.slice(0, Math.max(0, ply - 1)).some(m =>
+          m.color === col && m.piece === move.piece && m.tr === move.fr && m.tc === move.fc
+        );
+        if (movedBefore) {
+          return { kind: "bad", label: "Moving the same piece twice", detail: "In the opening, try to develop a new piece instead of repeating moves with the same one." };
+        }
+      }
+      // Unnecessary flank pawn push while center/development lags
+      if (pLow === "p" && ply <= 14 && ["a", "h"].includes(FILES[move.fc]) && !move.captured) {
+        return { kind: "bad", label: "Slow flank pawn push", detail: `Pushing ${toSq} this early neglects center control and piece development.` };
+      }
+      // Walking the king off e-file instead of castling
+      if (pLow === "k" && !move.castle && move.fr === homeRank && move.fc === 4 && ply <= 26) {
+        return { kind: "bad", label: "Lost castling rights", detail: "Moving your king off the center file forfeits castling and leaves it exposed." };
+      }
+      // Delaying castling while center is contested
+      if (ply >= 14 && ply <= 26 && !move.castle && pLow !== "k") {
+        const k = findKing(nextB, col);
+        const canCastle = isW ? (move.nextState.castling.K || move.nextState.castling.Q) : (move.nextState.castling.k || move.nextState.castling.q);
+        if (k && k[0] === homeRank && k[1] === 4 && canCastle) {
+          return { kind: "bad", label: "Delayed castling", detail: "Your king is still stuck in the center — prioritize castling for king safety." };
+        }
+      }
+      // Piece left hanging / tactical slip fallback
+      if (move.badge === "blunder" || move.badge === "worst") {
+        return { kind: "bad", label: "King safety / material blunder", detail: "This drops significant advantage — double-check opponent captures, checks, and threats first." };
+      }
+      return { kind: "bad", label: "Inaccurate piece placement", detail: "There was a more active square that fought harder for the center or king safety." };
+    }
+
+    // 2. Positive / Book principles on good moves
+    if (goodBadge) {
+      if (move.castle) {
+        return { kind: "good", label: "Castling for king safety", detail: `Tucks your king safely behind pawns and brings the rook toward the center.` };
+      }
+      // Center pawn control (e4, d4, e5, d5, c4, c5)
+      if (pLow === "p" && ply <= 16 && extCenterSqs.has(toSq)) {
+        return { kind: "good", label: "Taking control of the center", detail: `Claiming ${toSq} opens lines for your pieces and fights for central space.` };
+      }
+      // Developing a minor piece off the back rank
+      if ((pLow === "n" || pLow === "b") && move.fr === homeRank && ply <= 20) {
+        const hitCenter = centerSqs.has(toSq) || ["c3","f3","c6","f6","c4","f4","c5","f5","b5","b4","g5","g4","d2","e2","d7","e7"].includes(toSq);
+        return {
+          kind: "good",
+          label: hitCenter ? "Developing toward the center" : "Developing a minor piece",
+          detail: `Gets your ${pLow === "n" ? "knight" : "bishop"} into the game and brings you closer to castling.`
+        };
+      }
+      // Rook to open or semi-open file
+      if (pLow === "r") {
+        const f = move.tc;
+        const ownPawnChar = isW ? "P" : "p";
+        const oppPawnChar = isW ? "p" : "P";
+        let ownP = 0, oppP = 0;
+        for (let r = 0; r < 8; r++) {
+          if (nextB[r][f] === ownPawnChar) ownP++;
+          if (nextB[r][f] === oppPawnChar) oppP++;
+        }
+        if (ownP === 0) {
+          return {
+            kind: "good",
+            label: oppP === 0 ? "Rook on an open file" : "Rook on a semi-open file",
+            detail: `Rooks thrive on open files — putting pressure straight down the ${FILES[f]}-file.`
+          };
+        }
+      }
+      // Advancing a passed pawn
+      if (pLow === "p" && !move.promo) {
+        const oppP = isW ? "p" : "P";
+        let blocked = false;
+        const dir = isW ? -1 : 1;
+        for (let r = move.tr + dir; r >= 0 && r < 8; r += dir) {
+          for (const df of [-1, 0, 1]) {
+            const c = move.tc + df;
+            if (c >= 0 && c < 8 && nextB[r][c] === oppP) { blocked = true; break; }
+          }
+          if (blocked) break;
+        }
+        if (!blocked) {
+          return { kind: "good", label: "Advancing a passed pawn", detail: `No enemy pawns can stop ${toSq} from marching toward promotion!` };
+        }
+      }
+      // Pawn promotion
+      if (move.promo) {
+        return { kind: "good", label: "Pawn promotion", detail: "Converting a passed pawn into a brand-new major piece." };
+      }
+      // Back-rank rook connection check after move
+      if (move.badge === "book") {
+        return { kind: "good", label: "Sound opening theory", detail: "Follows established opening principles — harmonious piece play and solid structure." };
+      }
+      if (move.captured) {
+        return { kind: "good", label: "Active simplification / gain", detail: "Eliminates a key defender or improves your material balance cleanly." };
+      }
+      // Centralizing move
+      if (centerSqs.has(toSq) && pLow !== "p") {
+        return { kind: "good", label: "Centralizing a piece", detail: `Pieces on ${toSq} radiate maximum activity across both flanks.` };
+      }
+    }
+    return null;
+  }
+
   function updateCoachUI(move) {
     const c = COACHES[activeCoachId];
     const box = document.getElementById("coachBox");
@@ -2280,6 +2420,10 @@
       const lineFn = pickCoachLine(pool, move);
       let html = lineFn(move, ctx);
       html += `<span style="display:block;margin-top:4px;font-size:11px;color:var(--text-dim);line-height:1.35;">${ctx.why}</span>`;
+      const prin = detectMovePrinciple(move);
+      if (prin) {
+        html += `<span class="coach-principle ${prin.kind}"><strong>${prin.kind === "good" ? "✓" : "!"} ${prin.label}</strong> — ${prin.detail}</span>`;
+      }
       if (["inaccuracy", "mistake", "miss", "blunder", "worst"].includes(move.badge) && move.bestMoveSan && move.bestMoveSan !== move.san) {
         html += `<span class="coach-alt">→ Better move: ${move.bestMoveSan}</span>`;
       }

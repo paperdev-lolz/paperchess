@@ -3829,3 +3829,24 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
 .linked-chip:hover { filter: brightness(1.15); }
 .spin-txt { display: inline-block; animation: spin360 0.7s linear infinite; }
 @keyframes spin360 { to { transform: rotate(360deg); } }
+
+/* ───── Free Coach Principle Badge ───── */
+.coach-principle {
+  display: block;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 10.8px;
+  line-height: 1.38;
+  border: 1px solid var(--border);
+}
+.coach-principle.good {
+  background: rgba(34, 197, 94, 0.1);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #bbf7d0;
+}
+.coach-principle.bad {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(251, 191, 36, 0.38);
+  color: #fde68a;
+}
