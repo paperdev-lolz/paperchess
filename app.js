@@ -2665,7 +2665,7 @@
         "<strong>Drook (1700 FM):</strong> Wooden tree-rook guardian of the open file. I am Drook.",
         "<strong>Platinumman (2350 IM):</strong> Mirror-polished armored tactician with zero chill.",
         "<strong>Catman (2650 GM):</strong> Dark feline vigilante guarding the 8th rank.",
-        "<strong>Jolly Paper (2026 SGM):</strong> Festive Santa-hat Paper handing out free tactics and checkmates!"
+        "<strong>Jolly Paper (Current Year SGM):</strong> Auto-appears every December–January with Elo matching the current year!"
       ]
     },
     {
@@ -3234,21 +3234,29 @@
         lose: ["…Don't tell Bezkitty I lost.", "You caught the shadow. Impressive."],
         draw: ["A standoff on the rooftop."]
       }
-    },
-    {
-      id: "jolly_paper", tier: "Temporary", name: "Jolly Paper", title: "SGM", titleClass: "sgm", elo: 2026, eloDisplay: "2026", avatar: "🎅",
-      bio: "LIMITED · Festive Santa-hat Paper delivering crisp tactics and holiday checkmates!",
+    }
+  ];
+
+  // Auto-add Jolly Paper every December–January with Elo = current year!
+  const _nowDate = new Date();
+  const _isJollySeason = _nowDate.getMonth() === 11 || _nowDate.getMonth() === 0;
+  if (_isJollySeason) {
+    const _yr = _nowDate.getFullYear();
+    BOT_ROSTER.push({
+      id: "jolly_paper", tier: "Temporary", name: "Jolly Paper", title: "SGM", titleClass: "sgm",
+      elo: _yr, eloDisplay: String(_yr), avatar: "🎅",
+      bio: `LIMITED · Festive Santa-hat Paper — returns every Dec–Jan (${_yr} Edition)!`,
       sfDepth: 9, jsDepth: 2, blunderCp: 45,
       quotes: {
-        start: ["Ho ho ho! Fresh snow, fresh board, let's play!", "Check the list — you're getting a spicy opening for Christmas!"],
+        start: [`Ho ho ho! Fresh snow, fresh board — welcome to ${_yr}!`, "Check the list — you're getting a spicy opening for the holidays!"],
         move: ["Unwrap THAT idea!", "Sleigh bells ringing on the kingside!", "Leaving a little tactic under your tree.", "Warm cocoa and cold calculations!"],
         capture: ["Ho ho YOINK! Merry capture!", "That piece was on the naughty list."],
         win: ["Happy holidays — mate in a bow!", "Hope you liked your gift: a crisp checkmate!"],
         lose: ["Okay you earned ALL the cookies this year!", "Ho ho whoa — nice win!"],
         draw: ["Peace on earth, half a point each!"]
       }
-    }
-  ];
+    });
+  }
 
   calibrateCpuBot(BOT_ROSTER[0], savedCpuElo);
 
