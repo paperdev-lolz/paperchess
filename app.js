@@ -4242,6 +4242,20 @@
       return (typeof prefs !== "undefined" && prefs.streamerMode) ? fallback : name;
     }
 
+    function setOnlineAvatarEl(el, info) {
+      if (!el) return;
+      const inner = typeof renderUserAvatarInner === "function"
+        ? renderUserAvatarInner(info?.avatar || "", info?.username || "?")
+        : (info?.username?.[0] || "?").toUpperCase();
+      if (inner.startsWith("<")) {
+        el.classList.add("has-svg");
+        el.innerHTML = inner;
+      } else {
+        el.classList.remove("has-svg");
+        el.textContent = inner;
+      }
+    }
+
     function renderBotHeaders() {
       const isPass = playMode === "pass";
       const isOnline = playMode === "online";
@@ -5005,7 +5019,7 @@
       const rect = wrapEl.getBoundingClientRect();
       const sqSize = rect.width / 8;
       el.classList.add("dragging");
-      el.setPointerCapture(ev.pointerId);
+      try { el.setPointerCapture(ev.pointerId); } catch {}
       dragInfo = { r, c, el, rect, sqSize, moved: false, startX: ev.clientX, startY: ev.clientY };
 
       const moveHandler = e => {
@@ -5016,10 +5030,22 @@
         el.style.transform = `translate(${x}px, ${y}px) scale(1.12)`;
       };
 
-      const upHandler = e => {
+      const cleanupDrag = () => {
         el.removeEventListener("pointermove", moveHandler);
         el.removeEventListener("pointerup", upHandler);
-        el.removeEventListener("pointercancel", upHandler);
+        el.removeEventListener("pointercancel", cancelHandler);
+        el.removeEventListener("lostpointercapture", cancelHandler);
+        window.removeEventListener("pointerup", upHandler);
+      };
+      const cancelHandler = () => {
+        cleanupDrag();
+        if (!dragInfo) return;
+        dragInfo = null;
+        el.classList.remove("dragging");
+        renderBoard();
+      };
+      const upHandler = e => {
+        cleanupDrag();
         if (!dragInfo) return;
         const info = dragInfo;
         dragInfo = null;
@@ -5041,7 +5067,9 @@
 
       el.addEventListener("pointermove", moveHandler);
       el.addEventListener("pointerup", upHandler);
-      el.addEventListener("pointercancel", upHandler);
+      el.addEventListener("pointercancel", cancelHandler);
+      el.addEventListener("lostpointercapture", cancelHandler);
+      window.addEventListener("pointerup", upHandler);
     }
 
     function attemptPremove(matches) {
@@ -5559,20 +5587,6 @@
       }
 
       let pendingChallengeOut = null;
-
-      function setOnlineAvatarEl(el, info) {
-        if (!el) return;
-        const inner = typeof renderUserAvatarInner === "function"
-          ? renderUserAvatarInner(info?.avatar || "", info?.username || "?")
-          : (info?.username?.[0] || "?").toUpperCase();
-        if (inner.startsWith("<")) {
-          el.classList.add("has-svg");
-          el.innerHTML = inner;
-        } else {
-          el.classList.remove("has-svg");
-          el.textContent = inner;
-        }
-      }
 
       function sendChallenge(to, tc = "300+0") {
         ensureInit();
