@@ -1134,6 +1134,20 @@
           </div>
         </div>
 
+        <!-- Profile Notes (Instagram Notes style) -->
+        <div class="notes-box" id="profNotesBox" style="margin:10px 0 12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <div class="section-title" style="margin:0;">Notes</div>
+            <span style="font-size:10px;color:var(--text-muted);">Visible on your profile · Followers get alerted</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input class="auth-input" id="profNoteInput" maxlength="180" placeholder="Drop a note for your followers…" style="padding:6px 9px;font-size:12px;flex:1;min-width:0;" />
+            <button type="button" class="btn accent" id="btnPostNote" style="padding:6px 11px;font-size:11.5px;">Post</button>
+          </div>
+          <div id="profNoteMsg" style="font-size:11px;margin-top:4px;min-height:0;"></div>
+          <div id="profNotesList" style="margin-top:6px;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;margin-bottom:6px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;">
             <div class="section-title" style="margin:0;">Recent Games</div>
@@ -1244,6 +1258,7 @@
             <div id="pubProfBio" style="font-size:11.5px;color:var(--text-dim);margin-top:1px;"></div>
             <div id="pubProfLinked" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;"></div>
             <div id="pubProfWld" style="font-size:11px;color:var(--text-muted);margin-top:1px;">0W / 0L / 0D</div>
+            <div id="pubProfFollowStats" style="font-size:11px;color:var(--text-dim);margin-top:1px;">0 followers · 0 following</div>
           </div>
         </div>
         <div style="display:flex;gap:5px;padding-top:20px;">
@@ -1273,8 +1288,10 @@
         </div>
       </div>
       <div id="pubProfActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-        <button class="btn accent" id="btnPubAddFriend" style="flex:1;min-width:120px;">+ Add Friend</button>
-        <select id="pubChallengeTc" class="tc-select" style="width:auto;min-width:110px;">
+        <button class="btn accent" id="btnPubAddFriend" style="flex:1;min-width:110px;">+ Add Friend</button>
+        <button type="button" class="btn" id="btnPubFollow" style="min-width:86px;">+ Follow</button>
+        <button type="button" class="btn follow-bell-btn" id="btnPubFollowBell" title="Toggle live game notifications" style="display:none;padding:6px 9px;">🔔</button>
+        <select id="pubChallengeTc" class="tc-select" style="width:auto;min-width:105px;">
           <option value="180+0">3+0 Blitz</option>
           <option value="300+0" selected>5+0 Blitz</option>
           <option value="600+0">10+0 Rapid</option>
@@ -1283,6 +1300,10 @@
         </select>
         <button class="btn" id="btnPubChallenge" style="border-color:rgba(74,222,128,.5);color:var(--green-bright);">⚔ Challenge</button>
         <button class="btn" id="btnPubWatch" style="display:none;border-color:rgba(59,130,246,.5);color:#93c5fd;">👁 Watch Live</button>
+      </div>
+      <div id="pubProfNotesWrap" style="display:none;margin-bottom:12px;">
+        <div class="section-title" style="margin:0 0 6px;">Notes</div>
+        <div id="pubProfNotesList" style="display:flex;flex-direction:column;gap:6px;"></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;margin-bottom:4px;">
         <div class="section-title" style="margin:0;">Recent Games</div>
@@ -1488,6 +1509,13 @@
           <div class="set-row">
             <div><label>Streamer Mode</label><small>Hides online chat, room codes &amp; censors names</small></div>
             <label class="toggle-sw"><input type="checkbox" id="setStreamer" /><span class="toggle-track"></span></label>
+          </div>
+          <div class="set-row">
+            <div><label>Desktop Notifications</label><small>Browser alerts for challenges, friends, replies &amp; live follows</small></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn" id="btnTestDesktopNotif" style="padding:3px 7px;font-size:10px;">Test</button>
+              <label class="toggle-sw"><input type="checkbox" id="setDesktopNotifs" /><span class="toggle-track"></span></label>
+            </div>
           </div>
           <div class="set-row" id="ownerBadgeSettingRow" style="display:none;">
             <div><label>Show Owner Badge</label><small>Keep the purple OWNER badge alongside your custom title (e.g. PM)</small></div>

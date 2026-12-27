@@ -2797,8 +2797,20 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v2.3.1";
+  const NEWS_VER = "v2.4.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v2.4.0",
+      date: "Dec 27, 2026",
+      kind: "feature",
+      title: "Social Drop: Desktop Alerts, Following & Profile Notes!",
+      items: [
+        "<strong>Desktop Notifications:</strong> Toggle native browser push alerts in <strong>Settings → Play</strong> for challenges, friend requests, report updates, live games, and new notes.",
+        "<strong>Following &amp; Live Game Alerts:</strong> Follow any player one-way and toggle the <strong>🔔</strong> bell to get alerted (and jump in to spectate!) whenever they start a live online match.",
+        "<strong>Profile Notes (Likes &amp; Replies):</strong> Drop persistent Instagram-Notes-style posts on your profile. Followers get notified and can heart or reply inline.",
+        "<strong>Smart Word-Boundary Censorship:</strong> Blocks standalone slurs &amp; swear words in notes, replies, bios, and chat — without flagging <code>knight</code>, <code>analysis</code>, <code>class</code>, or <code>pass</code>."
+      ]
+    },
     {
       ver: "v2.3.1",
       date: "Dec 27, 2026",
@@ -5600,6 +5612,7 @@
             document.getElementById("btnDeclineChallenge").textContent = "Decline";
             toast.dataset.kind = "";
             toast.classList.add("show");
+            pushDesktopNotif(`⚔ ${chalFrom} challenged you!`, `${m.from.elo} Elo · ${m.tc}`);
             Sound.check();
           } else if (m.type === "challenge_sent") {
             const txt = `⚔ Challenge sent to ${m.to} (${m.tc})!`;
@@ -5617,7 +5630,26 @@
           } else if (m.type === "report_update") {
             if (typeof NotifsApp !== "undefined") NotifsApp.addAlert(m.text);
             if (typeof showGlobalToast === "function") showGlobalToast(m.text, "ok");
+            pushDesktopNotif("PaperChess Report Update", m.text);
             Sound.check();
+          } else if (m.type === "follow_live") {
+            const msg = m.text || `🔴 ${m.username} started a live ${m.tc} game!`;
+            if (typeof NotifsApp !== "undefined") NotifsApp.addAlert(msg);
+            if (typeof showGlobalToast === "function") showGlobalToast(msg, "ok");
+            pushDesktopNotif(`🔴 ${m.username} is playing live!`, `${m.tc} — click to watch`, false, () => {
+              if (m.code) spectateRoom(m.code);
+            });
+            Sound.check();
+          } else if (m.type === "follow_new") {
+            const msg = `👤 ${m.from} started following you!`;
+            if (typeof NotifsApp !== "undefined") NotifsApp.addAlert(msg);
+            if (typeof showGlobalToast === "function") showGlobalToast(msg, "ok");
+            pushDesktopNotif("New Follower", `${m.from} started following you!`);
+          } else if (m.type === "post_new") {
+            const msg = m.text || `📝 ${m.from} posted a new note!`;
+            if (typeof NotifsApp !== "undefined") NotifsApp.addAlert(msg);
+            if (typeof showGlobalToast === "function") showGlobalToast(msg, "ok");
+            pushDesktopNotif("PaperChess Notes", msg);
           } else if (m.type === "friend_request" || m.type === "friend_accepted") {
             const toast = document.getElementById("challengeToast");
             if (typeof NotifsApp !== "undefined") {
@@ -5625,6 +5657,10 @@
               else NotifsApp.refreshFriendRequests();
             }
             if (typeof AuthApp !== "undefined") AuthApp.refreshFriendsIfOpen();
+            pushDesktopNotif(
+              m.type === "friend_accepted" ? "🤝 Friend Accepted" : "👋 New Friend Request",
+              m.type === "friend_accepted" ? `${m.from} accepted your request!` : `${m.from} wants to be friends.`
+            );
             if (toast && !pendingChallenge) {
               document.getElementById("challengeToastTitle").textContent = m.type === "friend_accepted" ? "🤝 Friend Accepted" : "👋 New Friend Request";
               document.getElementById("challengeToastSub").textContent = m.type === "friend_accepted" ? `${m.from} accepted your request!` : `${m.from} wants to be friends.`;
@@ -8541,6 +8577,7 @@
     sound: true,
     soundPack: "default",
     streamerMode: false,
+    desktopNotifs: false,
     ttsEnabled: false,
     ttsBackend: "browser",
     customBoard: { light: "#a8adb5", dark: "#4b5059", lastL: "#7fb07a", lastD: "#4a754c" },
@@ -8572,6 +8609,25 @@
     el.className = `global-toast show${kind ? " " + kind : ""}`;
     clearTimeout(showGlobalToast._t);
     showGlobalToast._t = setTimeout(() => { el.classList.remove("show"); }, 3000);
+  }
+
+  function pushDesktopNotif(title, body, force = false, onClick = null) {
+    if (!("Notification" in window)) return false;
+    if (!force && !prefs.desktopNotifs) return false;
+    if (Notification.permission !== "granted") return false;
+    if (!force && !document.hidden && currentView === "bots") return false;
+    try {
+      const n = new Notification(title, {
+        body: String(body || "").slice(0, 140),
+        tag: `pc_${title.slice(0, 16)}`
+      });
+      n.onclick = () => {
+        try { window.focus(); } catch {}
+        if (onClick) onClick();
+        n.close();
+      };
+      return true;
+    } catch { return false; }
   }
 
   /* ───── Profile Picture Presets ───── */
@@ -8845,6 +8901,8 @@
     if (smPill) smPill.style.display = prefs.streamerMode ? "inline-flex" : "none";
     const smCheck = document.getElementById("setStreamer");
     if (smCheck) smCheck.checked = !!prefs.streamerMode;
+    const dnCheck = document.getElementById("setDesktopNotifs");
+    if (dnCheck) dnCheck.checked = !!prefs.desktopNotifs;
     if (typeof BotsGame !== "undefined" && BotsGame.refreshHeaders) BotsGame.refreshHeaders();
 
     if (Sound.isEnabled() !== prefs.sound) {
@@ -9048,6 +9106,38 @@
     savePrefs();
     applyPrefs();
     showSettingsToast(prefs.streamerMode ? "Streamer Mode ON — chat hidden & names censored." : "Streamer Mode OFF.");
+  });
+  document.getElementById("setDesktopNotifs")?.addEventListener("change", async e => {
+    if (!e.target.checked) {
+      prefs.desktopNotifs = false;
+      savePrefs();
+      showSettingsToast("Desktop Notifications OFF.");
+      return;
+    }
+    if (!("Notification" in window)) {
+      e.target.checked = false;
+      showSettingsToast("This browser does not support Desktop Notifications.");
+      return;
+    }
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (perm !== "granted") {
+      e.target.checked = false;
+      prefs.desktopNotifs = false;
+      savePrefs();
+      showSettingsToast("Permission denied — allow notifications in browser settings.");
+      return;
+    }
+    prefs.desktopNotifs = true;
+    savePrefs();
+    pushDesktopNotif("PaperChess Notifications ON", "You'll get desktop alerts for challenges, follows & replies!", true);
+    showSettingsToast("Desktop Notifications ON!");
+  });
+  document.getElementById("btnTestDesktopNotif")?.addEventListener("click", async () => {
+    if (!("Notification" in window)) { showSettingsToast("Browser doesn't support notifications."); return; }
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (perm !== "granted") { showSettingsToast("Allow notifications in browser first."); return; }
+    pushDesktopNotif("PaperChess Test Alert", "Working! SuperFrog still charges $6.92/mo.", true);
+    showSettingsToast("Test notification sent!");
   });
 
   // Keep top-bar sound toggle synced with Settings
@@ -9504,6 +9594,87 @@
           profGamesExpanded = !profGamesExpanded;
           renderProfile();
         });
+      }
+      loadNotes(user.username, document.getElementById("profNotesList"), true);
+    }
+
+    async function loadNotes(username, box, canDelete = false, wrapEl = null) {
+      if (!box || !username) return;
+      try {
+        const data = await api(`/api/posts/${encodeURIComponent(username)}`);
+        const posts = data.posts || [];
+        if (wrapEl) wrapEl.style.display = posts.length ? "block" : "none";
+        if (!posts.length) {
+          box.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);">${canDelete ? "No notes yet — drop your first thought above!" : "No notes yet."}</div>`;
+          return;
+        }
+        const fmtTime = iso => {
+          if (!iso) return "";
+          const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z");
+          return isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        };
+        box.innerHTML = posts.map(p => {
+          const allowDel = canDelete || (user && user.role === "admin");
+          const commentsHtml = (p.comments || []).length
+            ? `<div class="note-comments">${p.comments.map(c => `
+                <div class="note-comment-row">
+                  ${renderUserAvatarBadge(c.avatar, c.username, 16)}
+                  <div style="min-width:0;flex:1;"><strong>${escapeHtml(c.username)}${c.flair ? " " + escapeHtml(c.flair) : ""}</strong> ${escapeHtml(c.text)}</div>
+                </div>`).join("")}</div>`
+            : "";
+          return `
+            <div class="note-card" data-note-id="${p.id}">
+              <div class="note-text">${escapeHtml(p.text)}</div>
+              <div class="note-meta">
+                <span>${fmtTime(p.created_at)}</span>
+                <div class="note-actions">
+                  <button type="button" class="note-act-btn note-like-btn${p.likedByMe ? " liked" : ""}" data-nlike="${p.id}">${p.likedByMe ? "❤️" : "🤍"} <span>${p.likeCount || 0}</span></button>
+                  <button type="button" class="note-act-btn" data-nreply-toggle="${p.id}">💬 ${(p.comments || []).length}</button>
+                  ${allowDel ? `<button type="button" class="note-act-btn" data-ndel="${p.id}" title="Delete note">🗑</button>` : ""}
+                </div>
+              </div>
+              ${commentsHtml}
+              <form class="note-reply-form" data-nreply-form="${p.id}" style="display:none;">
+                <input class="auth-input" maxlength="140" placeholder="Write a reply…" style="padding:4px 8px;font-size:11px;flex:1;min-width:0;" required />
+                <button type="submit" class="btn accent" style="padding:4px 9px;font-size:10.8px;">Send</button>
+              </form>
+            </div>`;
+        }).join("");
+
+        box.querySelectorAll("[data-nlike]").forEach(b => b.addEventListener("click", async () => {
+          if (!user) { showGlobalToast("Sign in to like notes.", "err"); return; }
+          try {
+            const res = await api(`/api/posts/${b.dataset.nlike}/like`, { method: "POST" });
+            b.classList.toggle("liked", !!res.liked);
+            b.innerHTML = `${res.liked ? "❤️" : "🤍"} <span>${res.likeCount || 0}</span>`;
+          } catch (err) { showGlobalToast(err.message, "err"); }
+        }));
+        box.querySelectorAll("[data-nreply-toggle]").forEach(b => b.addEventListener("click", () => {
+          if (!user) { showGlobalToast("Sign in to reply to notes.", "err"); return; }
+          const form = box.querySelector(`[data-nreply-form="${b.dataset.nreplyToggle}"]`);
+          if (!form) return;
+          const show = form.style.display === "none";
+          form.style.display = show ? "flex" : "none";
+          if (show) form.querySelector("input")?.focus();
+        }));
+        box.querySelectorAll("[data-nreply-form]").forEach(f => f.addEventListener("submit", async e => {
+          e.preventDefault();
+          const inp = f.querySelector("input");
+          const txt = inp?.value.trim() || "";
+          if (!txt) return;
+          try {
+            await api(`/api/posts/${f.dataset.nreplyForm}/comment`, { method: "POST", body: JSON.stringify({ text: txt }) });
+            await loadNotes(username, box, canDelete, wrapEl);
+          } catch (err) { showGlobalToast(err.message, "err"); }
+        }));
+        box.querySelectorAll("[data-ndel]").forEach(b => b.addEventListener("click", async () => {
+          try {
+            await api(`/api/posts/${b.dataset.ndel}`, { method: "DELETE" });
+            await loadNotes(username, box, canDelete, wrapEl);
+          } catch (err) { showGlobalToast(err.message, "err"); }
+        }));
+      } catch {
+        if (wrapEl) wrapEl.style.display = "none";
       }
     }
 
@@ -10126,6 +10297,8 @@
         const tot = (p.wins || 0) + (p.losses || 0) + (p.draws || 0);
         const wr = tot ? Math.round((p.wins / tot) * 100) : 0;
         document.getElementById("pubProfWld").textContent = `${p.wins}W / ${p.losses}L / ${p.draws}D${tot ? ` (${wr}% win rate)` : ""}`;
+        const fStats = document.getElementById("pubProfFollowStats");
+        if (fStats) fStats.textContent = `${data.followerCount || 0} follower${(data.followerCount || 0) === 1 ? "" : "s"} · ${data.followingCount || 0} following`;
         renderWldBar(document.getElementById("pubProfWldBar"), p.wins, p.losses, p.draws);
         document.getElementById("pubProfRapid").textContent = p.elo_rapid;
         document.getElementById("pubProfBlitz").textContent = p.elo_blitz;
@@ -10146,14 +10319,29 @@
         }
 
         const addBtn = document.getElementById("btnPubAddFriend");
+        const followBtn = document.getElementById("btnPubFollow");
+        const bellBtn = document.getElementById("btnPubFollowBell");
         const chalBtn = document.getElementById("btnPubChallenge");
         const watchBtn = document.getElementById("btnPubWatch");
         const tcSel = document.getElementById("pubChallengeTc");
 
         if (data.friendStatus === "self") {
           addBtn.style.display = "none"; chalBtn.style.display = "none"; tcSel.style.display = "none";
+          if (followBtn) followBtn.style.display = "none";
+          if (bellBtn) bellBtn.style.display = "none";
         } else {
           addBtn.style.display = ""; chalBtn.style.display = ""; tcSel.style.display = "";
+          if (followBtn) {
+            followBtn.style.display = "";
+            followBtn.textContent = data.isFollowing ? "✓ Following" : "+ Follow";
+            followBtn.classList.toggle("accent", false);
+          }
+          if (bellBtn) {
+            bellBtn.style.display = data.isFollowing ? "" : "none";
+            bellBtn.classList.toggle("active", !!data.notifyLive);
+            bellBtn.textContent = data.notifyLive ? "🔔" : "🔕";
+            bellBtn.title = data.notifyLive ? "Live game alerts ON (click to mute)" : "Live game alerts OFF (click to enable)";
+          }
           if (data.friendStatus === "friends") { addBtn.textContent = "✓ Friends (Remove)"; addBtn.classList.remove("accent"); }
           else if (data.friendStatus === "outgoing") { addBtn.textContent = "Pending (Cancel)"; addBtn.classList.remove("accent"); }
           else if (data.friendStatus === "incoming") { addBtn.textContent = "Accept Request"; addBtn.classList.add("accent"); }
@@ -10165,6 +10353,8 @@
           watchBtn.style.display = "";
           watchBtn.dataset.watchCode = p.liveRoomCode;
         } else watchBtn.style.display = "none";
+
+        loadNotes(p.username, document.getElementById("pubProfNotesList"), data.friendStatus === "self", document.getElementById("pubProfNotesWrap"));
 
         const gBox = document.getElementById("pubProfGames");
         const gCount = document.getElementById("pubProfGamesCount");
@@ -10205,6 +10395,64 @@
       const tc = document.getElementById("pubChallengeTc").value || "300+0";
       BotsGame.sendChallenge(uname, tc);
     });
+    document.getElementById("btnPubFollow")?.addEventListener("click", async () => {
+      if (!activePubProfile) return;
+      const msgEl = document.getElementById("pubProfMsg");
+      if (!user) { msgEl.style.color = "#fca5a5"; msgEl.textContent = "Sign in first to follow players."; return; }
+      const uname = activePubProfile.profile.username;
+      try {
+        const res = await api("/api/follows/toggle", { method: "POST", body: JSON.stringify({ username: uname }) });
+        activePubProfile.isFollowing = res.following;
+        activePubProfile.notifyLive = res.notifyLive;
+        activePubProfile.followerCount = res.followerCount;
+        const followBtn = document.getElementById("btnPubFollow");
+        const bellBtn = document.getElementById("btnPubFollowBell");
+        const fStats = document.getElementById("pubProfFollowStats");
+        if (followBtn) followBtn.textContent = res.following ? "✓ Following" : "+ Follow";
+        if (bellBtn) {
+          bellBtn.style.display = res.following ? "" : "none";
+          bellBtn.classList.toggle("active", !!res.notifyLive);
+          bellBtn.textContent = res.notifyLive ? "🔔" : "🔕";
+        }
+        if (fStats) fStats.textContent = `${res.followerCount || 0} follower${(res.followerCount || 0) === 1 ? "" : "s"} · ${activePubProfile.followingCount || 0} following`;
+        showGlobalToast(res.following ? `Following ${uname}! Live alerts ON.` : `Unfollowed ${uname}.`, "ok");
+      } catch (err) {
+        msgEl.style.color = "#fca5a5"; msgEl.textContent = err.message;
+      }
+    });
+    document.getElementById("btnPubFollowBell")?.addEventListener("click", async () => {
+      if (!activePubProfile || !user) return;
+      const uname = activePubProfile.profile.username;
+      const next = !activePubProfile.notifyLive;
+      try {
+        const res = await api("/api/follows/notify", { method: "POST", body: JSON.stringify({ username: uname, notify: next }) });
+        activePubProfile.notifyLive = !!res.notifyLive;
+        const bellBtn = document.getElementById("btnPubFollowBell");
+        if (bellBtn) {
+          bellBtn.classList.toggle("active", !!res.notifyLive);
+          bellBtn.textContent = res.notifyLive ? "🔔" : "🔕";
+          bellBtn.title = res.notifyLive ? "Live game alerts ON (click to mute)" : "Live game alerts OFF (click to enable)";
+        }
+        showGlobalToast(res.notifyLive ? `🔔 Live game alerts ON for ${uname}` : `🔕 Live game alerts muted for ${uname}`, "ok");
+      } catch (err) { showGlobalToast(err.message, "err"); }
+    });
+    async function submitMyNote() {
+      const inp = document.getElementById("profNoteInput");
+      const msgEl = document.getElementById("profNoteMsg");
+      if (!inp || !user) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      try {
+        await api("/api/posts", { method: "POST", body: JSON.stringify({ text }) });
+        inp.value = "";
+        if (msgEl) { msgEl.style.color = "var(--green-bright)"; msgEl.textContent = "Note posted!"; setTimeout(() => { if (msgEl.textContent === "Note posted!") msgEl.textContent = ""; }, 2200); }
+        await loadNotes(user.username, document.getElementById("profNotesList"), true);
+      } catch (err) {
+        if (msgEl) { msgEl.style.color = "#fca5a5"; msgEl.textContent = err.message; }
+      }
+    }
+    document.getElementById("btnPostNote")?.addEventListener("click", submitMyNote);
+    document.getElementById("profNoteInput")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitMyNote(); } });
     document.getElementById("profAvatarBtn")?.addEventListener("click", () => {
       const box = document.getElementById("profAvatarPicker");
       if (!box) return;

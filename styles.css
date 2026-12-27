@@ -3893,3 +3893,86 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   color: #e9d5ff;
   vertical-align: middle;
 }
+
+/* ───── Following & Profile Notes ───── */
+.follow-bell-btn.active {
+  border-color: rgba(250, 204, 21, 0.65);
+  background: rgba(250, 204, 21, 0.15);
+  color: #fde047;
+}
+.follow-bell-btn:not(.active) {
+  opacity: 0.6;
+}
+.notes-box {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.note-card {
+  background: #14171c;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.note-text {
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.4;
+  word-break: break-word;
+}
+.note-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.note-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.note-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 10.8px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.note-act-btn:hover { border-color: var(--accent-grey); color: var(--text); }
+.note-like-btn.liked {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+}
+.note-comments {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.note-comment-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+.note-comment-row strong { color: var(--text); }
+.note-reply-form {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}

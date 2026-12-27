@@ -165,7 +165,58 @@ db.exec(`
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS follows (
+      follower_id INTEGER NOT NULL,
+      target_id INTEGER NOT NULL,
+      notify_live INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (follower_id, target_id),
+      FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (target_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS profile_posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS post_likes (
+      post_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      PRIMARY KEY (post_id, user_id),
+      FOREIGN KEY (post_id) REFERENCES profile_posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS post_comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (post_id) REFERENCES profile_posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
+}
+
+// Word-boundary profanity & slur filter (avoids Scunthorpe false positives like "knight" or "analysis"!)
+const CENSOR_REGEX = new RegExp(
+  "\\b(" + [
+    "fuck", "fucking", "fucked", "fucker", "motherfucker", "mf",
+    "shit", "shitty", "bullshit", "bitch", "bitches", "bastard",
+    "asshole", "dumbass", "dick", "dickhead", "cock", "pussy",
+    "cunt", "whore", "slut", "retard", "retarded",
+    "nigger", "nigga", "faggot", "fag", "kike", "chink", "spic", "tranny"
+  ].join("|") + ")\\b",
+  "gi"
+);
+function censorText(raw) {
+  return String(raw || "").replace(CENSOR_REGEX, m => "*".repeat(m.length));
 }
 
 function isBlocked(userId, targetId) {
@@ -653,11 +704,18 @@ async function handleApi(req, res, pathname) {
           break;
         }
       }
+      const followerCount = db.prepare("SELECT COUNT(*) AS c FROM follows WHERE target_id = ?").get(target.id).c;
+      const followingCount = db.prepare("SELECT COUNT(*) AS c FROM follows WHERE follower_id = ?").get(target.id).c;
+      const followRow = me ? db.prepare("SELECT notify_live FROM follows WHERE follower_id = ? AND target_id = ?").get(me.id, target.id) : null;
       return sendJson(res, 200, {
         profile: { ...publicUser(target), online: onlineIds.has(target.id), liveRoomCode },
         games: recGames,
         friendStatus,
-        isBlocked: me ? isBlocked(me.id, target.id) : false
+        isBlocked: me ? isBlocked(me.id, target.id) : false,
+        followerCount,
+        followingCount,
+        isFollowing: !!followRow,
+        notifyLive: followRow ? !!followRow.notify_live : false
       });
     }
 
@@ -766,7 +824,7 @@ async function handleApi(req, res, pathname) {
       }
 
       if (body.bio !== undefined) {
-        const bio = String(body.bio || "").replace(/[\r\n]+/g, " ").trim().slice(0, 120);
+        const bio = censorText(String(body.bio || "").replace(/[\r\n]+/g, " ").trim().slice(0, 120));
         sets.push("bio = ?"); vals.push(bio);
       }
 
@@ -917,6 +975,118 @@ async function handleApi(req, res, pathname) {
         });
       }
       return sendJson(res, 200, { site, username: uname, games });
+    }
+
+    /* ───── Following & Live Game Alerts ───── */
+    if (req.method === "POST" && pathname === "/api/follows/toggle") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in to follow players." });
+      const { username } = await readJson(req);
+      const target = db.prepare("SELECT id, username, is_banned FROM users WHERE username = ?").get(String(username || "").trim());
+      if (!target || target.is_banned) return sendJson(res, 404, { error: "Player not found." });
+      if (target.id === u.id) return sendJson(res, 400, { error: "You cannot follow yourself." });
+      if (isBlockedEither(u.id, target.id)) return sendJson(res, 403, { error: "Cannot follow a blocked player." });
+      const existing = db.prepare("SELECT 1 FROM follows WHERE follower_id = ? AND target_id = ?").get(u.id, target.id);
+      if (existing) {
+        db.prepare("DELETE FROM follows WHERE follower_id = ? AND target_id = ?").run(u.id, target.id);
+        return sendJson(res, 200, { following: false, notifyLive: false, followerCount: db.prepare("SELECT COUNT(*) AS c FROM follows WHERE target_id = ?").get(target.id).c });
+      }
+      db.prepare("INSERT INTO follows (follower_id, target_id, notify_live) VALUES (?, ?, 1)").run(u.id, target.id);
+      sendToUser(target.id, { type: "follow_new", from: u.username });
+      return sendJson(res, 200, { following: true, notifyLive: true, followerCount: db.prepare("SELECT COUNT(*) AS c FROM follows WHERE target_id = ?").get(target.id).c });
+    }
+
+    if (req.method === "POST" && pathname === "/api/follows/notify") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in first." });
+      const { username, notify } = await readJson(req);
+      const target = db.prepare("SELECT id FROM users WHERE username = ?").get(String(username || "").trim());
+      if (!target) return sendJson(res, 404, { error: "Player not found." });
+      db.prepare("UPDATE follows SET notify_live = ? WHERE follower_id = ? AND target_id = ?").run(notify ? 1 : 0, u.id, target.id);
+      return sendJson(res, 200, { ok: true, notifyLive: !!notify });
+    }
+
+    /* ───── Profile Notes (Instagram Notes style + Likes, Replies & Censor) ───── */
+    if (req.method === "GET" && pathname.startsWith("/api/posts/")) {
+      const uname = decodeURIComponent(pathname.slice("/api/posts/".length)).trim();
+      const target = db.prepare("SELECT id, username FROM users WHERE username = ? AND is_banned = 0").get(uname);
+      if (!target) return sendJson(res, 404, { error: "Player not found." });
+      const me = getSessionUser(req);
+      const rows = db.prepare(`
+        SELECT id, text, created_at FROM profile_posts WHERE user_id = ? ORDER BY id DESC LIMIT 12
+      `).all(target.id);
+      const posts = rows.map(r => {
+        const likes = db.prepare("SELECT COUNT(*) AS c FROM post_likes WHERE post_id = ?").get(r.id).c;
+        const likedByMe = me ? !!db.prepare("SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?").get(r.id, me.id) : false;
+        const comments = db.prepare(`
+          SELECT c.id, c.text, c.created_at, u.username, u.avatar, u.flair
+          FROM post_comments c JOIN users u ON u.id = c.user_id
+          WHERE c.post_id = ? ORDER BY c.id ASC LIMIT 20
+        `).all(r.id);
+        return { ...r, likeCount: likes, likedByMe, comments };
+      });
+      return sendJson(res, 200, { posts });
+    }
+
+    if (req.method === "POST" && pathname === "/api/posts") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in to post a note." });
+      const { text } = await readJson(req);
+      const clean = censorText(String(text || "").replace(/[\r\n]+/g, " ").trim().slice(0, 180));
+      if (!clean) return sendJson(res, 400, { error: "Write something first!" });
+      const info = db.prepare("INSERT INTO profile_posts (user_id, text) VALUES (?, ?)").run(u.id, clean);
+      // Notify followers!
+      const followers = db.prepare("SELECT follower_id FROM follows WHERE target_id = ?").all(u.id);
+      const notifMsg = `📝 ${u.username} posted: "${clean.slice(0, 80)}${clean.length > 80 ? "…" : ""}"`;
+      for (const f of followers) {
+        if (isBlockedEither(u.id, f.follower_id)) continue;
+        db.prepare("INSERT INTO notifications (user_id, text) VALUES (?, ?)").run(f.follower_id, notifMsg);
+        sendToUser(f.follower_id, { type: "post_new", from: u.username, text: notifMsg });
+      }
+      return sendJson(res, 201, { ok: true, id: info.lastInsertRowid, text: clean });
+    }
+
+    if (req.method === "DELETE" && pathname.startsWith("/api/posts/")) {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in first." });
+      const id = Number(pathname.slice("/api/posts/".length));
+      const row = db.prepare("SELECT user_id FROM profile_posts WHERE id = ?").get(id);
+      if (!row) return sendJson(res, 404, { error: "Note not found." });
+      if (row.user_id !== u.id && u.role !== "admin") return sendJson(res, 403, { error: "Not authorized." });
+      db.prepare("DELETE FROM profile_posts WHERE id = ?").run(id);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (req.method === "POST" && /^\/api\/posts\/\d+\/like$/.test(pathname)) {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in to like notes." });
+      const id = Number(pathname.split("/")[3]);
+      const exists = db.prepare("SELECT 1 FROM profile_posts WHERE id = ?").get(id);
+      if (!exists) return sendJson(res, 404, { error: "Note not found." });
+      const liked = db.prepare("SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?").get(id, u.id);
+      if (liked) db.prepare("DELETE FROM post_likes WHERE post_id = ? AND user_id = ?").run(id, u.id);
+      else db.prepare("INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)").run(id, u.id);
+      const count = db.prepare("SELECT COUNT(*) AS c FROM post_likes WHERE post_id = ?").get(id).c;
+      return sendJson(res, 200, { liked: !liked, likeCount: count });
+    }
+
+    if (req.method === "POST" && /^\/api\/posts\/\d+\/comment$/.test(pathname)) {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in to reply." });
+      const id = Number(pathname.split("/")[3]);
+      const post = db.prepare("SELECT user_id FROM profile_posts WHERE id = ?").get(id);
+      if (!post) return sendJson(res, 404, { error: "Note not found." });
+      if (isBlockedEither(u.id, post.user_id)) return sendJson(res, 403, { error: "Cannot reply (player is blocked)." });
+      const { text } = await readJson(req);
+      const clean = censorText(String(text || "").replace(/[\r\n]+/g, " ").trim().slice(0, 140));
+      if (!clean) return sendJson(res, 400, { error: "Reply cannot be empty." });
+      db.prepare("INSERT INTO post_comments (post_id, user_id, text) VALUES (?, ?, ?)").run(id, u.id, clean);
+      if (post.user_id !== u.id) {
+        const msgTxt = `💬 ${u.username} replied to your note: "${clean.slice(0, 70)}"`;
+        db.prepare("INSERT INTO notifications (user_id, text) VALUES (?, ?)").run(post.user_id, msgTxt);
+        sendToUser(post.user_id, { type: "post_new", from: u.username, text: msgTxt });
+      }
+      return sendJson(res, 201, { ok: true, text: clean });
     }
 
     /* ───── Pinning & Game Collections ───── */
@@ -1599,6 +1769,18 @@ function startOnlineRoom(c1, c2, tcRaw, forcedCode = null, fixedColors = false) 
   wsSend(white.socket, { ...startPayload, yourColor: "w" });
   wsSend(black.socket, { ...startPayload, yourColor: "b" });
   broadcastPresence();
+  // Notify followers who enabled live game alerts!
+  for (const pl of [white, black]) {
+    if (!pl.user) continue;
+    const fans = db.prepare("SELECT follower_id FROM follows WHERE target_id = ? AND notify_live = 1").all(pl.user.id);
+    const msgTxt = `🎮 ${pl.user.username} just started a live ${tc.label} game!`;
+    for (const f of fans) {
+      if ((white.user && f.follower_id === white.user.id) || (black.user && f.follower_id === black.user.id)) continue;
+      if (isBlockedEither(pl.user.id, f.follower_id)) continue;
+      db.prepare("INSERT INTO notifications (user_id, text) VALUES (?, ?)").run(f.follower_id, msgTxt);
+      sendToUser(f.follower_id, { type: "follow_live", username: pl.user.username, code, tc: tc.label, text: msgTxt });
+    }
+  }
   return room;
 }
 
@@ -1930,7 +2112,7 @@ function handleWsMessage(client, msg) {
 
   const specRoom = !client.roomCode && client.spectateCode ? onlineRooms.get(client.spectateCode) : null;
   if (specRoom && !specRoom.waiting && !specRoom.ended && msg.type === "chat") {
-    const text = String(msg.text || "").trim().slice(0, 180);
+    const text = censorText(String(msg.text || "").trim().slice(0, 180));
     if (!text) return;
     const pub = clientPublic(client);
     const payload = { type: "chat", from: pub.username, tag: pub.tag || "SPEC", tagColor: pub.tag ? pub.tagColor : "grey", text };
@@ -2007,7 +2189,7 @@ function handleWsMessage(client, msg) {
   }
 
   if (msg.type === "chat") {
-    const text = String(msg.text || "").trim().slice(0, 180);
+    const text = censorText(String(msg.text || "").trim().slice(0, 180));
     if (!text) return;
     const pub = clientPublic(client);
     const payload = { type: "chat", from: pub.username, flair: pub.flair || "", tag: pub.tag, tagColor: pub.tagColor, text };
