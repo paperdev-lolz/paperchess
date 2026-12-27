@@ -3859,3 +3859,37 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   color: #94a3b8;
   opacity: 0.88;
 }
+
+/* ───── Game History Pinning & Collections ───── */
+.hist-row.is-pinned {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(34, 197, 94, 0.06);
+}
+.pin-btn, .col-btn {
+  padding: 3px 6px;
+  font-size: 11px;
+  line-height: 1;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.pin-btn:hover, .col-btn:hover { border-color: var(--accent-grey); color: var(--text); }
+.pin-btn.active {
+  border-color: rgba(74, 222, 128, 0.65);
+  background: rgba(34, 197, 94, 0.18);
+  color: var(--green-bright);
+}
+.col-pill {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  background: rgba(168, 85, 247, 0.16);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  color: #e9d5ff;
+  vertical-align: middle;
+}

@@ -153,6 +153,9 @@ db.exec(`
   if (!cols.has("lichess_user")) db.exec("ALTER TABLE users ADD COLUMN lichess_user TEXT NOT NULL DEFAULT ''");
   const rCols = new Set(db.prepare("PRAGMA table_info(reports)").all().map(c => c.name));
   if (!rCols.has("admin_note")) db.exec("ALTER TABLE reports ADD COLUMN admin_note TEXT NOT NULL DEFAULT ''");
+  const gCols = new Set(db.prepare("PRAGMA table_info(games)").all().map(c => c.name));
+  if (!gCols.has("is_pinned")) db.exec("ALTER TABLE games ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0");
+  if (!gCols.has("collection")) db.exec("ALTER TABLE games ADD COLUMN collection TEXT NOT NULL DEFAULT ''");
   db.exec(`
     CREATE TABLE IF NOT EXISTS notifications (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -381,7 +384,7 @@ async function handleApi(req, res, pathname) {
     if (req.method === "GET" && pathname === "/api/auth/me") {
       const u = getSessionUser(req);
       if (!u) return sendJson(res, 200, { user: null });
-      const games = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at FROM games WHERE user_id = ? ORDER BY id DESC LIMIT 15").all(u.id);
+      const games = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at, is_pinned, collection FROM games WHERE user_id = ? ORDER BY is_pinned DESC, id DESC LIMIT 40").all(u.id);
       return sendJson(res, 200, { user: publicUser(u), games });
     }
 
@@ -425,7 +428,7 @@ async function handleApi(req, res, pathname) {
         return sendJson(res, 403, { error: `Account banned${u.ban_reason ? `: ${u.ban_reason}` : "."}` });
       }
       createSession(res, u.id, req);
-      const games = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at FROM games WHERE user_id = ? ORDER BY id DESC LIMIT 15").all(u.id);
+      const games = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at, is_pinned, collection FROM games WHERE user_id = ? ORDER BY is_pinned DESC, id DESC LIMIT 40").all(u.id);
       return sendJson(res, 200, { user: publicUser(u), games });
     }
 
@@ -494,7 +497,7 @@ async function handleApi(req, res, pathname) {
         .run(u.id, String(opponent || "Bot").slice(0, 60), String(timeControl || "unlimited").slice(0, 20), result, delta, String(pgn || "").slice(0, 25000));
 
       const fresh = db.prepare("SELECT * FROM users WHERE id = ?").get(u.id);
-      const games = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at FROM games WHERE user_id = ? ORDER BY id DESC LIMIT 15").all(u.id);
+      const games = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at, is_pinned, collection FROM games WHERE user_id = ? ORDER BY is_pinned DESC, id DESC LIMIT 40").all(u.id);
       return sendJson(res, 200, { user: publicUser(fresh), games, eloDelta: delta, category: col.replace("elo_", "") });
     }
 
@@ -627,8 +630,8 @@ async function handleApi(req, res, pathname) {
       const me = getSessionUser(req);
       const onlineIds = getOnlineUserIds();
       const recGames = db.prepare(`
-        SELECT id, opponent, time_control, result, elo_change, pgn, played_at
-        FROM games WHERE user_id = ? ORDER BY id DESC LIMIT 12
+        SELECT id, opponent, time_control, result, elo_change, pgn, played_at, is_pinned, collection
+        FROM games WHERE user_id = ? ORDER BY is_pinned DESC, id DESC LIMIT 20
       `).all(target.id);
       let friendStatus = "none"; // none | self | friends | outgoing | incoming
       if (me) {
@@ -914,6 +917,29 @@ async function handleApi(req, res, pathname) {
         });
       }
       return sendJson(res, 200, { site, username: uname, games });
+    }
+
+    /* ───── Pinning & Game Collections ───── */
+    if (req.method === "POST" && pathname === "/api/games/pin") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in first." });
+      const { gameId } = await readJson(req);
+      const row = db.prepare("SELECT id, is_pinned FROM games WHERE id = ? AND user_id = ?").get(Number(gameId), u.id);
+      if (!row) return sendJson(res, 404, { error: "Game not found." });
+      const next = row.is_pinned ? 0 : 1;
+      db.prepare("UPDATE games SET is_pinned = ? WHERE id = ?").run(next, row.id);
+      return sendJson(res, 200, { ok: true, id: row.id, is_pinned: next });
+    }
+
+    if (req.method === "POST" && pathname === "/api/games/collection") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in first." });
+      const { gameId, collection } = await readJson(req);
+      const row = db.prepare("SELECT id FROM games WHERE id = ? AND user_id = ?").get(Number(gameId), u.id);
+      if (!row) return sendJson(res, 404, { error: "Game not found." });
+      const clean = String(collection || "").replace(/[\r\n]+/g, " ").trim().slice(0, 24);
+      db.prepare("UPDATE games SET collection = ? WHERE id = ?").run(clean, row.id);
+      return sendJson(res, 200, { ok: true, id: row.id, collection: clean });
     }
 
     /* ───── Notifications (offline + live report replies) ───── */

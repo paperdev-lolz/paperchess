@@ -9231,10 +9231,12 @@
       el.innerHTML = `<span class="seg-w" style="width:${(w / tot) * 100}%"></span><span class="seg-d" style="width:${(d / tot) * 100}%"></span><span class="seg-l" style="width:${(l / tot) * 100}%"></span>`;
     }
 
-    function renderGamesListWithMore(box, countEl, gamesArr, ownerName, expanded, onToggle, btnAttr) {
-      if (countEl) countEl.textContent = gamesArr.length ? `${gamesArr.length} saved` : "";
+    let activeCollection = "all"; // "all" | "pinned" | "<collection name>"
+
+    function renderGamesListWithMore(box, countEl, gamesArr, ownerName, expanded, onToggle, btnAttr, isOwner = false) {
+      if (countEl) countEl.textContent = gamesArr.length ? `${gamesArr.length} ${isOwner && activeCollection !== "all" ? "matching" : "saved"}` : "";
       if (!gamesArr.length) {
-        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">No rated games saved yet.</div>`;
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">${isOwner && activeCollection !== "all" ? "No games in this collection yet." : "No rated games saved yet."}</div>`;
         return;
       }
       const limit = expanded ? gamesArr.length : Math.min(4, gamesArr.length);
@@ -9243,14 +9245,17 @@
       box.innerHTML = shown.map(g => {
         const dStr = g.elo_change >= 0 ? `+${g.elo_change}` : `${g.elo_change}`;
         const dCol = g.elo_change > 0 ? "var(--green-bright)" : (g.elo_change < 0 ? "#fca5a5" : "var(--text-dim)");
+        const pinned = !!g.is_pinned;
+        const colBadge = g.collection ? `<span class="col-pill">📁 ${escapeHtml(g.collection)}</span>` : "";
         return `
-          <div class="hist-row">
+          <div class="hist-row${pinned ? " is-pinned" : ""}">
             <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-              ${computeGameOutcomeBadge(g, ownerName)}<strong>vs. ${escapeHtml(g.opponent)}</strong>
+              ${pinned ? `<span title="Pinned" style="margin-right:3px;">📌</span>` : ""}${computeGameOutcomeBadge(g, ownerName)}<strong>vs. ${escapeHtml(g.opponent)}</strong>${colBadge}
               <span style="color:var(--text-muted);margin-left:5px;font-size:11px;">${escapeHtml(g.time_control)} · ${escapeHtml(g.result)}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-              <strong style="color:${dCol};font-variant-numeric:tabular-nums;">${dStr}</strong>
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+              <strong style="color:${dCol};font-variant-numeric:tabular-nums;margin-right:2px;">${dStr}</strong>
+              ${isOwner ? `<button type="button" class="pin-btn${pinned ? " active" : ""}" data-pin-gid="${g.id}" title="${pinned ? "Unpin game" : "Pin to top"}">📌</button><button type="button" class="col-btn" data-col-gid="${g.id}" title="Add to collection">📁</button>` : ""}
               <button class="btn" style="padding:4px 8px;font-size:11px;" ${btnAttr}="${g.id}">Analyze</button>
             </div>
           </div>
@@ -9259,6 +9264,33 @@
         ? `<button type="button" class="btn hist-more-btn" data-toggle-more="1">${expanded ? "Show Less ▲" : `View More (${hidden} older) ▼`}</button>`
         : "");
       box.querySelector("[data-toggle-more]")?.addEventListener("click", onToggle);
+      box.querySelectorAll("[data-pin-gid]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try {
+            const res = await api("/api/games/pin", { method: "POST", body: JSON.stringify({ gameId: btn.dataset.pinGid }) });
+            const found = games.find(x => String(x.id) === btn.dataset.pinGid);
+            if (found) found.is_pinned = res.is_pinned;
+            games.sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0) || b.id - a.id);
+            renderProfile();
+            showGlobalToast(res.is_pinned ? "Game pinned to top!" : "Game unpinned.", "ok");
+          } catch (err) { showGlobalToast(err.message, "err"); }
+        });
+      });
+      box.querySelectorAll("[data-col-gid]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const found = games.find(x => String(x.id) === btn.dataset.colGid);
+          if (!found) return;
+          const existing = [...new Set(["Favorites", "Best Wins", "Insane Sacs", ...games.map(x => x.collection).filter(Boolean)])];
+          const val = prompt(`Collection name (leave empty to remove):\nSuggestions: ${existing.join(", ")}`, found.collection || "Favorites");
+          if (val === null) return;
+          try {
+            const res = await api("/api/games/collection", { method: "POST", body: JSON.stringify({ gameId: found.id, collection: val }) });
+            found.collection = res.collection;
+            renderProfile();
+            showGlobalToast(res.collection ? `Saved to "${res.collection}"!` : "Removed from collection.", "ok");
+          } catch (err) { showGlobalToast(err.message, "err"); }
+        });
+      });
       box.querySelectorAll(`[${btnAttr}]`).forEach(btn => {
         btn.addEventListener("click", () => {
           const id = btn.getAttribute(btnAttr);
@@ -9441,12 +9473,32 @@
       document.querySelectorAll("#profGamesTabs [data-pggsrc]").forEach(b => b.classList.toggle("active", b.dataset.pggsrc === profGameSrc));
       const list = document.getElementById("profGames");
       const countEl = document.getElementById("profGamesCount");
+      const colBar = document.getElementById("profCollectionBar");
       if (profGameSrc === "paper") {
-        renderGamesListWithMore(list, countEl, games, user.username, profGamesExpanded, () => {
+        const colNames = [...new Set(games.map(g => g.collection).filter(Boolean))];
+        const pinCount = games.filter(g => g.is_pinned).length;
+        if (colBar) {
+          colBar.style.display = games.length ? "flex" : "none";
+          colBar.innerHTML = [
+            `<button type="button" class="pz-chip${activeCollection === "all" ? " active" : ""}" data-cfilt="all">All</button>`,
+            pinCount ? `<button type="button" class="pz-chip${activeCollection === "pinned" ? " active" : ""}" data-cfilt="pinned">📌 Pinned (${pinCount})</button>` : "",
+            ...colNames.map(cn => `<button type="button" class="pz-chip${activeCollection === cn ? " active" : ""}" data-cfilt="${escapeHtml(cn)}">📁 ${escapeHtml(cn)}</button>`)
+          ].join("");
+          colBar.querySelectorAll("[data-cfilt]").forEach(b => b.addEventListener("click", () => {
+            activeCollection = b.dataset.cfilt;
+            profGamesExpanded = false;
+            renderProfile();
+          }));
+        }
+        const filtered = activeCollection === "all" ? games
+          : activeCollection === "pinned" ? games.filter(g => g.is_pinned)
+          : games.filter(g => g.collection === activeCollection);
+        renderGamesListWithMore(list, countEl, filtered, user.username, profGamesExpanded, () => {
           profGamesExpanded = !profGamesExpanded;
           renderProfile();
-        }, "data-analyze-gid");
+        }, "data-analyze-gid", true);
       } else {
+        if (colBar) colBar.style.display = "none";
         const linkUser = profGameSrc === "chesscom" ? user.chesscom_user : user.lichess_user;
         renderExternalGamesList(list, countEl, profGameSrc, linkUser, profGamesExpanded, () => {
           profGamesExpanded = !profGamesExpanded;
