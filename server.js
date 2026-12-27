@@ -151,6 +151,18 @@ db.exec(`
   if (!cols.has("show_owner")) db.exec("ALTER TABLE users ADD COLUMN show_owner INTEGER NOT NULL DEFAULT 1");
   if (!cols.has("chesscom_user")) db.exec("ALTER TABLE users ADD COLUMN chesscom_user TEXT NOT NULL DEFAULT ''");
   if (!cols.has("lichess_user")) db.exec("ALTER TABLE users ADD COLUMN lichess_user TEXT NOT NULL DEFAULT ''");
+  const rCols = new Set(db.prepare("PRAGMA table_info(reports)").all().map(c => c.name));
+  if (!rCols.has("admin_note")) db.exec("ALTER TABLE reports ADD COLUMN admin_note TEXT NOT NULL DEFAULT ''");
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      text TEXT NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+  `);
 }
 
 function isBlocked(userId, targetId) {
@@ -904,6 +916,20 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 200, { site, username: uname, games });
     }
 
+    /* ───── Notifications (offline + live report replies) ───── */
+    if (req.method === "GET" && pathname === "/api/notifications") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 200, { notifications: [] });
+      const rows = db.prepare("SELECT id, text, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 15").all(u.id);
+      return sendJson(res, 200, { notifications: rows });
+    }
+    if (req.method === "POST" && pathname === "/api/notifications/clear") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in first." });
+      db.prepare("DELETE FROM notifications WHERE user_id = ?").run(u.id);
+      return sendJson(res, 200, { ok: true });
+    }
+
     /* ───── Blocking & Reporting ───── */
     if (req.method === "GET" && pathname === "/api/blocks") {
       const u = getSessionUser(req);
@@ -984,10 +1010,12 @@ async function handleApi(req, res, pathname) {
         return sendJson(res, 200, { users });
       }
 
+      // GET /api/notifications
+      // (handled below outside /api/admin/)
       // GET /api/admin/reports
       if (req.method === "GET" && pathname === "/api/admin/reports") {
         const rows = db.prepare(`
-          SELECT r.id, r.target_username, r.reason, r.details, r.pgn, r.status, r.created_at, u.username AS reporter
+          SELECT r.id, r.reporter_id, r.target_username, r.reason, r.details, r.pgn, r.status, r.admin_note, r.created_at, u.username AS reporter
           FROM reports r
           LEFT JOIN users u ON u.id = r.reporter_id
           ORDER BY CASE WHEN r.status = 'open' THEN 0 ELSE 1 END, r.id DESC
@@ -998,10 +1026,25 @@ async function handleApi(req, res, pathname) {
 
       // POST /api/admin/reports/resolve
       if (req.method === "POST" && pathname === "/api/admin/reports/resolve") {
-        const { reportId, status } = await readJson(req);
-        const st = ["open", "resolved", "dismissed"].includes(status) ? status : "resolved";
-        db.prepare("UPDATE reports SET status = ? WHERE id = ?").run(st, Number(reportId));
-        return sendJson(res, 200, { ok: true });
+        const { reportId, status, note } = await readJson(req);
+        const ALLOWED_REPORT_STATUSES = [
+          "open", "resolved", "dismissed",
+          "Working as Intended", "Clickbait", "Fixed", "Not Fixed", "Go fix it yourself"
+        ];
+        const st = ALLOWED_REPORT_STATUSES.includes(status) ? status : "Fixed";
+        const cleanNote = String(note || "").replace(/[\r\n]+/g, " ").trim().slice(0, 200);
+        const rep = db.prepare("SELECT id, reporter_id, target_username FROM reports WHERE id = ?").get(Number(reportId));
+        if (!rep) return sendJson(res, 404, { error: "Report not found." });
+        db.prepare("UPDATE reports SET status = ?, admin_note = ? WHERE id = ?").run(st, cleanNote, rep.id);
+
+        if (rep.reporter_id && st !== "open") {
+          const isBug = String(rep.target_username || "").startsWith("BUG:");
+          const label = isBug ? rep.target_username.replace(/^BUG:\s*/, "") : `Report on ${rep.target_username}`;
+          const notifText = `${isBug ? "🐞" : "⚑"} ${label} → "${st}"${cleanNote ? ` — ${cleanNote}` : ""}`;
+          db.prepare("INSERT INTO notifications (user_id, text) VALUES (?, ?)").run(rep.reporter_id, notifText);
+          sendToUser(rep.reporter_id, { type: "report_update", text: notifText, status: st });
+        }
+        return sendJson(res, 200, { ok: true, status: st, notified: !!rep.reporter_id });
       }
 
       // POST /api/admin/tag

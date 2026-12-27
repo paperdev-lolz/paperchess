@@ -5614,6 +5614,10 @@
             const pMsg = document.getElementById("pubProfMsg");
             if (pMsg) { pMsg.style.color = "#fca5a5"; pMsg.textContent = txt; }
             if (typeof showGlobalToast === "function") showGlobalToast(txt, "err");
+          } else if (m.type === "report_update") {
+            if (typeof NotifsApp !== "undefined") NotifsApp.addAlert(m.text);
+            if (typeof showGlobalToast === "function") showGlobalToast(m.text, "ok");
+            Sound.check();
           } else if (m.type === "friend_request" || m.type === "friend_accepted") {
             const toast = document.getElementById("challengeToast");
             if (typeof NotifsApp !== "undefined") {
@@ -9680,23 +9684,44 @@
         const openCount = rows.filter(r => r.status === "open").length;
         if (badge) { badge.style.display = openCount ? "inline-block" : "none"; badge.textContent = String(openCount); }
         if (!rows.length) { box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">No reports submitted.</div>`; return; }
-        box.innerHTML = rows.map(r => `
-          <div class="report-card ${r.status !== "open" ? "resolved" : ""}">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-              <div><strong>${escapeHtml(r.target_username)}</strong> <span class="utag ${String(r.target_username || "").startsWith("BUG:") ? "gold" : "red"}">${escapeHtml(r.reason)}</span></div>
-              <span class="utag ${r.status === "open" ? "gold" : "grey"}">${escapeHtml(r.status.toUpperCase())}</span>
+        const STATUS_COLORS = {
+          "open": "gold",
+          "Working as Intended": "blue",
+          "Clickbait": "purple",
+          "Fixed": "green",
+          "Not Fixed": "gold",
+          "Go fix it yourself": "red",
+          "resolved": "green",
+          "dismissed": "grey"
+        };
+        const REPORT_OPTS = ["Working as Intended", "Clickbait", "Fixed", "Not Fixed", "Go fix it yourself"];
+        box.innerHTML = rows.map(r => {
+          const stCol = STATUS_COLORS[r.status] || "grey";
+          const isBug = String(r.target_username || "").startsWith("BUG:");
+          return `
+          <div class="report-card ${r.status !== "open" ? "resolved" : ""}" data-rcard="${r.id}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
+              <div><strong>${escapeHtml(r.target_username)}</strong> <span class="utag ${isBug ? "gold" : "red"}">${escapeHtml(r.reason)}</span></div>
+              <span class="utag ${stCol}">${escapeHtml(r.status)}</span>
             </div>
-            <div style="color:var(--text-dim);margin-bottom:6px;">By <b>${escapeHtml(r.reporter || "Unknown")}</b>${r.details ? ` — ${escapeHtml(r.details)}` : ""}</div>
-            ${r.status === "open" ? `
-              <div style="display:flex;gap:5px;">
-                <button type="button" class="btn accent" data-rep-res="${r.id}" data-rep-st="resolved" style="padding:3px 8px;font-size:10.5px;">Resolve</button>
-                <button type="button" class="btn" data-rep-res="${r.id}" data-rep-st="dismissed" style="padding:3px 8px;font-size:10.5px;">Dismiss</button>
-              </div>` : ""}
-          </div>
-        `).join("");
-        box.querySelectorAll("[data-rep-res]").forEach(btn => btn.addEventListener("click", async () => {
+            <div style="color:var(--text-dim);margin-bottom:6px;">By <b>${escapeHtml(r.reporter || "Guest")}</b>${r.details ? ` — ${escapeHtml(r.details)}` : ""}</div>
+            ${r.admin_note ? `<div style="font-size:11px;color:var(--green-bright);margin-bottom:6px;">Reply: ${escapeHtml(r.admin_note)}</div>` : ""}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <select class="tc-select" data-rep-sel="${r.id}" style="width:auto;padding:4px 7px;font-size:11px;">
+                ${REPORT_OPTS.map(opt => `<option value="${opt}"${r.status === opt ? " selected" : ""}>${opt}</option>`).join("")}
+              </select>
+              <input class="auth-input" data-rep-note="${r.id}" placeholder="Optional note…" value="${escapeHtml(r.admin_note || "")}" maxlength="200" style="flex:1;min-width:110px;padding:4px 7px;font-size:11px;" />
+              <button type="button" class="btn accent" data-rep-send="${r.id}" style="padding:4px 9px;font-size:11px;">Send</button>
+            </div>
+          </div>`;
+        }).join("");
+        box.querySelectorAll("[data-rep-send]").forEach(btn => btn.addEventListener("click", async () => {
+          const id = btn.dataset.repSend;
+          const st = box.querySelector(`[data-rep-sel="${id}"]`)?.value || "Fixed";
+          const note = box.querySelector(`[data-rep-note="${id}"]`)?.value || "";
           try {
-            await api("/api/admin/reports/resolve", { method: "POST", body: JSON.stringify({ reportId: btn.dataset.repRes, status: btn.dataset.repSt }) });
+            const res = await api("/api/admin/reports/resolve", { method: "POST", body: JSON.stringify({ reportId: id, status: st, note }) });
+            showGlobalToast(res.notified ? `Set "${st}" & notified reporter!` : `Set "${st}"! (Guest report)`, "ok");
             loadAdminReports();
           } catch (err) { setMsg(err.message, true); }
         }));
@@ -10869,9 +10894,18 @@
     async function refreshFriendRequests() {
       try {
         const res = await fetch("/api/friends", { credentials: "same-origin" });
-        if (!res.ok) return;
-        const data = await res.json();
-        friendReqs = data.incoming || [];
+        if (res.ok) {
+          const data = await res.json();
+          friendReqs = data.incoming || [];
+        }
+        const nRes = await fetch("/api/notifications", { credentials: "same-origin" });
+        if (nRes.ok) {
+          const nData = await nRes.json();
+          const saved = (nData.notifications || []).map(n => ({ id: `db_${n.id}`, text: n.text, ts: Date.now() }));
+          const seenTxt = new Set(saved.map(x => x.text));
+          const liveOnly = alerts.filter(a => !String(a.id).startsWith("db_") && !seenTxt.has(a.text));
+          alerts = [...liveOnly, ...saved].slice(0, 15);
+        }
         render();
       } catch {}
     }
@@ -10891,6 +10925,7 @@
     document.getElementById("btnClearNotifs")?.addEventListener("click", e => {
       e.stopPropagation();
       alerts = [];
+      fetch("/api/notifications/clear", { method: "POST", credentials: "same-origin" }).catch(() => {});
       render();
     });
     document.addEventListener("click", e => {
