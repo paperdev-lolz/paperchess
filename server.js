@@ -48,6 +48,8 @@ const MIME = {
   ".css":  "text/css; charset=utf-8",
   ".svg":  "image/svg+xml",
   ".png":  "image/png",
+  ".jpg":  "image/jpeg",
+  ".jpeg": "image/jpeg",
   ".json": "application/json; charset=utf-8",
   ".ico":  "image/x-icon"
 };
@@ -151,6 +153,9 @@ db.exec(`
   if (!cols.has("show_owner")) db.exec("ALTER TABLE users ADD COLUMN show_owner INTEGER NOT NULL DEFAULT 1");
   if (!cols.has("chesscom_user")) db.exec("ALTER TABLE users ADD COLUMN chesscom_user TEXT NOT NULL DEFAULT ''");
   if (!cols.has("lichess_user")) db.exec("ALTER TABLE users ADD COLUMN lichess_user TEXT NOT NULL DEFAULT ''");
+  if (!cols.has("brilliants_count")) db.exec("ALTER TABLE users ADD COLUMN brilliants_count INTEGER NOT NULL DEFAULT 0");
+  if (!cols.has("skills_json")) db.exec("ALTER TABLE users ADD COLUMN skills_json TEXT NOT NULL DEFAULT '{}'");
+  if (!cols.has("plan")) db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT ''");
   const rCols = new Set(db.prepare("PRAGMA table_info(reports)").all().map(c => c.name));
   if (!rCols.has("admin_note")) db.exec("ALTER TABLE reports ADD COLUMN admin_note TEXT NOT NULL DEFAULT ''");
   const gCols = new Set(db.prepare("PRAGMA table_info(games)").all().map(c => c.name));
@@ -277,6 +282,9 @@ function publicUser(u) {
     show_owner: u.role === "admin" ? (u.show_owner === undefined ? true : !!u.show_owner) : false,
     chesscom_user: u.chesscom_user || "",
     lichess_user: u.lichess_user || "",
+    brilliants_count: Number(u.brilliants_count || 0),
+    skills: (() => { try { return JSON.parse(u.skills_json || "{}") || {}; } catch { return {}; } })(),
+    plan: u.plan || "",
     bio: u.bio || "",
     theme_code: u.theme_code || "",
     is_banned: !!u.is_banned,
@@ -840,6 +848,13 @@ async function handleApi(req, res, pathname) {
       if (body.flair !== undefined) {
         const fl = String(body.flair || "").trim();
         if (fl.length <= 16 && !/[<>]/.test(fl)) {
+          const curPlan = u.plan || "";
+          if (fl === "😎" && curPlan !== "pro" && curPlan !== "diamond") {
+            return sendJson(res, 403, { error: "Claim PaperChess Pro ($0.00/mo) to unlock the 😎 flair!" });
+          }
+          if (fl === "💎" && curPlan !== "diamond") {
+            return sendJson(res, 403, { error: "Claim PaperChess Diamond ($0.00/yr) to unlock the 💎 flair!" });
+          }
           sets.push("flair = ?"); vals.push(fl);
         } else {
           return sendJson(res, 400, { error: "Flair must be a single short emoji." });
@@ -975,6 +990,44 @@ async function handleApi(req, res, pathname) {
         });
       }
       return sendJson(res, 200, { site, username: uname, games });
+    }
+
+    /* ───── $0.00 PaperChess Pro & Diamond Subscriptions (No Card Required!) ───── */
+    if (req.method === "POST" && pathname === "/api/plans/subscribe") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in to claim your $0.00 plan." });
+      const { plan } = await readJson(req);
+      const clean = plan === "pro" ? "pro" : plan === "diamond" ? "diamond" : "";
+      // If downgrading, unequip any flair that requires the higher plan
+      let nextFlair = u.flair || "";
+      if (clean === "" && (nextFlair === "😎" || nextFlair === "💎")) nextFlair = "";
+      if (clean === "pro" && nextFlair === "💎") nextFlair = "";
+      db.prepare("UPDATE users SET plan = ?, flair = ? WHERE id = ?").run(clean, nextFlair, u.id);
+      const fresh = db.prepare("SELECT * FROM users WHERE id = ?").get(u.id);
+      return sendJson(res, 200, { ok: true, user: publicUser(fresh) });
+    }
+
+    /* ───── Skills & Brilliants Sync ───── */
+    if (req.method === "POST" && pathname === "/api/stats/skills") {
+      const u = getSessionUser(req);
+      if (!u) return sendJson(res, 401, { error: "Log in to sync badges." });
+      const body = await readJson(req);
+      const allowed = ["castles", "captures", "checks", "forks", "enpassant", "sacrifices", "promotions", "checkmates"];
+      const curRow = db.prepare("SELECT brilliants_count, skills_json FROM users WHERE id = ?").get(u.id);
+      let curSkills = {};
+      try { curSkills = JSON.parse(curRow?.skills_json || "{}") || {}; } catch {}
+      const incoming = body.skills && typeof body.skills === "object" ? body.skills : {};
+      for (const k of allowed) {
+        if (incoming[k] !== undefined) {
+          const n = Math.max(0, Math.min(9999, Math.floor(Number(incoming[k]) || 0)));
+          curSkills[k] = Math.max(Number(curSkills[k] || 0), n);
+        }
+      }
+      const addBril = Math.max(0, Math.min(20, Math.floor(Number(body.addBrilliants) || 0)));
+      const nextBril = Math.min(99999, Number(curRow?.brilliants_count || 0) + addBril);
+      db.prepare("UPDATE users SET brilliants_count = ?, skills_json = ? WHERE id = ?").run(nextBril, JSON.stringify(curSkills), u.id);
+      const fresh = db.prepare("SELECT * FROM users WHERE id = ?").get(u.id);
+      return sendJson(res, 200, { ok: true, user: publicUser(fresh) });
     }
 
     /* ───── Following & Live Game Alerts ───── */

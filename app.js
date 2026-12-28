@@ -2764,6 +2764,8 @@
       });
       if (!result) return;
       game = result;
+      if (typeof LearnApp !== "undefined" && LearnApp.recordGameMistakes) LearnApp.recordGameMistakes(result);
+      if (typeof SkillsApp !== "undefined") SkillsApp.recordGame(result);
       document.getElementById("pgnInput").value = pgn;
       renderPlayers();
       renderMoveList();
@@ -2797,8 +2799,22 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v2.4.0";
+  const NEWS_VER = "v3.0.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v3.0.0",
+      date: "Dec 28, 2026",
+      kind: "feature",
+      title: "Season 3: \"PaperChess is Sigma now\"!",
+      items: [
+        "<strong>🛡 Learn from your Mistakes (FREE Blunder Shield):</strong> Every reviewed blunder, mistake &amp; miss auto-saves into <strong>Learn → Mistakes</strong> with full red/green arrows, Shield % progress, and <strong>150+ new coach lines</strong> across Paper, Shrimp, Levy &amp; Maggy.",
+        "<strong>⭐ Yellow-Star Skill Unlocks &amp; Brilliants Made:</strong> Track 8 skills (Castles, Forks, En Passant, Brilliants, Mates &amp; more). Hit the goal to unlock golden profile badges and master guides in <strong>Learn → ⭐ Skills</strong>!",
+        "<strong>💎 PaperChess Pro ($0.00/mo) &amp; Diamond ($0.00/yr):</strong> No card required, instant <code>$0.00</code> refund. Unlocks <strong>Pro / Diamond Subscriber</strong> profile badges plus exclusive <code>😎</code> &amp; <code>💎</code> flairs.",
+        "<strong>🖼️ Shareable Game Review PNG Cards:</strong> Hit <strong>Card</strong> under the Analyze board to preview, copy, or download a slick PNG summary card with accuracies, eval graph &amp; badge counts.",
+        "<strong>Rich Social Previews &amp; Profile Polish:</strong> Custom <code>og-preview.jpg</code> banner when sharing links, plus clean 2-row action buttons on player profiles.",
+        "<strong>Opening Variations, Alien Gambit &amp; Paper Gambit:</strong> All 12 opening lessons now include named variations (<strong>Next Line →</strong>), plus a dedicated <strong>👽 Alien Gambit</strong> lesson (31 lessons total!) and the exact <strong>Paper Gambit</strong> (<code>1. f4 e5 2. Nf3!</code>) theory."
+      ]
+    },
     {
       ver: "v2.4.0",
       date: "Dec 27, 2026",
@@ -3026,6 +3042,171 @@
   document.getElementById("btnEnd").addEventListener("click", () => { stopAutoPlay(); goToPly(game.moves.length, true); });
   document.getElementById("btnPlay").addEventListener("click", toggleAutoPlay);
   document.getElementById("btnReplayFx").addEventListener("click", () => goToPly(currentPly, true, true));
+
+  /* ───── Shareable Game Review PNG Card Generator (Zero Libraries!) ───── */
+  function renderReviewCardCanvas() {
+    const cv = document.getElementById("reviewCardCanvas");
+    if (!cv || !game) return false;
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    const rr = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    };
+
+    // Dark obsidian gradient background with subtle green/purple glows
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#0b0d11"); bg.addColorStop(1, "#141820");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const g1 = ctx.createRadialGradient(140, 80, 20, 140, 80, 420);
+    g1.addColorStop(0, "rgba(34,197,94,0.22)"); g1.addColorStop(1, "rgba(34,197,94,0)");
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+    const g2 = ctx.createRadialGradient(960, 560, 20, 960, 560, 380);
+    g2.addColorStop(0, "rgba(124,58,237,0.18)"); g2.addColorStop(1, "rgba(124,58,237,0)");
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+
+    // Outer frame
+    rr(24, 24, W - 48, H - 48, 22);
+    ctx.strokeStyle = "rgba(255,255,255,0.09)"; ctx.lineWidth = 2; ctx.stroke();
+
+    // Header brand
+    rr(54, 48, 44, 44, 11);
+    ctx.fillStyle = "rgba(34,197,94,0.16)"; ctx.fill();
+    ctx.strokeStyle = "rgba(74,222,128,0.55)"; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = "#4ade80"; ctx.font = "900 22px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("♛", 76, 78);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f8fafc"; ctx.font = "900 28px system-ui, sans-serif"; ctx.fillText("Paper", 112, 74);
+    const pw = ctx.measureText("Paper").width;
+    ctx.fillStyle = "#4ade80"; ctx.fillText("Chess", 112 + pw, 74);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "700 12px system-ui, sans-serif"; ctx.fillText("GAME REVIEW  ·  PAPERPURR STUDIOS", 112, 93);
+
+    const resTxt = game.headers.Result && game.headers.Result !== "*" ? game.headers.Result : "REVIEW";
+    rr(W - 190, 52, 134, 38, 19);
+    ctx.fillStyle = "rgba(34,197,94,0.14)"; ctx.fill();
+    ctx.strokeStyle = "rgba(74,222,128,0.5)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#86efac"; ctx.font = "900 16px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(resTxt, W - 123, 77);
+
+    // Opening pill
+    const opTxt = `${game.opening?.eco ? game.opening.eco + " · " : ""}${game.opening?.name || "Chess Game"} · ${game.moves.length} ply`;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "700 17px system-ui, sans-serif";
+    ctx.fillText(opTxt.slice(0, 72), 54, 132);
+
+    // Player cards (White & Black)
+    const s = game.summary;
+    const drawPlayerCard = (x, label, name, acc, elo, isWhite) => {
+      rr(x, 156, 474, 138, 16);
+      ctx.fillStyle = "rgba(255,255,255,0.045)"; ctx.fill();
+      ctx.strokeStyle = isWhite ? "rgba(226,232,240,0.22)" : "rgba(148,163,184,0.18)"; ctx.lineWidth = 1.5; ctx.stroke();
+      rr(x + 22, 182, 46, 46, 12);
+      ctx.fillStyle = isWhite ? "#f1f5f9" : "#1e293b"; ctx.fill();
+      ctx.fillStyle = isWhite ? "#0f172a" : "#f8fafc"; ctx.font = "900 22px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(label, x + 45, 213);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f8fafc"; ctx.font = "800 24px system-ui, sans-serif";
+      ctx.fillText(String(name || (isWhite ? "White" : "Black")).slice(0, 20), x + 82, 208);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "700 15px system-ui, sans-serif";
+      ctx.fillText(`Est. Elo ${elo}`, x + 82, 232);
+      ctx.fillStyle = acc >= 80 ? "#4ade80" : acc >= 65 ? "#facc15" : "#fb923c";
+      ctx.font = "900 44px system-ui, sans-serif"; ctx.textAlign = "right";
+      ctx.fillText(`${acc.toFixed(1)}%`, x + 450, 224);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText("ACCURACY", x + 450, 246);
+    };
+    drawPlayerCard(54, "W", game.headers.White, s.accW, s.eloW, true);
+    drawPlayerCard(552, "B", game.headers.Black, s.accB, s.eloB, false);
+
+    // Eval graph sparkline
+    const gx = 54, gy = 318, gw = W - 108, gh = 112;
+    rr(gx, gy, gw, gh, 14);
+    ctx.fillStyle = "#0a0c10"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(gx + 16, gy + gh / 2); ctx.lineTo(gx + gw - 16, gy + gh / 2); ctx.stroke();
+    ctx.setLineDash([]);
+    if (game.moves.length > 0) {
+      const pts = game.moves.map((m, i) => {
+        const clamped = Math.max(-700, Math.min(700, m.evalWhite || 0));
+        const x = gx + 16 + ((i + 1) / Math.max(1, game.moves.length)) * (gw - 32);
+        const y = gy + gh / 2 - (clamped / 700) * (gh * 0.42);
+        return [x, y];
+      });
+      ctx.beginPath(); ctx.moveTo(gx + 16, gy + gh / 2);
+      pts.forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.lineTo(pts[pts.length - 1][0], gy + gh / 2);
+      ctx.lineTo(gx + 16, gy + gh / 2); ctx.closePath();
+      ctx.fillStyle = "rgba(74,222,128,0.16)"; ctx.fill();
+    }
+
+    // Badge breakdown pills
+    const keys = [
+      { k: "brilliant", lbl: "Brilliant", col: "#26c2a3", sym: "!!" },
+      { k: "great",     lbl: "Great",     col: "#3b82f6", sym: "!" },
+      { k: "best",      lbl: "Best",      col: "#22c55e", sym: "★" },
+      { k: "inaccuracy",lbl: "Inacc.",    col: "#facc15", sym: "?!" },
+      { k: "mistake",   lbl: "Mistake",   col: "#fb923c", sym: "?" },
+      { k: "blunder",   lbl: "Blunder",   col: "#ef4444", sym: "??" }
+    ];
+    const bw = (W - 108 - 5 * 10) / 6;
+    keys.forEach((it, idx) => {
+      const bx = 54 + idx * (bw + 10), by = 452;
+      rr(bx, by, bw, 92, 14);
+      ctx.fillStyle = "rgba(255,255,255,0.035)"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.09)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = it.col; ctx.font = "900 18px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`${it.sym} ${it.lbl}`, bx + bw / 2, by + 32);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "800 22px system-ui, sans-serif";
+      const cw = s.counts.w[it.k] || 0, cb = s.counts.b[it.k] || 0;
+      ctx.fillText(`${cw}  /  ${cb}`, bx + bw / 2, by + 68);
+    });
+
+    // Footer
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#64748b"; ctx.font = "700 15px system-ui, sans-serif";
+    ctx.fillText("paperchess.onrender.com  ·  $0.00 Free Forever (No Paywall)", 54, H - 50);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#4ade80"; ctx.font = "800 15px system-ui, sans-serif";
+    ctx.fillText(`Engine: ${game.engine || "Stockfish 12"}`, W - 54, H - 50);
+    return true;
+  }
+
+  document.getElementById("btnReviewCard")?.addEventListener("click", () => {
+    if (!game) { showGlobalToast("Analyze a game first!", "err"); return; }
+    if (!renderReviewCardCanvas()) return;
+    document.getElementById("reviewCardModal")?.classList.add("open");
+  });
+  document.getElementById("btnCloseReviewCard")?.addEventListener("click", () => document.getElementById("reviewCardModal")?.classList.remove("open"));
+  document.getElementById("reviewCardModal")?.addEventListener("click", e => { if (e.target.id === "reviewCardModal") e.target.classList.remove("open"); });
+  document.getElementById("btnDownloadCardPng")?.addEventListener("click", () => {
+    const cv = document.getElementById("reviewCardCanvas");
+    if (!cv || !game) return;
+    const a = document.createElement("a");
+    const slug = `${(game.headers.White || "White").replace(/\W+/g, "")}_vs_${(game.headers.Black || "Black").replace(/\W+/g, "")}`;
+    a.download = `PaperChess_${slug}.png`;
+    a.href = cv.toDataURL("image/png");
+    a.click();
+    showGlobalToast("Review card PNG downloaded!", "ok");
+  });
+  document.getElementById("btnCopyCardImg")?.addEventListener("click", async () => {
+    const cv = document.getElementById("reviewCardCanvas");
+    if (!cv) return;
+    try {
+      const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+      if (blob && navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        showGlobalToast("Image copied — paste straight into DMs!", "ok");
+      } else {
+        showGlobalToast("Browser doesn't allow image copy — hit Download PNG!", "err");
+      }
+    } catch {
+      showGlobalToast("Couldn't copy image — hit Download PNG!", "err");
+    }
+  });
 
   document.getElementById("btnAnalyzePgn").addEventListener("click", () => {
     const raw = document.getElementById("pgnInput").value.trim();
@@ -6501,7 +6682,7 @@
 
       arrGroup.innerHTML = "";
       if (hintArrow) {
-        arrGroup.appendChild(buildArrowEl(hintArrow.fr, hintArrow.fc, hintArrow.tr, hintArrow.tc, "blue", false));
+        arrGroup.appendChild(buildArrowEl(hintArrow.fr, hintArrow.fc, hintArrow.tr, hintArrow.tc, hintArrow.color || "blue", false));
       }
       arrows.forEach(a => arrGroup.appendChild(buildArrowEl(a.fr, a.fc, a.tr, a.tc, a.color, false)));
       if (drag && (drag.fr !== drag.tr || drag.fc !== drag.tc)) {
@@ -7207,7 +7388,7 @@
       if (!uci) return;
       const [fr, fc] = sqToRC(uci.slice(0, 2));
       const [tr, tc] = sqToRC(uci.slice(2, 4));
-      if (annots) annots.setHint({ fr, fc, tr, tc });
+      if (annots) annots.setHint({ fr, fc, tr, tc, color: "green" });
       setFeedback("bad", "Solution Shown", `Best move: ${uci.slice(0, 2)} → ${uci.slice(2, 4)}. Play it on the board or hit Next Level.`);
     }
 
@@ -7277,7 +7458,29 @@
         { uci: "d8d5", auto: false, paper: "Recapture with <b>2… Qxd5</b>. Central queen, easy development plan.", shrimp: "Bring out the big cat! <b>2… Qxd5</b>!", levy: "<b>2… Qxd5</b>—yes, bring the queen out early!" },
         { uci: "b1c3", auto: true,  paper: "White hits your queen with <b>3. Nc3</b>—tuck it safely on a strong square.", shrimp: "Hiss! Horse poked our queen! Scoot to safety!", levy: "Danger levels! <b>3. Nc3</b> kicks the queen!" },
         { uci: "d5a5", auto: false, paper: "Retreat to <b>3… Qa5</b>! Pins the knight after d4 and eyes the center.", shrimp: "Park on <b>3… Qa5</b> like a cozy box in the corner!", levy: "Play <b>3… Qa5</b>—classic mainline Scandinavian!" },
-        { uci: "d2d4", auto: true,  paper: "From here: play Nf6, c6, Bf5/Bg4, and castle safely. Lesson complete!", shrimp: "Purr-fect! Now go develop your little kitties and eat their king!", levy: "Textbook Scandi! Develop Nf6, c6, Bf5 and crush 'em!" }
+        { uci: "d2d4", auto: true,  paper: "From here: play Nf6, c6, Bf5/Bg4, and castle safely. Main line complete — hit <b>Next Line →</b> for more variations!", shrimp: "Purr-fect! Hit <b>Next Line →</b> for more Scandi spice!", levy: "Textbook Scandi! Hit <b>Next Line →</b> for the sidelines!" }
+      ],
+      variations: [
+        {
+          name: "Modern (2… Nf6)",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "White opens <b>1. e4</b>. Try the sharper Modern Scandinavian!", shrimp: "Spicy cat variant!", levy: "Modern Scandi time!" },
+            { uci: "d7d5", auto: false, paper: "Challenge immediately with <b>1… d5</b>.", shrimp: "Bonk e4!", levy: "<b>1… d5</b>!" },
+            { uci: "e4d5", auto: true,  paper: "White takes <b>2. exd5</b>. Skip Qxd5 and develop fast!", shrimp: "Keep the queen tucked in!", levy: "Don't bring the queen out — develop!" },
+            { uci: "g8f6", auto: false, paper: "Play <b>2… Nf6</b>—attacking d5 with rapid development!", shrimp: "Horse leap: <b>2… Nf6</b>!", levy: "<b>2… Nf6</b>! Modern Scandinavian!" },
+            { uci: "d2d4", auto: true,  paper: "White grabs space with <b>3. d4</b>. Win the pawn back cleanly!", shrimp: "Nom d5!", levy: "Recapture with the knight!" },
+            { uci: "f6d5", auto: false, paper: "Play <b>3… Nxd5</b>! Active knight, zero queen tempo loss!", shrimp: "Purr-fect knight outpost: <b>3… Nxd5</b>!", levy: "<b>3… Nxd5</b>! Clean Modern Scandi!" }
+          ]
+        },
+        {
+          name: "Advance (2. e5?)",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "What if White pushes past instead of taking?", shrimp: "White scared to take!", levy: "What if White plays 2. e5?!" },
+            { uci: "d7d5", auto: false, paper: "Play <b>1… d5</b> as usual.", shrimp: "<b>1… d5</b>!", levy: "<b>1… d5</b>!" },
+            { uci: "e4e5", auto: true,  paper: "White plays <b>2. e5</b>. Turn this into a French with a FREE bishop!", shrimp: "Free outside bishop! Go!", levy: "Best kind of French — release the bishop!" },
+            { uci: "c8f5", auto: false, paper: "Play <b>2… Bf5</b>! Light-squared bishop outside the pawn chain, then e6 &amp; c5!", shrimp: "Laser bishop free: <b>2… Bf5</b>!", levy: "<b>2… Bf5</b>! Easy equality!" }
+          ]
+        }
       ]
     },
     {
@@ -7294,7 +7497,26 @@
         { uci: "c1f4", auto: true,  paper: "White falls for <b>4. Bf4</b> defending e5—leaving b2 & e1 vulnerable!", shrimp: "OOH they stepped in the cardboard box!", levy: "WAIT A SECOND—<b>4. Bf4</b> walks straight into the trap!" },
         { uci: "e7b4", auto: false, paper: "Deliver <b>4… Qb4+</b>! Forks the king, the f4 bishop, AND the b2 pawn!", shrimp: "POUNCE! <b>4… Qb4+</b> forks EVERYTHING!", levy: "BOOM! <b>4… Qb4+</b>! Forking the king, bishop, AND b2!" },
         { uci: "f4d2", auto: true,  paper: "White blocks with <b>5. Bd2</b>. Grab the free b2 pawn!", shrimp: "Free midnight snack on b2!", levy: "They block with Bd2—cash in!" },
-        { uci: "b4b2", auto: false, paper: "Snatch <b>5… Qxb2</b> attacking the a1 rook! Lesson complete!", shrimp: "YOINK!! <b>5… Qxb2</b>! Victory zoomies!", levy: "<b>5… Qxb2</b>! Attacking the rook—trap sprung!" }
+        { uci: "b4b2", auto: false, paper: "Snatch <b>5… Qxb2</b> attacking the a1 rook! Hit <b>Next Line →</b> for the sneaky mate trap!", shrimp: "YOINK!! <b>5… Qxb2</b>! Hit Next Line for mate!", levy: "<b>5… Qxb2</b>! Hit Next Line for the mate trap!" }
+      ],
+      variations: [
+        {
+          name: "Back-Rank Mate Trap",
+          steps: [
+            { uci: "d2d4", auto: true,  paper: "White opens <b>1. d4</b>.", shrimp: "Time for the mate line!", levy: "Watch how greedy players get mated!" },
+            { uci: "e7e5", auto: false, paper: "<b>1… e5</b>!", shrimp: "<b>1… e5</b>!", levy: "<b>1… e5</b>!" },
+            { uci: "d4e5", auto: true,  paper: "2. dxe5.", shrimp: "Bait taken!", levy: "dxe5." },
+            { uci: "b8c6", auto: false, paper: "<b>2… Nc6</b>.", shrimp: "<b>2… Nc6</b>!", levy: "<b>2… Nc6</b>!" },
+            { uci: "g1f3", auto: true,  paper: "3. Nf3.", shrimp: "Nf3.", levy: "Nf3." },
+            { uci: "d8e7", auto: false, paper: "<b>3… Qe7</b>.", shrimp: "<b>3… Qe7</b>!", levy: "<b>3… Qe7</b>!" },
+            { uci: "c1f4", auto: true,  paper: "4. Bf4.", shrimp: "Trap armed!", levy: "Bf4!" },
+            { uci: "e7b4", auto: false, paper: "<b>4… Qb4+</b>!", shrimp: "<b>4… Qb4+</b>!", levy: "<b>4… Qb4+</b>!" },
+            { uci: "f4d2", auto: true,  paper: "5. Bd2.", shrimp: "Bd2.", levy: "Bd2." },
+            { uci: "b4b2", auto: false, paper: "<b>5… Qxb2</b>!", shrimp: "<b>5… Qxb2</b>!", levy: "<b>5… Qxb2</b>!" },
+            { uci: "d2c3", auto: true,  paper: "White thinks they trapped your queen with <b>6. Bc3??</b> — pin the bishop!", shrimp: "OHH BIG MISTAKE!", levy: "<b>6. Bc3??</b> walks into a DISGUSTING pin!" },
+            { uci: "f8b4", auto: false, paper: "<b>6… Bb4!</b> pinning the c3 bishop to the king and threatening mate!", shrimp: "PINNED!! <b>6… Bb4</b>!", levy: "<b>6… Bb4!!</b> Total destruction!" }
+          ]
+        }
       ]
     },
     {
@@ -7310,7 +7532,33 @@
         { uci: "g7g6", auto: true,  paper: "Black fianchettos. Counter on the long diagonal!", shrimp: "Ooh shiny diagonal!", levy: "Copy them on the long diagonal!" },
         { uci: "b2b3", auto: false, paper: "Prepare your monster bishop with <b>4. b3</b>.", shrimp: "Make a little window on b2!", levy: "<b>4. b3</b>—fianchetto incoming!" },
         { uci: "f8g7", auto: true,  paper: "Complete your diagonal battery!", shrimp: "Fire the laser bishop!", levy: "Time to aim straight at the kingside!" },
-        { uci: "c1b2", auto: false, paper: "Place <b>5. Bb2</b>! Classic Bird's / Paper clamp aiming straight at g7 and e5!", shrimp: "PERFECT! Laser eyes locked on g7!", levy: "<b>5. Bb2</b>! textbook Bird's / Paper System!" }
+        { uci: "c1b2", auto: false, paper: "Place <b>5. Bb2</b>! Classic Bird's / Paper clamp! Hit <b>Next Line →</b> to dodge From's Gambit!", shrimp: "PERFECT! Hit Next Line for the gambit!", levy: "<b>5. Bb2</b>! Hit Next Line for From's Gambit!" }
+      ],
+      variations: [
+        {
+          name: "Paper Gambit (Greedy)",
+          steps: [
+            { uci: "f2f4", auto: false, paper: "Open with <b>1. f4</b>.", shrimp: "CAW! <b>1. f4</b>!", levy: "<b>1. f4</b>!" },
+            { uci: "e7e5", auto: true,  paper: "Black offers <b>1… e5</b>! <b>DON'T take the pawn</b> — develop with <b>Nf3</b>!", shrimp: "Ignore the bait! Horse out!", levy: "Paper Gambit rule #1: DON'T take e5!" },
+            { uci: "g1f3", auto: false, paper: "<b>2. Nf3!</b> Ignoring e5 and refusing From's Gambit tricks.", shrimp: "Smooth ignore: <b>2. Nf3</b>!", levy: "<b>2. Nf3!</b> No free traps today!" },
+            { uci: "e5f4", auto: true,  paper: "Greedy Black grabs <b>2… exf4</b> — seize the center with <b>d4</b>!", shrimp: "Greedy hooman! Shove d4!", levy: "THEY GOT GREEDY — punch the center!" },
+            { uci: "d2d4", auto: false, paper: "<b>3. d4!</b> Full center control and Bxf4 coming right back!", shrimp: "OWN THE CENTER: <b>3. d4</b>!", levy: "<b>3. d4!</b> Paper Gambit perfected!" }
+          ]
+        },
+        {
+          name: "Paper Gambit (Declined)",
+          steps: [
+            { uci: "f2f4", auto: false, paper: "Open with <b>1. f4</b>.", shrimp: "CAW! <b>1. f4</b>!", levy: "<b>1. f4</b>!" },
+            { uci: "e7e5", auto: true,  paper: "Black tries <b>1… e5</b> — again, don't take! Play <b>Nf3</b>.", shrimp: "Nope, horse out!", levy: "Still ignoring e5 — <b>2. Nf3!</b>" },
+            { uci: "g1f3", auto: false, paper: "<b>2. Nf3!</b>", shrimp: "<b>2. Nf3</b>!", levy: "<b>2. Nf3!</b>" },
+            { uci: "d7d6", auto: true,  paper: "Black doesn't take — slide straight back into the main Paper System setup!", shrimp: "Back to the cozy setup!", levy: "Mainline setup time!" },
+            { uci: "e2e3", auto: false, paper: "<b>3. e3</b> supporting f4 and freeing the bishop.", shrimp: "Tiny wall: <b>3. e3</b>!", levy: "<b>3. e3</b>!" },
+            { uci: "g8f6", auto: true,  paper: "3… Nf6 — prepare Bb2!", shrimp: "Fianchetto window!", levy: "Prep the laser bishop!" },
+            { uci: "b2b3", auto: false, paper: "<b>4. b3</b> aiming straight at the long diagonal.", shrimp: "<b>4. b3</b>!", levy: "<b>4. b3</b>!" },
+            { uci: "f8e7", auto: true,  paper: "Complete the Paper System!", shrimp: "Laser online!", levy: "Fire Bb2!" },
+            { uci: "c1b2", auto: false, paper: "<b>5. Bb2</b>! Back to the main Paper System with zero stress.", shrimp: "Purr-fect: <b>5. Bb2</b>!", levy: "<b>5. Bb2!</b> Textbook Paper Gambit!" }
+          ]
+        }
       ]
     },
     {
@@ -7372,7 +7620,35 @@
         { uci: "f8c5", auto: true,  paper: "Black replies <b>3… Bc5</b>. Prepare your central pawn strike!", shrimp: "Get ready to shove d4!", levy: "Giuoco Piano! Now prep d4!" },
         { uci: "c2c3", auto: false, paper: "Play <b>4. c3</b> preparing a huge pawn duo with d4.", shrimp: "Tiny backup pawn: <b>4. c3</b>!", levy: "<b>4. c3</b>—textbook central build-up!" },
         { uci: "g8f6", auto: true,  paper: "Now rip open the center!", shrimp: "CHARGE!", levy: "Pull the trigger!" },
-        { uci: "d2d4", auto: false, paper: "Boom: <b>5. d4</b> hits both e5 and c5 with tempo! Lesson complete.", shrimp: "BONK! <b>5. d4</b> owns the whole center!", levy: "<b>5. d4</b>! Italian Game perfected!" }
+        { uci: "d2d4", auto: false, paper: "Boom: <b>5. d4</b> hits both e5 and c5 with tempo! Hit <b>Next Line →</b> for Evans Gambit &amp; Two Knights!", shrimp: "BONK! Hit Next Line for Evans Gambit!", levy: "<b>5. d4</b>! Hit Next Line for the Evans Gambit!" }
+      ],
+      variations: [
+        {
+          name: "Evans Gambit",
+          steps: [
+            { uci: "e2e4", auto: false, paper: "<b>1. e4</b>.", shrimp: "<b>1. e4</b>!", levy: "<b>1. e4</b>!" },
+            { uci: "e7e5", auto: true,  paper: "1… e5.", shrimp: "e5.", levy: "e5." },
+            { uci: "g1f3", auto: false, paper: "<b>2. Nf3</b>.", shrimp: "<b>2. Nf3</b>!", levy: "<b>2. Nf3</b>!" },
+            { uci: "b8c6", auto: true,  paper: "2… Nc6.", shrimp: "Nc6.", levy: "Nc6." },
+            { uci: "f1c4", auto: false, paper: "<b>3. Bc4</b>.", shrimp: "<b>3. Bc4</b>!", levy: "<b>3. Bc4</b>!" },
+            { uci: "f8c5", auto: true,  paper: "Black plays <b>3… Bc5</b>. Sacrifice the b-pawn for explosive attack!", shrimp: "YEET the b-pawn!", levy: "Play the LEGENDARY Evans Gambit!" },
+            { uci: "b2b4", auto: false, paper: "<b>4. b4!</b> The Evans Gambit — lures the bishop away so c3 + d4 roll in with tempo!", shrimp: "CAOS! <b>4. b4</b>!", levy: "<b>4. b4!!</b> EVANS GAMBIT!" },
+            { uci: "c5b4", auto: true,  paper: "Black takes <b>4… Bxb4</b>. Kick the bishop immediately!", shrimp: "Chomp center next!", levy: "Hit the bishop with c3!" },
+            { uci: "c2c3", auto: false, paper: "<b>5. c3</b> gains a free tempo toward your unstoppable d4 steamroller!", shrimp: "<b>5. c3</b>! Zoomies!", levy: "<b>5. c3</b>! Total domination!" }
+          ]
+        },
+        {
+          name: "Two Knights (3… Nf6)",
+          steps: [
+            { uci: "e2e4", auto: false, paper: "<b>1. e4</b>.", shrimp: "<b>1. e4</b>!", levy: "<b>1. e4</b>!" },
+            { uci: "e7e5", auto: true,  paper: "1… e5.", shrimp: "e5.", levy: "e5." },
+            { uci: "g1f3", auto: false, paper: "<b>2. Nf3</b>.", shrimp: "<b>2. Nf3</b>!", levy: "<b>2. Nf3</b>!" },
+            { uci: "b8c6", auto: true,  paper: "2… Nc6.", shrimp: "Nc6.", levy: "Nc6." },
+            { uci: "f1c4", auto: false, paper: "<b>3. Bc4</b>.", shrimp: "<b>3. Bc4</b>!", levy: "<b>3. Bc4</b>!" },
+            { uci: "g8f6", auto: true,  paper: "Black plays <b>3… Nf6</b> — play the calm, strong positional option!", shrimp: "Quiet fortress move!", levy: "Skip Ng5 chaos — play rock-solid d3!" },
+            { uci: "d2d3", auto: false, paper: "<b>4. d3</b> defends e4 smoothly and leads into a rich Italian middlegame.", shrimp: "Cozy setup: <b>4. d3</b>!", levy: "<b>4. d3</b>! Solid as concrete!" }
+          ]
+        }
       ]
     },
     {
@@ -7388,7 +7664,19 @@
         { uci: "e7e6", auto: true,  paper: "Develop the kingside knight next.", shrimp: "Horse to f3!", levy: "Develop naturally!" },
         { uci: "g1f3", auto: false, paper: "<b>4. Nf3</b> clamps down on e5 and prepares castling.", shrimp: "Cozy knight: <b>4. Nf3</b>!", levy: "<b>4. Nf3</b>—classic London clamp!" },
         { uci: "f8d6", auto: true,  paper: "Black challenges your f4 bishop—tuck it back neatly!", shrimp: "Scoot back safely and keep the file open!", levy: "Slide back to g3—never take!" },
-        { uci: "f4g3", auto: false, paper: "Play <b>5. Bg3</b>! If Black takes, hxg3 opens your rook file!", shrimp: "Elite cardboard-box defense! <b>5. Bg3</b>!", levy: "<b>5. Bg3</b>! Peak London System discipline!" }
+        { uci: "f4g3", auto: false, paper: "Play <b>5. Bg3</b>! Hit <b>Next Line →</b> for the aggressive Jobava London!", shrimp: "Elite defense! Hit Next Line for Jobava!", levy: "<b>5. Bg3</b>! Hit Next Line for the Jobava!" }
+      ],
+      variations: [
+        {
+          name: "Jobava London (Nc3)",
+          steps: [
+            { uci: "d2d4", auto: false, paper: "<b>1. d4</b>.", shrimp: "<b>1. d4</b>!", levy: "<b>1. d4</b>!" },
+            { uci: "d7d5", auto: true,  paper: "1… d5.", shrimp: "d5.", levy: "d5." },
+            { uci: "b1c3", auto: false, paper: "Play <b>2. Nc3</b> first — preparing the spicy Jobava London!", shrimp: "Horse BEFORE c4!", levy: "<b>2. Nc3</b>! Jobava London!" },
+            { uci: "g8f6", auto: true,  paper: "2… Nf6.", shrimp: "Nf6.", levy: "Nf6." },
+            { uci: "c1f4", auto: false, paper: "<b>3. Bf4</b> eyeing the classic Nb5 → Nxc7+ fork threat!", shrimp: "Sneaky fork radar ON: <b>3. Bf4</b>!", levy: "<b>3. Bf4</b>! Ready to launch Nb5!" }
+          ]
+        }
       ]
     },
     {
@@ -7406,7 +7694,25 @@
         { uci: "d7d5", auto: true,  paper: "Black blocks with <b>4… d5</b>. Capture cleanly!", shrimp: "Chomp d5!", levy: "Take it!" },
         { uci: "e4d5", auto: false, paper: "Play <b>5. exd5</b> opening up the attack.", shrimp: "Crunch! <b>5. exd5</b>!", levy: "<b>5. exd5</b>!" },
         { uci: "f6d5", auto: true,  paper: "Black blunders with <b>5… Nxd5</b>! Spring the Fried Liver!", shrimp: "THEY FELL FOR IT! SAC THE HORSE!", levy: "OH MY GOD—<b>5… Nxd5</b>! UNLEASH IT!" },
-        { uci: "g5f7", auto: false, paper: "Boom: <b>6. Nxf7</b>! Forks queen and rook and drags the king out!", shrimp: "CHOMP!! <b>6. Nxf7</b>!! Tuna feast!", levy: "<b>6. Nxf7</b>!! FRIED LIVER ATTACK!!" }
+        { uci: "g5f7", auto: false, paper: "Boom: <b>6. Nxf7</b>! Hit <b>Next Line →</b> for what to do against the solid 5… Na5!", shrimp: "CHOMP!! Hit Next Line for 5… Na5!", levy: "<b>6. Nxf7</b>!! Hit Next Line for 5… Na5!" }
+      ],
+      variations: [
+        {
+          name: "vs. Polerio (5… Na5)",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4!", levy: "e4." },
+            { uci: "e7e5", auto: true,  paper: "1… e5.", shrimp: "e5.", levy: "e5." },
+            { uci: "g1f3", auto: true,  paper: "2. Nf3.", shrimp: "Nf3.", levy: "Nf3." },
+            { uci: "b8c6", auto: true,  paper: "2… Nc6.", shrimp: "Nc6.", levy: "Nc6." },
+            { uci: "f1c4", auto: true,  paper: "3. Bc4.", shrimp: "Bc4.", levy: "Bc4." },
+            { uci: "g8f6", auto: true,  paper: "3… Nf6.", shrimp: "Nf6.", levy: "Nf6." },
+            { uci: "f3g5", auto: false, paper: "<b>4. Ng5</b>.", shrimp: "<b>4. Ng5</b>!", levy: "<b>4. Ng5</b>!" },
+            { uci: "d7d5", auto: true,  paper: "4… d5.", shrimp: "d5.", levy: "d5." },
+            { uci: "e4d5", auto: false, paper: "<b>5. exd5</b>.", shrimp: "<b>5. exd5</b>!", levy: "<b>5. exd5</b>!" },
+            { uci: "c6a5", auto: true,  paper: "Black knows theory and plays <b>5… Na5!</b> — don't retreat, give check!", shrimp: "Check first!", levy: "Always hit <b>6. Bb5+</b>!" },
+            { uci: "c4b5", auto: false, paper: "<b>6. Bb5+</b> keeps the extra pawn and forces awkward blocking!", shrimp: "BONK! <b>6. Bb5+</b>!", levy: "<b>6. Bb5+</b>! Mainline theory!" }
+          ]
+        }
       ]
     },
     {
@@ -7420,7 +7726,29 @@
         { uci: "e7e6", auto: true,  paper: "Black declines solidly with <b>2… e6</b>. Keep developing toward d5!", shrimp: "Horse up!", levy: "Pile pressure onto d5!" },
         { uci: "b1c3", auto: false, paper: "Develop <b>3. Nc3</b> adding pressure directly onto d5.", shrimp: "Horse on <b>3. Nc3</b>!", levy: "<b>3. Nc3</b>—textbook pressure!" },
         { uci: "g8f6", auto: true,  paper: "Pin the knight guarding d5!", shrimp: "Pin that little horse!", levy: "Bring out the pin!" },
-        { uci: "c1g5", auto: false, paper: "Play <b>4. Bg5</b> pinning the f6 knight and indirectly hitting d5!", shrimp: "LASER PIN! <b>4. Bg5</b>!", levy: "<b>4. Bg5</b>! Classic Queen's Gambit Declined!" }
+        { uci: "c1g5", auto: false, paper: "Play <b>4. Bg5</b> pinning the f6 knight! Hit <b>Next Line →</b> for Accepted &amp; Slav!", shrimp: "LASER PIN! Hit Next Line for Accepted!", levy: "<b>4. Bg5</b>! Hit Next Line for QGA!" }
+      ],
+      variations: [
+        {
+          name: "Accepted (2… dxc4)",
+          steps: [
+            { uci: "d2d4", auto: false, paper: "<b>1. d4</b>.", shrimp: "<b>1. d4</b>!", levy: "<b>1. d4</b>!" },
+            { uci: "d7d5", auto: true,  paper: "1… d5.", shrimp: "d5.", levy: "d5." },
+            { uci: "c2c4", auto: false, paper: "<b>2. c4</b>.", shrimp: "<b>2. c4</b>!", levy: "<b>2. c4</b>!" },
+            { uci: "d5c4", auto: true,  paper: "Black grabs <b>2… dxc4</b>! Grab full central control — you'll win c4 right back!", shrimp: "Build a giant center!", levy: "Take the whole center with e4/Nf3!" },
+            { uci: "e2e4", auto: false, paper: "<b>3. e4!</b> Huge center duo threatening Bxc4 anytime.", shrimp: "OWN THE MIDDLE: <b>3. e4</b>!", levy: "<b>3. e4</b>! Beautiful center!" }
+          ]
+        },
+        {
+          name: "Slav Defense (2… c6)",
+          steps: [
+            { uci: "d2d4", auto: false, paper: "<b>1. d4</b>.", shrimp: "<b>1. d4</b>!", levy: "<b>1. d4</b>!" },
+            { uci: "d7d5", auto: true,  paper: "1… d5.", shrimp: "d5.", levy: "d5." },
+            { uci: "c2c4", auto: false, paper: "<b>2. c4</b>.", shrimp: "<b>2. c4</b>!", levy: "<b>2. c4</b>!" },
+            { uci: "c7c6", auto: true,  paper: "Black defends d5 solidly with <b>2… c6</b> (Slav). Develop cleanly!", shrimp: "Horse up!", levy: "Solid Nf3 against the Slav!" },
+            { uci: "g1f3", auto: false, paper: "<b>3. Nf3</b> keeps all options open and prevents any cheap tricks.", shrimp: "Cozy <b>3. Nf3</b>!", levy: "<b>3. Nf3</b>! Clean Slav theory!" }
+          ]
+        }
       ]
     },
     {
@@ -7486,7 +7814,33 @@
         { uci: "d7d6", auto: false, paper: "Play <b>2… d6</b> guarding e5 and opening c8.", shrimp: "Tiny fortress pawn: <b>2… d6</b>!", levy: "<b>2… d6</b>—classic Najdorf/Dragon setup!" },
         { uci: "d2d4", auto: true,  paper: "White strikes open the center with <b>3. d4</b>. Trade off your flank pawn!", shrimp: "Chomp their center pawn!", levy: "<b>3. d4</b>! Trade flank for center!" },
         { uci: "c5d4", auto: false, paper: "Capture <b>3… cxd4</b> opening the semi-open c-file for your rook!", shrimp: "Crunch! <b>3… cxd4</b>!", levy: "<b>3… cxd4</b>—now Black gets TWO center pawns!" },
-        { uci: "f3d4", auto: true,  paper: "Open Sicilian reached! Follow up with Nf6, Nc6, and counterplay down the c-file.", shrimp: "Purr-fect! Full Sicilian unlocked!", levy: "Open Sicilian achieved! Go fight for the win!" }
+        { uci: "f3d4", auto: true,  paper: "Open Sicilian reached! Hit <b>Next Line →</b> for Alapin &amp; Dragon!", shrimp: "Purr-fect! Hit Next Line for Dragon!", levy: "Open Sicilian! Hit Next Line for Dragon!" }
+      ],
+      variations: [
+        {
+          name: "Dragon Setup",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4.", levy: "e4." },
+            { uci: "c7c5", auto: false, paper: "<b>1… c5</b>.", shrimp: "<b>1… c5</b>!", levy: "<b>1… c5</b>!" },
+            { uci: "g1f3", auto: true,  paper: "2. Nf3.", shrimp: "Nf3.", levy: "Nf3." },
+            { uci: "d7d6", auto: false, paper: "<b>2… d6</b>.", shrimp: "<b>2… d6</b>!", levy: "<b>2… d6</b>!" },
+            { uci: "d2d4", auto: true,  paper: "3. d4.", shrimp: "d4.", levy: "d4." },
+            { uci: "c5d4", auto: false, paper: "<b>3… cxd4</b>.", shrimp: "<b>3… cxd4</b>!", levy: "<b>3… cxd4</b>!" },
+            { uci: "f3d4", auto: true,  paper: "4. Nxd4.", shrimp: "Nxd4.", levy: "Nxd4." },
+            { uci: "g8f6", auto: false, paper: "<b>4… Nf6</b> attacking e4.", shrimp: "Poke e4: <b>4… Nf6</b>!", levy: "<b>4… Nf6</b>!" },
+            { uci: "b1c3", auto: true,  paper: "5. Nc3. Unleash the Dragon!", shrimp: "RAWR! Fire bishop!", levy: "Time to summon the Dragon!" },
+            { uci: "g7g6", auto: false, paper: "<b>5… g6!</b> Preparing Bg7 slicing straight across the board!", shrimp: "<b>5… g6</b>! Dragon breath!", levy: "<b>5… g6!</b> The Sicilian Dragon!" }
+          ]
+        },
+        {
+          name: "vs. Alapin (2. c3)",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4.", levy: "e4." },
+            { uci: "c7c5", auto: false, paper: "<b>1… c5</b>.", shrimp: "<b>1… c5</b>!", levy: "<b>1… c5</b>!" },
+            { uci: "c2c3", auto: true,  paper: "White plays the anti-Sicilian <b>2. c3</b> (Alapin)! Strike the center immediately!", shrimp: "Bonk their plan!", levy: "Punish the Alapin right away!" },
+            { uci: "d7d5", auto: false, paper: "<b>2… d5!</b> Challenging e4 before White can build d4 cleanly.", shrimp: "<b>2… d5</b>! No free center!", levy: "<b>2… d5!</b> Instant equality!" }
+          ]
+        }
       ]
     },
     {
@@ -7501,7 +7855,35 @@
         { uci: "b1c3", auto: true,  paper: "White defends with <b>3. Nc3</b>. Trade cleanly on e4!", shrimp: "Snatch e4!", levy: "Classical Caro! Trade it off!" },
         { uci: "d5e4", auto: false, paper: "Capture <b>3… dxe4</b>.", shrimp: "Nom! <b>3… dxe4</b>!", levy: "<b>3… dxe4</b>!" },
         { uci: "c3e4", auto: true,  paper: "Now bring out your best piece before closing the pawn chain!", shrimp: "Release the laser bishop!", levy: "Classical move—bishop outside the chain!" },
-        { uci: "c8f5", auto: false, paper: "Play <b>4… Bf5</b> attacking the knight with tempo! Textbook Caro-Kann!", shrimp: "Laser eyes on e4! <b>4… Bf5</b>!", levy: "<b>4… Bf5</b>! Peak Caro-Kann discipline!" }
+        { uci: "c8f5", auto: false, paper: "Play <b>4… Bf5</b>! Hit <b>Next Line →</b> for Advance &amp; Exchange Caro-Kann!", shrimp: "Laser eyes! Hit Next Line for Advance!", levy: "<b>4… Bf5</b>! Hit Next Line for Advance!" }
+      ],
+      variations: [
+        {
+          name: "Advance (3. e5)",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4.", levy: "e4." },
+            { uci: "c7c6", auto: false, paper: "<b>1… c6</b>.", shrimp: "<b>1… c6</b>!", levy: "<b>1… c6</b>!" },
+            { uci: "d2d4", auto: true,  paper: "2. d4.", shrimp: "d4.", levy: "d4." },
+            { uci: "d7d5", auto: false, paper: "<b>2… d5</b>.", shrimp: "<b>2… d5</b>!", levy: "<b>2… d5</b>!" },
+            { uci: "e4e5", auto: true,  paper: "White pushes <b>3. e5</b>. Remember: free the light-squared bishop BEFORE playing e6!", shrimp: "Bishop out FIRST!", levy: "The golden Caro-Kann rule!" },
+            { uci: "c8f5", auto: false, paper: "<b>3… Bf5!</b> Then e6 and c5 — textbook Advance Caro-Kann.", shrimp: "<b>3… Bf5</b>! Purr-fect!", levy: "<b>3… Bf5!</b> So clean!" }
+          ]
+        },
+        {
+          name: "vs. Alien Gambit",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4.", levy: "Watch out for Witty Alien!" },
+            { uci: "c7c6", auto: false, paper: "<b>1… c6</b>.", shrimp: "<b>1… c6</b>!", levy: "<b>1… c6</b>!" },
+            { uci: "d2d4", auto: true,  paper: "2. d4.", shrimp: "d4.", levy: "d4." },
+            { uci: "d7d5", auto: false, paper: "<b>2… d5</b>.", shrimp: "<b>2… d5</b>!", levy: "<b>2… d5</b>!" },
+            { uci: "b1c3", auto: true,  paper: "3. Nc3.", shrimp: "Nc3.", levy: "Nc3." },
+            { uci: "d5e4", auto: false, paper: "<b>3… dxe4</b>.", shrimp: "<b>3… dxe4</b>!", levy: "<b>3… dxe4</b>!" },
+            { uci: "c3e4", auto: true,  paper: "4. Nxe4.", shrimp: "Nxe4.", levy: "Nxe4." },
+            { uci: "g8f6", auto: false, paper: "<b>4… Nf6</b>.", shrimp: "<b>4… Nf6</b>!", levy: "<b>4… Nf6</b>!" },
+            { uci: "e4g5", auto: true,  paper: "Uh oh — <b>5. Ng5!</b> (The Alien Gambit!) Don't play h6 blindly — kick the knight carefully or play h6 + ACCEPT Nxf7?", shrimp: "Alien alert!", levy: "STAY CALM against the Alien Gambit!" },
+            { uci: "h7h6", auto: false, paper: "Play <b>5… h6</b> — then meet <b>6. Nxf7 Kxf7</b> calmly (stay safe &amp; up a piece)!", shrimp: "Shoo alien: <b>5… h6</b>!", levy: "<b>5… h6</b>! Test their nerve!" }
+          ]
+        }
       ]
     },
     {
@@ -7515,7 +7897,21 @@
         { uci: "b8c6", auto: true,  paper: "Now put pressure on the defender itself!", shrimp: "Go poke the horse guarding e5!", levy: "Bring out the Ruy Lopez!" },
         { uci: "f1b5", auto: false, paper: "Play <b>3. Bb5</b>—the Ruy Lopez! Pressure c6 and indirectly e5.", shrimp: "Pin-ish vibes: <b>3. Bb5</b>!", levy: "<b>3. Bb5</b>! The Ruy Lopez!" },
         { uci: "a7a6", auto: true,  paper: "Black kicks the bishop with <b>3… a6</b>. Keep the tension!", shrimp: "Scoot back one square—keep staring!", levy: "Morphy Defense! Slide back to a4!" },
-        { uci: "b5a4", auto: false, paper: "Retreat to <b>4. Ba4</b>! Maintains lasting positional pressure.", shrimp: "Still stalking that horse! <b>4. Ba4</b>!", levy: "<b>4. Ba4</b>! Textbook Spanish opening!" }
+        { uci: "b5a4", auto: false, paper: "Retreat to <b>4. Ba4</b>! Hit <b>Next Line →</b> for the Exchange Variation!", shrimp: "Still stalking! Hit Next Line!", levy: "<b>4. Ba4</b>! Hit Next Line for Exchange!" }
+      ],
+      variations: [
+        {
+          name: "Exchange (4. Bxc6)",
+          steps: [
+            { uci: "e2e4", auto: false, paper: "<b>1. e4</b>.", shrimp: "<b>1. e4</b>!", levy: "<b>1. e4</b>!" },
+            { uci: "e7e5", auto: true,  paper: "1… e5.", shrimp: "e5.", levy: "e5." },
+            { uci: "g1f3", auto: false, paper: "<b>2. Nf3</b>.", shrimp: "<b>2. Nf3</b>!", levy: "<b>2. Nf3</b>!" },
+            { uci: "b8c6", auto: true,  paper: "2… Nc6.", shrimp: "Nc6.", levy: "Nc6." },
+            { uci: "f1b5", auto: false, paper: "<b>3. Bb5</b>.", shrimp: "<b>3. Bb5</b>!", levy: "<b>3. Bb5</b>!" },
+            { uci: "a7a6", auto: true,  paper: "3… a6 — try doubling Black's pawns immediately!", shrimp: "CHOMP the horse!", levy: "Bobby Fischer's Exchange Lopez!" },
+            { uci: "b5c6", auto: false, paper: "<b>4. Bxc6!</b> Gives Black doubled c-pawns and an endgame target for life.", shrimp: "<b>4. Bxc6</b>! Crunch!", levy: "<b>4. Bxc6!</b> Classic Exchange Variation!" }
+          ]
+        }
       ]
     },
     {
@@ -7528,7 +7924,20 @@
         { uci: "d2d4", auto: true,  paper: "Strike immediately with <b>2… d5</b>.", shrimp: "Challenge the middle!", levy: "Hit the center!" },
         { uci: "d7d5", auto: false, paper: "Push <b>2… d5</b> contesting e4.", shrimp: "Boop e4: <b>2… d5</b>!", levy: "<b>2… d5</b>!" },
         { uci: "e4e5", auto: true,  paper: "White clamps down with <b>3. e5</b>. Always attack the base of the pawn chain!", shrimp: "Scratch the bottom of the chain!", levy: "Attack d4 IMMEDIATELY!" },
-        { uci: "c7c5", auto: false, paper: "Play <b>3… c5</b> undermining d4—the golden rule of the French!", shrimp: "Chomp the foundation: <b>3… c5</b>!", levy: "<b>3… c5</b>! Textbook pawn-chain break!" }
+        { uci: "c7c5", auto: false, paper: "Play <b>3… c5</b>! Hit <b>Next Line →</b> for Winawer / Classical French!", shrimp: "Chomp d4! Hit Next Line!", levy: "<b>3… c5</b>! Hit Next Line for Exchange!" }
+      ],
+      variations: [
+        {
+          name: "Exchange (3. exd5)",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4.", levy: "e4." },
+            { uci: "e7e6", auto: false, paper: "<b>1… e6</b>.", shrimp: "<b>1… e6</b>!", levy: "<b>1… e6</b>!" },
+            { uci: "d2d4", auto: true,  paper: "2. d4.", shrimp: "d4.", levy: "d4." },
+            { uci: "d7d5", auto: false, paper: "<b>2… d5</b>.", shrimp: "<b>2… d5</b>!", levy: "<b>2… d5</b>!" },
+            { uci: "e4d5", auto: true,  paper: "White trades with <b>3. exd5</b>! Recapture cleanly — your c8 bishop is now completely free!", shrimp: "Free bishop day!", levy: "Easy equality!" },
+            { uci: "e6d5", auto: false, paper: "<b>3… exd5!</b> Symmetrical structure, open e-file, and zero bad French bishop!", shrimp: "<b>3… exd5</b>! Croissant secured!", levy: "<b>3… exd5</b>! Completely fine for Black!" }
+          ]
+        }
       ]
     },
     {
@@ -7547,7 +7956,86 @@
         { uci: "d2d3", auto: true,  paper: "White defends e4 passively with <b>5. d3</b>. Target f2!", shrimp: "Stare right at f2!", levy: "Aim the bishop straight at f2!" },
         { uci: "f8c5", auto: false, paper: "Play <b>5… Bc5</b> aiming straight at the weak f2 pawn.", shrimp: "<b>5… Bc5</b>! Sneaky claws!", levy: "<b>5… Bc5</b>!" },
         { uci: "c1g5", auto: true,  paper: "White falls for <b>6. Bg5??</b> thinking the f6 knight is pinned to the queen! Spring it!", shrimp: "THEY FELL FOR IT!! EAT e4!", levy: "OH NO MY QUEEN—UNLEASH <b>6… Nxe4!!</b>" },
-        { uci: "f6e4", auto: false, paper: "BOOM! <b>6… Nxe4</b>! If 7. Bxd8 Bxf2+ 8. Ke2 Bg4# is checkmate!", shrimp: "MEOW-TRAPPED!! <b>6… Nxe4</b>!", levy: "<b>6… Nxe4</b>! If Bxd8, Bxf2+ Ke2 Bg4#!! PURE FILTH!" }
+        { uci: "f6e4", auto: false, paper: "BOOM! <b>6… Nxe4</b>! Hit <b>Next Line →</b> for the queen-sac mate vs 7. Bxd8!", shrimp: "MEOW-TRAPPED!! Hit Next Line for mate!", levy: "<b>6… Nxe4</b>! Hit Next Line for the mate!" }
+      ],
+      variations: [
+        {
+          name: "Queen Sac Mate (7. Bxd8)",
+          steps: [
+            { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4.", levy: "e4." },
+            { uci: "e7e5", auto: true,  paper: "1… e5.", shrimp: "e5.", levy: "e5." },
+            { uci: "g1f3", auto: true,  paper: "2. Nf3.", shrimp: "Nf3.", levy: "Nf3." },
+            { uci: "g8f6", auto: true,  paper: "2… Nf6.", shrimp: "Nf6.", levy: "Nf6." },
+            { uci: "f3e5", auto: true,  paper: "3. Nxe5.", shrimp: "Nxe5.", levy: "Nxe5." },
+            { uci: "b8c6", auto: true,  paper: "3… Nc6.", shrimp: "Nc6.", levy: "Nc6." },
+            { uci: "e5c6", auto: true,  paper: "4. Nxc6.", shrimp: "Nxc6.", levy: "Nxc6." },
+            { uci: "d7c6", auto: true,  paper: "4… dxc6.", shrimp: "dxc6.", levy: "dxc6." },
+            { uci: "d2d3", auto: true,  paper: "5. d3.", shrimp: "d3.", levy: "d3." },
+            { uci: "f8c5", auto: true,  paper: "5… Bc5.", shrimp: "Bc5.", levy: "Bc5." },
+            { uci: "c1g5", auto: true,  paper: "6. Bg5??", shrimp: "Bg5??", levy: "Bg5??" },
+            { uci: "f6e4", auto: false, paper: "<b>6… Nxe4!</b>", shrimp: "<b>6… Nxe4!</b>", levy: "<b>6… Nxe4!!</b>" },
+            { uci: "g5d8", auto: true,  paper: "Greedy White takes <b>7. Bxd8??</b> — punish immediately!", shrimp: "CHECKMATE IN 2!!", levy: "OH NO MY QUEEN — FINISH THEM!" },
+            { uci: "c5f2", auto: false, paper: "<b>7… Bxf2+!</b>", shrimp: "<b>7… Bxf2+!</b>", levy: "<b>7… Bxf2+!!</b>" },
+            { uci: "e1e2", auto: true,  paper: "8. Ke2 is forced! Mate in 1!", shrimp: "BONK!", levy: "DELIVER IT!" },
+            { uci: "c8g4", auto: false, paper: "<b>8… Bg4#</b>!! One of the nastiest traps in blitz history!", shrimp: "<b>8… Bg4#</b>!! MEOW-MATE!", levy: "<b>8… Bg4#</b>!! STAFFORD SPECIAL!!" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "aliengambit", cat: "Opening", icon: "👽", title: "Alien Gambit (Witty Alien)",
+      bio: "Sacrifice the knight on f7 against the Caro-Kann for pure cosmic chaos!",
+      startFen: null, flip: false,
+      steps: [
+        { uci: "e2e4", auto: false, paper: "Open with <b>1. e4</b> — hunting for a Caro-Kann victim!", shrimp: "Alien beam charging: <b>1. e4</b>!", levy: "<b>1. e4</b> — praying they play the Caro-Kann!" },
+        { uci: "c7c6", auto: true,  paper: "Black plays <b>1… c6</b>! Lock on target!", shrimp: "Target acquired!", levy: "OH THEY PLAYED THE CARO-KANN!" },
+        { uci: "d2d4", auto: false, paper: "Claim the center with <b>2. d4</b>.", shrimp: "March forward: <b>2. d4</b>!", levy: "<b>2. d4</b>!" },
+        { uci: "d7d5", auto: true,  paper: "2… d5 — defend e4 with Nc3!", shrimp: "Horse up!", levy: "Classical Nc3!" },
+        { uci: "b1c3", auto: false, paper: "Play <b>3. Nc3</b>.", shrimp: "<b>3. Nc3</b>!", levy: "<b>3. Nc3</b>!" },
+        { uci: "d5e4", auto: true,  paper: "3… dxe4 — recapture cleanly!", shrimp: "Chomp e4!", levy: "Take it back!" },
+        { uci: "c3e4", auto: false, paper: "Play <b>4. Nxe4</b>.", shrimp: "Nom: <b>4. Nxe4</b>!", levy: "<b>4. Nxe4</b>!" },
+        { uci: "g8f6", auto: true,  paper: "4… Nf6! Skip Nxf6+ — launch the <b>Alien Gambit</b>!", shrimp: "OHH TIME FOR SPACE CHAOS!", levy: "DON'T TAKE ON f6 — PLAY <b>5. Ng5!!</b>" },
+        { uci: "e4g5", auto: false, paper: "Play <b>5. Ng5!</b> eyeballing f7 from outer space!", shrimp: "UFO parked on g5: <b>5. Ng5</b>!", levy: "<b>5. Ng5!!</b> Setting up pure disrespect!" },
+        { uci: "h7h6", auto: true,  paper: "Black kicks the knight with <b>5… h6?</b> — BRILLIANT COZ I SAID SO!", shrimp: "SAC THE HORSE!!", levy: "OH NO MY KNIGHT — UNLEASH <b>6. Nxf7!!</b>" },
+        { uci: "g5f7", auto: false, paper: "<b>6. Nxf7!!</b> The Alien Gambit! Rip open the king and fork Q + R!", shrimp: "ABDUCTED!! <b>6. Nxf7</b>!", levy: "<b>6. Nxf7!!</b> THE ALIEN GAMBIT!!" },
+        { uci: "e8f7", auto: true,  paper: "7. Nf3 follows — massive attack, Bc4/Qd3/Ne5 coming! Hit <b>Next Line →</b> for more!", shrimp: "King trapped outside! Hit Next Line!", levy: "King stuck in the open! Hit Next Line!" },
+        { uci: "g1f3", auto: false, paper: "Play <b>7. Nf3!</b> preparing Ne5+ &amp; Bc4! Brilliant coz I said so! 👽", shrimp: "<b>7. Nf3</b>! Aliens win!", levy: "<b>7. Nf3!</b> Pure Witty Alien terror!" }
+      ],
+      variations: [
+        {
+          name: "vs. 4… Nd7",
+          steps: [
+            { uci: "e2e4", auto: false, paper: "<b>1. e4</b>.", shrimp: "<b>1. e4</b>!", levy: "<b>1. e4</b>!" },
+            { uci: "c7c6", auto: true,  paper: "1… c6.", shrimp: "c6.", levy: "c6." },
+            { uci: "d2d4", auto: false, paper: "<b>2. d4</b>.", shrimp: "<b>2. d4</b>!", levy: "<b>2. d4</b>!" },
+            { uci: "d7d5", auto: true,  paper: "2… d5.", shrimp: "d5.", levy: "d5." },
+            { uci: "b1c3", auto: false, paper: "<b>3. Nc3</b>.", shrimp: "<b>3. Nc3</b>!", levy: "<b>3. Nc3</b>!" },
+            { uci: "d5e4", auto: true,  paper: "3… dxe4.", shrimp: "dxe4.", levy: "dxe4." },
+            { uci: "c3e4", auto: false, paper: "<b>4. Nxe4</b>.", shrimp: "<b>4. Nxe4</b>!", levy: "<b>4. Nxe4</b>!" },
+            { uci: "b8d7", auto: true,  paper: "Black avoids Nf6 with <b>4… Nd7</b> (Karpov). Still go <b>Ng5</b>!", shrimp: "Same UFO square!", levy: "Doesn't matter — STILL <b>5. Ng5!</b>" },
+            { uci: "e4g5", auto: false, paper: "<b>5. Ng5!</b> Threatening Ne6 (trapping the queen!) and Nxf7!", shrimp: "<b>5. Ng5</b>! Queen trap armed!", levy: "<b>5. Ng5!</b> Threatening Ne6!!" },
+            { uci: "g8f6", auto: true,  paper: "Black plays <b>5… Ngf6</b> — go straight for Bc4 or Bd3!", shrimp: "Fire the bishop!", levy: "Keep piling straight onto f7!" },
+            { uci: "f1c4", auto: false, paper: "<b>6. Bc4!</b> Attacking f7 immediately — if e6, Black's position feels cramped &amp; spicy!", shrimp: "LASER ON f7: <b>6. Bc4</b>!", levy: "<b>6. Bc4!</b> Alien energy at 100%!" }
+          ]
+        },
+        {
+          name: "vs. 5… h6 6. Nxf7 Qd5?",
+          steps: [
+            { uci: "e2e4", auto: false, paper: "<b>1. e4</b>.", shrimp: "<b>1. e4</b>!", levy: "<b>1. e4</b>!" },
+            { uci: "c7c6", auto: true,  paper: "1… c6.", shrimp: "c6.", levy: "c6." },
+            { uci: "d2d4", auto: false, paper: "<b>2. d4</b>.", shrimp: "<b>2. d4</b>!", levy: "<b>2. d4</b>!" },
+            { uci: "d7d5", auto: true,  paper: "2… d5.", shrimp: "d5.", levy: "d5." },
+            { uci: "b1c3", auto: false, paper: "<b>3. Nc3</b>.", shrimp: "<b>3. Nc3</b>!", levy: "<b>3. Nc3</b>!" },
+            { uci: "d5e4", auto: true,  paper: "3… dxe4.", shrimp: "dxe4.", levy: "dxe4." },
+            { uci: "c3e4", auto: false, paper: "<b>4. Nxe4</b>.", shrimp: "<b>4. Nxe4</b>!", levy: "<b>4. Nxe4</b>!" },
+            { uci: "g8f6", auto: true,  paper: "4… Nf6.", shrimp: "Nf6.", levy: "Nf6." },
+            { uci: "e4g5", auto: false, paper: "<b>5. Ng5!</b>", shrimp: "<b>5. Ng5</b>!", levy: "<b>5. Ng5!</b>" },
+            { uci: "h7h6", auto: true,  paper: "5… h6.", shrimp: "h6.", levy: "h6." },
+            { uci: "g5f7", auto: false, paper: "<b>6. Nxf7!</b>", shrimp: "<b>6. Nxf7</b>!", levy: "<b>6. Nxf7!!</b>" },
+            { uci: "d8d5", auto: true,  paper: "Black refuses the knight and tries <b>6… Qd5?</b> — just grab the rook on h8!", shrimp: "FREE ROOK!!", levy: "Free rook AND attack!" },
+            { uci: "f7h8", auto: false, paper: "<b>7. Nxh8</b> — up a full exchange + pawn with a raging king attack! 👽", shrimp: "YOINK!! <b>7. Nxh8</b>!", levy: "<b>7. Nxh8!</b> Free rook from Mars!" }
+          ]
+        }
       ]
     },
     {
@@ -7628,7 +8116,29 @@
 
     let initialized = false;
     let curLesson = LESSONS[0];
+    let varIdx = 0;
     let stepIdx = 0;
+    function getLessonLines(lesson = curLesson) {
+      return [{ name: "Main Line", steps: lesson.steps }, ...(lesson.variations || [])];
+    }
+    function getCurSteps() {
+      const lines = getLessonLines(curLesson);
+      return (lines[varIdx] || lines[0]).steps;
+    }
+    function renderVarBar() {
+      const bar = document.getElementById("lnVarBar");
+      if (!bar) return;
+      if (vsCoachActive || trainerActive || mistakesActive) { bar.style.display = "none"; return; }
+      const lines = getLessonLines(curLesson);
+      if (lines.length <= 1) { bar.style.display = "none"; bar.innerHTML = ""; return; }
+      bar.style.display = "flex";
+      bar.innerHTML = lines.map((ln, i) =>
+        `<button type="button" class="pz-chip${i === varIdx ? " active" : ""}" data-lnvar="${i}">${i === 0 ? "★ " : ""}${ln.name}</button>`
+      ).join("");
+      bar.querySelectorAll("[data-lnvar]").forEach(btn => {
+        btn.addEventListener("click", () => loadLesson(curLesson.id, Number(btn.dataset.lnvar)));
+      });
+    }
     let lessonToken = 0;
     let state = createStartState();
     let flipped = false;
@@ -7651,6 +8161,15 @@
     let trRight = 0;
     let trWrong = 0;
     let trHadMiss = false;
+    // Learn from your Mistakes (FREE Blunder Shield)
+    const MISTAKES_STORE = "paperchess_mistakes_v1";
+    let mistakes = [];
+    try { mistakes = JSON.parse(localStorage.getItem(MISTAKES_STORE) || "[]") || []; } catch {}
+    let mistakesActive = false;
+    let msFilter = "all";
+    let curMistake = null;
+    let msSolvedCur = false;
+    let msShowPlayed = true;
     // Vs. Coach state (plays against whichever coach you picked in Analyze / Settings!)
     const VC_DIFFS = {
       easy:   { label: "Easy",   elo: 600,  sfDepth: 2, jsDepth: 1, randomChance: 0.32, blunderCp: 420 },
@@ -7949,7 +8468,7 @@
         });
       }
 
-      const curStep = curLesson.steps[stepIdx];
+      const curStep = getCurSteps()[stepIdx];
       const interactive = vsCoachActive
         ? (!vcGameOver && !vcThinking && state.turn === vcSide)
         : trainerActive
@@ -7985,6 +8504,27 @@
       }
 
       updateVcEvalBar();
+      if (mistakesActive) {
+        const solvedCnt = mistakes.filter(x => x.solved).length;
+        document.getElementById("lnProgressBadge").textContent = `${solvedCnt}/${mistakes.length}`;
+        if (!curMistake) {
+          document.getElementById("lnSubtitle").textContent = "No mistakes loaded yet — analyze a game!";
+          document.getElementById("lnMoveLine").textContent = "—";
+          document.getElementById("lnDoneTag").textContent = "Waiting";
+          document.getElementById("btnLnPrev").disabled = true;
+          document.getElementById("btnLnNext").textContent = "Pull from Review →";
+          return;
+        }
+        const sideLbl = curMistake.color === "w" ? "White" : "Black";
+        document.getElementById("lnSubtitle").textContent = msSolvedCur
+          ? `Fixed! Best was ${curMistake.bestSan}`
+          : `Find better than ${curMistake.playedSan} (${sideLbl} to move)`;
+        document.getElementById("lnMoveLine").textContent = `${curMistake.playedSan} → ${msSolvedCur ? curMistake.bestSan : "?"}`;
+        document.getElementById("lnDoneTag").textContent = msSolvedCur ? "✓ Fixed" : "Unsolved";
+        document.getElementById("btnLnPrev").disabled = false;
+        document.getElementById("btnLnNext").textContent = msSolvedCur ? "Next Mistake →" : "Show Answer →";
+        return;
+      }
       if (trainerActive && trOpening) {
         const done = trStep >= trOpening.moves.length;
         document.getElementById("lnSubtitle").textContent = done
@@ -7997,30 +8537,41 @@
         return;
       }
 
-      document.getElementById("lnSubtitle").textContent = stepIdx >= curLesson.steps.length
-        ? "Lesson Complete! 🎉"
-        : `Step ${stepIdx + 1} / ${curLesson.steps.length} · ${curStep.auto ? "Demonstrating…" : `Your turn (${state.turn === "w" ? "White" : "Black"})`}`;
+      renderVarBar();
+      const cSteps = getCurSteps();
+      const lines = getLessonLines(curLesson);
+      const hasNextVar = varIdx + 1 < lines.length;
+      const lineDone = stepIdx >= cSteps.length;
+      document.getElementById("lnSubtitle").textContent = lineDone
+        ? (hasNextVar ? `${lines[varIdx].name} Complete! · ${lines.length - varIdx - 1} more line${lines.length - varIdx - 1 === 1 ? "" : "s"}` : "Lesson Complete! 🎉")
+        : `${lines.length > 1 ? lines[varIdx].name + " · " : ""}Step ${stepIdx + 1} / ${cSteps.length} · ${cSteps[stepIdx]?.auto ? "Demonstrating…" : `Your turn (${state.turn === "w" ? "White" : "Black"})`}`;
       document.getElementById("lnMoveLine").textContent = playedSans.length ? playedSans.join(" ") : "—";
       document.getElementById("lnDoneTag").textContent = doneIds.includes(curLesson.id) ? "✓ Completed" : "In progress";
       document.getElementById("btnLnPrev").disabled = stepIdx === 0;
-      document.getElementById("btnLnNext").textContent = stepIdx >= curLesson.steps.length ? "Next Lesson →" : "Next Step →";
+      document.getElementById("btnLnNext").textContent = lineDone
+        ? (hasNextVar ? `Next Line (${varIdx + 2}/${lines.length}) →` : "Next Lesson →")
+        : "Next Step →";
     }
 
     function showCurrentStepCoach() {
-      const st = curLesson.steps[stepIdx];
+      const cSteps = getCurSteps();
+      const lines = getLessonLines(curLesson);
+      const st = cSteps[stepIdx];
       if (!st) {
         const c = COACHES[activeCoachId] || COACHES.paper;
+        const nextLn = lines[varIdx + 1];
+        const nextTxt = nextLn ? ` Hit <b>Next Line →</b> for <b>${nextLn.name}</b>!` : "";
         coachSpeak(c.id === "shrimp"
-          ? `PURRR! You finished <b>${curLesson.title}</b>! Extra treats earned!`
+          ? `PURRR! You finished <b>${lines[varIdx].name}</b>!${nextTxt}`
           : c.id === "levy"
-            ? `BOOM! Lesson <b>${curLesson.title}</b> crushed! Now go farm Elo with it!`
-            : `Great work completing <b>${curLesson.title}</b>. Pick the next lesson anytime!`);
-        document.getElementById("lnStepNote").innerHTML = `<strong>Completed!</strong>You finished all steps in ${curLesson.title}.`;
+            ? `BOOM! <b>${lines[varIdx].name}</b> crushed!${nextTxt}`
+            : `Great work completing <b>${lines[varIdx].name}</b>!${nextTxt || " Pick the next lesson anytime!"}`);
+        document.getElementById("lnStepNote").innerHTML = `<strong>${nextLn ? "Line Complete!" : "Completed!"}</strong>${nextLn ? `Up next: ${nextLn.name}` : `You finished all lines in ${curLesson.title}.`}`;
         return;
       }
       const line = st[activeCoachId] || st.paper;
       coachSpeak(line);
-      document.getElementById("lnStepNote").innerHTML = `<strong>Step ${stepIdx + 1} / ${curLesson.steps.length}</strong>${line}`;
+      document.getElementById("lnStepNote").innerHTML = `<strong>${lines.length > 1 ? lines[varIdx].name + " · " : ""}Step ${stepIdx + 1} / ${cSteps.length}</strong>${line}`;
       if (annots) {
         if (!st.auto) {
           const [fr, fc] = sqToRC(st.uci.slice(0, 2));
@@ -8033,21 +8584,22 @@
     }
 
     function applyLessonStep(animateFx = false) {
-      const st = curLesson.steps[stepIdx]; if (!st) return;
+      const cSteps = getCurSteps();
+      const st = cSteps[stepIdx]; if (!st) return;
       const leg = generateLegalMoves(state);
       const mv = uciToMove(leg, st.uci); if (!mv) return;
       playedSans.push(moveToSan(state, mv, leg));
       state = applyMoveFast(state, mv);
       stepIdx++;
       if (animateFx && !st.auto) {
-        Sound.badge(stepIdx >= curLesson.steps.length ? "brilliant" : "great");
-        playFx(mv.tr, mv.tc, stepIdx >= curLesson.steps.length ? "brilliant" : "great");
+        Sound.badge(stepIdx >= cSteps.length ? "brilliant" : "great");
+        playFx(mv.tr, mv.tc, stepIdx >= cSteps.length ? "brilliant" : "great");
       } else {
         if (inCheck(state.board, state.turn)) Sound.check();
         else if (mv.captured) Sound.capture();
         else Sound.move();
       }
-      if (stepIdx >= curLesson.steps.length && !doneIds.includes(curLesson.id)) {
+      if (stepIdx >= cSteps.length && !doneIds.includes(curLesson.id)) {
         doneIds.push(curLesson.id);
         saveDone();
         renderLessonList();
@@ -8058,20 +8610,23 @@
       showCurrentStepCoach();
 
       // Auto-play opponent/demo steps smoothly
-      const nextSt = curLesson.steps[stepIdx];
+      const nextSt = cSteps[stepIdx];
       if (nextSt && nextSt.auto) {
         const tok = lessonToken;
         setTimeout(() => {
-          if (tok === lessonToken && curLesson.steps[stepIdx] === nextSt) applyLessonStep(false);
+          if (tok === lessonToken && getCurSteps()[stepIdx] === nextSt) applyLessonStep(false);
         }, 720);
       }
     }
 
-    function loadLesson(id) {
+    function loadLesson(id, nextVarIdx = 0) {
       lessonToken++;
       clearFx();
       if (annots) { annots.clear(); annots.setHint(null); }
       curLesson = LESSONS.find(l => l.id === id) || LESSONS[0];
+      const lines = getLessonLines(curLesson);
+      varIdx = Math.max(0, Math.min(lines.length - 1, nextVarIdx));
+      const cSteps = getCurSteps();
       state = curLesson.startFen ? fenToState(curLesson.startFen) : createStartState();
       stepIdx = 0;
       playedSans = [];
@@ -8083,11 +8638,12 @@
       document.getElementById("lnCatPill").textContent = curLesson.cat;
       document.getElementById("lnTitle").textContent = curLesson.title;
       renderLessonList();
+      renderVarBar();
       renderBoard();
       showCurrentStepCoach();
-      if (curLesson.steps[0]?.auto) {
+      if (cSteps[0]?.auto) {
         const tok = lessonToken;
-        setTimeout(() => { if (tok === lessonToken && stepIdx === 0 && curLesson.id === id) applyLessonStep(false); }, 650);
+        setTimeout(() => { if (tok === lessonToken && stepIdx === 0 && curLesson.id === id && varIdx === nextVarIdx) applyLessonStep(false); }, 650);
       }
     }
 
@@ -8099,6 +8655,24 @@
           if (matches.length) {
             const pick = matches.find(m => m.promo === "q") || matches[0];
             playVsCoachMove(pick, false);
+            return;
+          }
+        }
+        const p = state.board[r][c];
+        if (p && pieceColor(p) === state.turn) {
+          selectedSq = [r, c];
+          legalForSelected = generateLegalMoves(state).filter(m => m.fr === r && m.fc === c);
+        } else { selectedSq = null; legalForSelected = []; }
+        renderBoard();
+        return;
+      }
+      if (mistakesActive) {
+        if (!curMistake || msSolvedCur) return;
+        if (selectedSq) {
+          const matches = legalForSelected.filter(m => m.tr === r && m.tc === c);
+          if (matches.length) {
+            const pick = matches.find(m => m.promo === "q") || matches[0];
+            checkMistakeMove(pick);
             return;
           }
         }
@@ -8124,7 +8698,7 @@
         renderBoard();
         return;
       }
-      const curStep = curLesson.steps[stepIdx];
+      const curStep = getCurSteps()[stepIdx];
       if (!curStep || curStep.auto) return;
       if (selectedSq) {
         const matches = legalForSelected.filter(m => m.tr === r && m.tc === c);
@@ -8141,10 +8715,12 @@
     function onPiecePointerDown(ev, r, c, el) {
       if (vsCoachActive) {
         if (ev.button !== 0 || vcGameOver || vcThinking || state.turn !== vcSide) return;
+      } else if (mistakesActive) {
+        if (ev.button !== 0 || !curMistake || msSolvedCur) return;
       } else if (trainerActive) {
         if (ev.button !== 0 || !trOpening || trStep >= trOpening.moves.length || state.turn !== trSide) return;
       } else {
-        const curStep = curLesson.steps[stepIdx];
+        const curStep = getCurSteps()[stepIdx];
         if (ev.button !== 0 || !curStep || curStep.auto) return;
       }
       ev.preventDefault();
@@ -8152,15 +8728,30 @@
       legalForSelected = generateLegalMoves(state).filter(m => m.fr === r && m.fc === c);
       const rect = wrapEl.getBoundingClientRect();
       const sqSize = rect.width / 8;
-      el.classList.add("dragging"); el.setPointerCapture(ev.pointerId);
+      el.classList.add("dragging");
+      try { el.setPointerCapture(ev.pointerId); } catch {}
       dragInfo = { el, moved: false, startX: ev.clientX, startY: ev.clientY };
       const onMove = e => {
         if (!dragInfo) return;
         if (Math.hypot(e.clientX - dragInfo.startX, e.clientY - dragInfo.startY) > 4) dragInfo.moved = true;
         el.style.transform = `translate(${e.clientX - rect.left - sqSize / 2}px, ${e.clientY - rect.top - sqSize / 2}px) scale(1.12)`;
       };
+      const cleanUp = () => {
+        el.removeEventListener("pointermove", onMove);
+        el.removeEventListener("pointerup", onUp);
+        el.removeEventListener("pointercancel", onCancel);
+        el.removeEventListener("lostpointercapture", onCancel);
+        window.removeEventListener("pointerup", onUp);
+      };
+      const onCancel = () => {
+        cleanUp();
+        if (!dragInfo) return;
+        dragInfo = null;
+        el.classList.remove("dragging");
+        renderBoard();
+      };
       const onUp = e => {
-        el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerup", onUp); el.removeEventListener("pointercancel", onUp);
+        cleanUp();
         const info = dragInfo; dragInfo = null; el.classList.remove("dragging");
         if (!info || !info.moved) { renderBoard(); return; }
         const vc = Math.floor((e.clientX - rect.left) / sqSize);
@@ -8172,6 +8763,9 @@
             if (vsCoachActive) {
               const all = legalForSelected.filter(x => x.tr === tr && x.tc === tc);
               playVsCoachMove(all.find(x => x.promo === "q") || mv, false);
+            } else if (mistakesActive) {
+              const all = legalForSelected.filter(x => x.tr === tr && x.tc === tc);
+              checkMistakeMove(all.find(x => x.promo === "q") || mv);
             } else if (trainerActive) checkTrainerMove(mv);
             else checkLessonMove(mv);
             return;
@@ -8179,11 +8773,11 @@
         }
         renderBoard();
       };
-      el.addEventListener("pointermove", onMove); el.addEventListener("pointerup", onUp); el.addEventListener("pointercancel", onUp);
+      el.addEventListener("pointermove", onMove); el.addEventListener("pointerup", onUp); el.addEventListener("pointercancel", onCancel); el.addEventListener("lostpointercapture", onCancel); window.addEventListener("pointerup", onUp);
     }
 
     function checkLessonMove(mv) {
-      const curStep = curLesson.steps[stepIdx];
+      const curStep = getCurSteps()[stepIdx];
       if (!curStep) return;
       if (moveToUci(mv).slice(0, 4) === curStep.uci.slice(0, 4)) {
         applyLessonStep(true);
@@ -8195,6 +8789,203 @@
           : c.id === "levy"
             ? `Nope! Not that one—follow the arrow and play <b>${curStep.uci.slice(0, 2)} → ${curStep.uci.slice(2, 4)}</b>!`
             : `Not quite—follow the highlighted arrow from <b>${curStep.uci.slice(0, 2)}</b> to <b>${curStep.uci.slice(2, 4)}</b>.`);
+        selectedSq = null; legalForSelected = [];
+        renderBoard();
+      }
+    }
+
+    /* ── Learn from your Mistakes (FREE Blunder Shield) ── */
+    function saveMistakes() {
+      try { localStorage.setItem(MISTAKES_STORE, JSON.stringify(mistakes.slice(0, 80))); } catch {}
+    }
+    function recordGameMistakes(result) {
+      if (!result || !Array.isArray(result.moves)) return 0;
+      const w = result.headers?.White || "White";
+      const b = result.headers?.Black || "Black";
+      const title = `${w} vs. ${b}`;
+      let added = 0;
+      const existing = new Set(mistakes.map(x => `${x.fen}|${x.playedUci}`));
+      for (const m of result.moves) {
+        if (!["blunder", "worst", "mistake", "miss"].includes(m.badge)) continue;
+        const bestUci = m.topLines?.[0]?.firstUci || "";
+        const playedUci = moveToUci(m);
+        if (!bestUci || bestUci.slice(0, 4) === playedUci.slice(0, 4)) continue;
+        const fen = stateToFen(m.prevState);
+        const key = `${fen}|${playedUci}`;
+        if (existing.has(key)) continue;
+        existing.add(key);
+        let principle = "";
+        try {
+          const pr = typeof detectMovePrinciple === "function" ? detectMovePrinciple(m) : null;
+          if (pr?.label) principle = pr.label;
+        } catch {}
+        mistakes.unshift({
+          id: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          fen,
+          color: m.color,
+          playedUci,
+          playedSan: m.san,
+          bestUci,
+          bestSan: m.bestMoveSan || bestUci,
+          cls: m.badge === "worst" ? "blunder" : m.badge,
+          lossCp: m.lossCp || 0,
+          principle,
+          gameTitle: title,
+          ply: m.ply || 0,
+          solved: false
+        });
+        added++;
+      }
+      if (mistakes.length > 80) mistakes = mistakes.slice(0, 80);
+      if (added) saveMistakes();
+      if (initialized) renderMistakeList();
+      return added;
+    }
+    function getFilteredMistakes() {
+      return mistakes.filter(m => {
+        if (msFilter === "all") return true;
+        if (msFilter === "unsolved") return !m.solved;
+        return m.cls === msFilter;
+      });
+    }
+    function renderMistakeList() {
+      const box = document.getElementById("msList");
+      const statsEl = document.getElementById("msStatsTxt");
+      const pctEl = document.getElementById("msPctTxt");
+      const barEl = document.getElementById("msBarFill");
+      const solved = mistakes.filter(m => m.solved).length;
+      const pct = mistakes.length ? Math.round((solved / mistakes.length) * 100) : 0;
+      if (statsEl) statsEl.textContent = `${solved} / ${mistakes.length} fixed`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (barEl) barEl.style.width = `${pct}%`;
+      document.querySelectorAll("#msFilterPills [data-msfilt]").forEach(b => b.classList.toggle("active", b.dataset.msfilt === msFilter));
+      if (!box) return;
+      const list = getFilteredMistakes();
+      if (!list.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:10px 4px;line-height:1.45;">${mistakes.length ? "No mistakes match this filter — nice!" : "No mistakes saved yet! Analyze any game (or hit <b>Pull from Review</b> above) and every blunder, mistake &amp; miss shows up here for free."}</div>`;
+        return;
+      }
+      const glyph = m => m.solved ? "✓" : (m.cls === "blunder" ? "??" : m.cls === "miss" ? "✕" : "?");
+      box.innerHTML = list.map(m => {
+        const drop = m.lossCp ? `-${(m.lossCp / 100).toFixed(1)}` : "";
+        const active = curMistake && curMistake.id === m.id;
+        return `
+          <button type="button" class="mistake-row${active ? " active" : ""}${m.solved ? " solved" : ""}" data-msid="${m.id}">
+            <span class="ms-badge ${m.solved ? "solved" : m.cls}">${glyph(m)}</span>
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span>${m.playedSan} → ${m.solved ? m.bestSan : "?"}</span>
+                <span style="font-size:10.5px;color:#fca5a5;">${m.solved ? "FIXED" : drop}</span>
+              </div>
+              <div style="font-size:10.5px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.gameTitle} · Move ${Math.ceil((m.ply || 1) / 2)}</div>
+            </div>
+          </button>`;
+      }).join("");
+      box.querySelectorAll("[data-msid]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const found = mistakes.find(x => x.id === btn.dataset.msid);
+          if (found) startMistakeDrill(found);
+        });
+      });
+    }
+    function mistakePick(kind, vars = {}) {
+      const bank = (window.PaperChessLines?.MISTAKE_LINES || {})[activeCoachId] || window.PaperChessLines?.MISTAKE_LINES?.paper;
+      const arr = bank?.[kind] || [];
+      let tpl = arr.length ? arr[Math.floor(Math.random() * arr.length)] : "";
+      for (const [k, v] of Object.entries(vars)) tpl = tpl.replaceAll(`{${k}}`, String(v ?? ""));
+      return tpl;
+    }
+    function startMistakeDrill(m) {
+      lessonToken++;
+      vcTok++;
+      clearFx();
+      if (annots) { annots.clear(); annots.setHint(null); }
+      mistakesActive = true;
+      trainerActive = false;
+      vsCoachActive = false;
+      curMistake = m || null;
+      msSolvedCur = !!m?.solved;
+      msShowPlayed = true;
+      selectedSq = null;
+      legalForSelected = [];
+      if (!m) {
+        state = createStartState();
+        flipped = false;
+        document.getElementById("lnIcon").textContent = "🛡";
+        document.getElementById("lnCatPill").textContent = "BLUNDER SHIELD";
+        document.getElementById("lnTitle").textContent = "Learn from your Mistakes";
+        coachSpeak(mistakePick("empty"));
+        updateCoords();
+        renderMistakeList();
+        renderBoard();
+        return;
+      }
+      state = fenToState(m.fen);
+      flipped = m.color === "b";
+      updateCoords();
+      document.getElementById("lnIcon").textContent = "🛡";
+      document.getElementById("lnCatPill").textContent = m.cls.toUpperCase();
+      document.getElementById("lnTitle").textContent = m.gameTitle;
+      const side = m.color === "w" ? "White" : "Black";
+      const drop = m.lossCp ? ` (-${(m.lossCp / 100).toFixed(1)})` : "";
+      const pTxt = m.principle ? ` <i>(${m.principle})</i>` : "";
+      const vars = { side, played: m.playedSan, best: m.bestSan, drop, p: pTxt };
+      coachSpeak(mistakePick(m.solved ? "alreadySolved" : "intro", vars));
+      if (annots && m.playedUci && msShowPlayed && !m.solved) {
+        const [pfr, pfc] = sqToRC(m.playedUci.slice(0, 2));
+        const [ptr, ptc] = sqToRC(m.playedUci.slice(2, 4));
+        annots.setHint({ fr: pfr, fc: pfc, tr: ptr, tc: ptc, color: "red" });
+      }
+      renderMistakeList();
+      renderBoard();
+    }
+    function showMistakeHint(reveal = false) {
+      if (!curMistake) return;
+      const [fr, fc] = sqToRC(curMistake.bestUci.slice(0, 2));
+      const [tr, tc] = sqToRC(curMistake.bestUci.slice(2, 4));
+      if (annots) annots.setHint({ fr, fc, tr, tc, color: "green" });
+      const vars = { from: curMistake.bestUci.slice(0, 2), to: curMistake.bestUci.slice(2, 4), best: curMistake.bestSan, played: curMistake.playedSan };
+      if (reveal) {
+        const leg = generateLegalMoves(state);
+        const mv = uciToMove(leg, curMistake.bestUci);
+        if (mv) {
+          state = applyMoveFast(state, mv);
+          msSolvedCur = true;
+          playFx(mv.tr, mv.tc, "best");
+          Sound.badge("best");
+          coachSpeak(mistakePick("reveal", vars));
+          renderBoard();
+        }
+      } else {
+        coachSpeak(mistakePick("hint", vars));
+      }
+    }
+    function checkMistakeMove(mv) {
+      if (!curMistake) return;
+      const uci = moveToUci(mv);
+      const vars = { best: curMistake.bestSan, played: curMistake.playedSan };
+      if (uci.slice(0, 4) === curMistake.bestUci.slice(0, 4)) {
+        state = applyMoveFast(state, mv);
+        msSolvedCur = true;
+        if (!curMistake.solved) {
+          curMistake.solved = true;
+          saveMistakes();
+        }
+        Sound.badge("brilliant");
+        playFx(mv.tr, mv.tc, "best");
+        if (annots) annots.setHint(null);
+        selectedSq = null; legalForSelected = [];
+        coachSpeak(mistakePick("solved", vars));
+        renderMistakeList();
+        renderBoard();
+      } else if (uci.slice(0, 4) === curMistake.playedUci.slice(0, 4)) {
+        Sound.lose();
+        coachSpeak(mistakePick("repeatBlunder", vars));
+        selectedSq = null; legalForSelected = [];
+        renderBoard();
+      } else {
+        Sound.lose();
+        coachSpeak(mistakePick("wrong", vars));
         selectedSq = null; legalForSelected = [];
         renderBoard();
       }
@@ -8522,17 +9313,29 @@
           document.querySelectorAll("[data-lnside]").forEach(t => t.classList.toggle("active", t === btn));
           document.querySelectorAll("#view-learn .side-pane").forEach(p => p.classList.toggle("active", p.id === `lnpane-${btn.dataset.lnside}`));
           if (btn.dataset.lnside === "vscoach") {
+            mistakesActive = false;
             startVsCoach();
+          } else if (btn.dataset.lnside === "mistakes") {
+            vsCoachActive = false; vcTok++;
+            trainerActive = false;
+            mistakesActive = true;
+            if (!mistakes.length && game) recordGameMistakes(game);
+            const list = getFilteredMistakes();
+            startMistakeDrill(list.find(x => !x.solved) || list[0] || null);
           } else if (btn.dataset.lnside === "trainer") {
             vsCoachActive = false; vcTok++;
+            mistakesActive = false;
             trainerActive = true;
             renderTrainerList();
             if (!trOpening) startOpeningDrill(BOOK_LINES.find(o => o.moves.length >= 4) || BOOK_LINES[0]);
             else startOpeningDrill(trOpening);
           } else if (btn.dataset.lnside === "lessons") {
             vsCoachActive = false; vcTok++;
+            mistakesActive = false;
             trainerActive = false;
             loadLesson(curLesson.id);
+          } else if (btn.dataset.lnside === "guide") {
+            if (typeof SkillsApp !== "undefined") SkillsApp.renderVault();
           }
         });
       });
@@ -8572,6 +9375,7 @@
           localStorage.setItem(COACH_KEY, activeCoachId);
           syncVsCoachPreview();
           if (vsCoachActive) { syncCoachHeader(); renderBoard(); coachSpeak(vcPick("start")); }
+          else if (mistakesActive) { syncCoachHeader(); startMistakeDrill(curMistake); }
           else if (trainerActive) syncCoachHeader();
           else showCurrentStepCoach();
           if (game) updateCoachUI(currentPly > 0 ? game.moves[currentPly - 1] : null);
@@ -8579,8 +9383,12 @@
       });
 
       document.getElementById("btnLnFlip").addEventListener("click", () => { flipped = !flipped; updateCoords(); renderBoard(); if (annots) annots.render(); });
-      document.getElementById("btnLnHint").addEventListener("click", () => vsCoachActive ? showVsCoachHint() : (trainerActive ? showTrainerHint() : showCurrentStepCoach()));
+      document.getElementById("btnLnHint").addEventListener("click", () => mistakesActive ? showMistakeHint(false) : (vsCoachActive ? showVsCoachHint() : (trainerActive ? showTrainerHint() : showCurrentStepCoach())));
       document.getElementById("btnLnPrev").addEventListener("click", () => {
+        if (mistakesActive) {
+          if (curMistake) startMistakeDrill(curMistake);
+          return;
+        }
         if (vsCoachActive) {
           if (!vcHistory.length || vcThinking) return;
           const stepsBack = (vcHistory.length >= 2 && state.turn === vcSide) ? 2 : 1;
@@ -8614,11 +9422,13 @@
           return;
         }
         if (stepIdx <= 0) return;
+        const keepVar = varIdx;
         const target = Math.max(0, stepIdx - 1);
-        loadLesson(curLesson.id);
+        loadLesson(curLesson.id, keepVar);
         lessonToken++; // cancel auto step timer
+        const cSteps = getCurSteps();
         for (let i = 0; i < target; i++) {
-          const st = curLesson.steps[i];
+          const st = cSteps[i];
           const leg = generateLegalMoves(state);
           const mv = uciToMove(leg, st.uci);
           if (!mv) break;
@@ -8629,6 +9439,20 @@
         renderBoard(); showCurrentStepCoach();
       });
       document.getElementById("btnLnNext").addEventListener("click", () => {
+        if (mistakesActive) {
+          if (!curMistake) {
+            if (game) recordGameMistakes(game);
+            const first = getFilteredMistakes()[0] || null;
+            startMistakeDrill(first);
+            return;
+          }
+          if (!msSolvedCur) { showMistakeHint(true); return; }
+          const list = getFilteredMistakes();
+          const idx = list.findIndex(x => x.id === curMistake.id);
+          const next = list.slice(idx + 1).find(x => !x.solved) || list[(idx + 1) % list.length];
+          startMistakeDrill(next || null);
+          return;
+        }
         if (vsCoachActive) { startVsCoach(); return; }
         if (trainerActive && trOpening) {
           if (trStep >= trOpening.moves.length) {
@@ -8650,19 +9474,44 @@
           }
           return;
         }
-        if (stepIdx >= curLesson.steps.length) {
-          const idx = LESSONS.findIndex(l => l.id === curLesson.id);
-          loadLesson(LESSONS[(idx + 1) % LESSONS.length].id);
+        const cSteps = getCurSteps();
+        const lines = getLessonLines(curLesson);
+        if (stepIdx >= cSteps.length) {
+          if (varIdx + 1 < lines.length) {
+            loadLesson(curLesson.id, varIdx + 1);
+          } else {
+            const idx = LESSONS.findIndex(l => l.id === curLesson.id);
+            loadLesson(LESSONS[(idx + 1) % LESSONS.length].id, 0);
+          }
         } else {
           applyLessonStep(true);
         }
       });
 
+      document.querySelectorAll("#msFilterPills [data-msfilt]").forEach(btn => {
+        btn.addEventListener("click", () => { msFilter = btn.dataset.msfilt; renderMistakeList(); });
+      });
+      document.getElementById("btnMsImport")?.addEventListener("click", () => {
+        if (!game) { coachSpeak("Analyze a game first in the <b>Analyze</b> tab!"); return; }
+        const added = recordGameMistakes(game);
+        coachSpeak(added ? `Pulled <b>${added}</b> mistake${added === 1 ? "" : "s"} from your current review!` : "Already imported every mistake from this game!");
+        const list = getFilteredMistakes();
+        startMistakeDrill(list.find(x => !x.solved) || list[0] || null);
+      });
+      document.getElementById("btnMsClearSolved")?.addEventListener("click", () => {
+        mistakes = mistakes.filter(m => !m.solved);
+        saveMistakes();
+        if (curMistake?.solved) curMistake = null;
+        const list = getFilteredMistakes();
+        startMistakeDrill(list[0] || null);
+      });
       renderTrainerList();
+      renderMistakeList();
+      if (typeof SkillsApp !== "undefined") SkillsApp.renderVault();
       loadLesson(LESSONS[0].id);
     }
 
-    return { ensureInit, refreshPieces: () => { if (initialized) renderBoard(); } };
+    return { ensureInit, recordGameMistakes, refreshPieces: () => { if (initialized) renderBoard(); } };
   })();
 
   /* ══════════════════════════════════════════════════════════════
@@ -9368,21 +10217,76 @@
     function renderFlairPicker() {
       const grid = document.getElementById("profFlairGrid");
       if (!grid || !user) return;
-      grid.innerHTML = FLAIR_PRESETS.map(em =>
-        `<button type="button" class="flair-opt${user.flair === em ? " active" : ""}" data-fl-pick="${em}">${em}</button>`
-      ).join("");
+      const plan = user.plan || "";
+      const isLocked = em => {
+        if (em === "😎") return plan !== "pro" && plan !== "diamond";
+        if (em === "💎") return plan !== "diamond";
+        return false;
+      };
+      grid.innerHTML = FLAIR_PRESETS.map(em => {
+        const locked = isLocked(em);
+        const title = em === "😎" && locked ? "Requires PaperChess Pro ($0.00/mo)" : (em === "💎" && locked ? "Requires PaperChess Diamond ($0.00/yr)" : "");
+        return `<button type="button" class="flair-opt${user.flair === em ? " active" : ""}${locked ? " locked" : ""}" data-fl-pick="${em}" title="${title}">${em}</button>`;
+      }).join("");
       grid.querySelectorAll("[data-fl-pick]").forEach(btn => {
         btn.addEventListener("click", async () => {
+          const em = btn.dataset.flPick;
+          if (isLocked(em)) {
+            openPlansModal();
+            showGlobalToast(em === "😎" ? "Claim PaperChess Pro ($0.00/mo) to unlock 😎!" : "Claim PaperChess Diamond ($0.00/yr) to unlock 💎!", "ok");
+            return;
+          }
           try {
-            const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ flair: btn.dataset.flPick }) });
+            const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ flair: em }) });
             user = data.user;
             renderAccountPill();
             renderProfile();
-            showGlobalToast(`Flair set to ${btn.dataset.flPick}!`, "ok");
+            showGlobalToast(`Flair set to ${em}!`, "ok");
           } catch (err) { setMsg(err.message, true); }
         });
       });
     }
+
+    function openPlansModal() {
+      const pm = document.getElementById("plansModal");
+      if (!pm) return;
+      const plan = user?.plan || "";
+      document.getElementById("planCardPro")?.classList.toggle("active", plan === "pro");
+      document.getElementById("planCardDiamond")?.classList.toggle("active", plan === "diamond");
+      const proBtn = document.getElementById("btnSubPro");
+      const diaBtn = document.getElementById("btnSubDiamond");
+      const cancelBtn = document.getElementById("btnSubCancel");
+      const statusEl = document.getElementById("plansCurStatus");
+      if (proBtn) proBtn.textContent = plan === "pro" ? "✓ Active Plan" : "Claim Pro ($0.00/mo)";
+      if (diaBtn) diaBtn.textContent = plan === "diamond" ? "✓ Active Plan" : "Claim Diamond ($0.00/yr)";
+      if (cancelBtn) cancelBtn.style.display = plan ? "inline-flex" : "none";
+      if (statusEl) statusEl.textContent = plan === "diamond" ? "Current plan: Diamond Subscriber ($0.00/yr)" : plan === "pro" ? "Current plan: Pro Subscriber ($0.00/mo)" : "Current plan: Free ($0.00)";
+      pm.classList.add("open");
+    }
+
+    async function setPlan(plan) {
+      if (!user) { showGlobalToast("Log in first to claim a $0.00 plan!", "err"); return; }
+      try {
+        const res = await api("/api/plans/subscribe", { method: "POST", body: JSON.stringify({ plan }) });
+        user = res.user;
+        renderAccountPill();
+        renderProfile();
+        openPlansModal();
+        if (plan === "diamond") showGlobalToast("💎 Welcome to PaperChess Diamond ($0.00/yr)! 💎 & 😎 flairs unlocked!", "ok");
+        else if (plan === "pro") showGlobalToast("⭐ Welcome to PaperChess Pro ($0.00/mo)! 😎 flair unlocked!", "ok");
+        else showGlobalToast("Plan cancelled. $0.00 refunded instantly!", "ok");
+        if (plan && typeof Sound !== "undefined") Sound.badge("brilliant");
+      } catch (err) {
+        showGlobalToast(err.message, "err");
+      }
+    }
+
+    document.getElementById("btnOpenPlans")?.addEventListener("click", openPlansModal);
+    document.getElementById("btnClosePlans")?.addEventListener("click", () => document.getElementById("plansModal")?.classList.remove("open"));
+    document.getElementById("plansModal")?.addEventListener("click", e => { if (e.target.id === "plansModal") e.target.classList.remove("open"); });
+    document.getElementById("btnSubPro")?.addEventListener("click", () => setPlan("pro"));
+    document.getElementById("btnSubDiamond")?.addEventListener("click", () => setPlan("diamond"));
+    document.getElementById("btnSubCancel")?.addEventListener("click", () => setPlan("free"));
 
     function ownerBadgeHtml(u) {
       if (!u || u.role !== "admin" || !u.show_owner) return "";
@@ -9644,6 +10548,7 @@
       const wr = tot ? Math.round((user.wins / tot) * 100) : 0;
       document.getElementById("profWld").textContent = `Record: ${user.wins}W / ${user.losses}L / ${user.draws}D${tot ? ` (${wr}% win rate)` : ""}`;
       renderWldBar(document.getElementById("profWldBar"), user.wins, user.losses, user.draws);
+      if (typeof SkillsApp !== "undefined") SkillsApp.renderBadges(document.getElementById("profBadgesRow"), user.brilliants_count, user.skills, user.plan);
 
       const myCode = encodeThemeCode();
       const thSum = themeSummaryFromCode(myCode);
@@ -10408,6 +11313,7 @@
         const fStats = document.getElementById("pubProfFollowStats");
         if (fStats) fStats.textContent = `${data.followerCount || 0} follower${(data.followerCount || 0) === 1 ? "" : "s"} · ${data.followingCount || 0} following`;
         renderWldBar(document.getElementById("pubProfWldBar"), p.wins, p.losses, p.draws);
+        if (typeof SkillsApp !== "undefined") SkillsApp.renderBadges(document.getElementById("pubProfBadgesRow"), p.brilliants_count, p.skills, p.plan);
         document.getElementById("pubProfRapid").textContent = p.elo_rapid;
         document.getElementById("pubProfBlitz").textContent = p.elo_blitz;
         document.getElementById("pubProfBullet").textContent = p.elo_bullet;
@@ -11188,7 +12094,165 @@
   });
 
   /* ══════════════════════════════════════════════════════════════
-     15b. NOTIFICATIONS CENTER (Live Challenges · Friend Requests · Alerts)
+     15b. YELLOW STAR SKILLS & BRILLIANTS MADE BADGES
+     ══════════════════════════════════════════════════════════════ */
+  const SkillsApp = (() => {
+    const STORE = "paperchess_skills_v1";
+    const DEFS = [
+      { id: "castles",    icon: "🏰", name: "Royal Bunker",    target: 5,  desc: "Castle 5 times",              guide: "Castle early to tuck your king behind pawns and connect both rooks on the back rank." },
+      { id: "captures",   icon: "⚔",  name: "Piece Collector", target: 25, desc: "Make 25 captures",            guide: "Before taking, count attackers vs. defenders and watch for intermediate checks (zwischenzug!)." },
+      { id: "checks",     icon: "➕", name: "Check Hunter",    target: 15, desc: "Deliver 15 checks",           guide: "Checks are forcing — always calculate them first, but skip pointless checks that improve their king." },
+      { id: "forks",      icon: "🔱", name: "Fork Master",     target: 3,  desc: "Land 3 tactical forks",       guide: "Knights shine on forks because they can't be blocked — scan for loose pieces sharing a knight jump." },
+      { id: "enpassant",  icon: "⚡", name: "Holy Hell",       target: 1,  desc: "Play en passant once",        guide: "En passant is ONLY legal on the exact turn after an enemy pawn pushes two squares past yours." },
+      { id: "sacrifices", icon: "🔥", name: "Chaos Artist",    target: 2,  desc: "Find 2 Brilliant moves (!!)", guide: "Real sacrifices aren't hope chess — verify the king attack or material comeback before pulling the trigger." },
+      { id: "promotions", icon: "👑", name: "Glow Up",         target: 2,  desc: "Promote 2 pawns",             guide: "Push passed pawns relentlessly — and check if a knight underpromotion avoids stalemate or forks the king!" },
+      { id: "checkmates", icon: "☠",  name: "Closer",          target: 3,  desc: "Deliver 3 checkmates",        guide: "Cut off escape squares first, then bring the final attacker — zero rush, zero stalemate gifts." }
+    ];
+
+    let data = { brilliants: 0, counts: {}, seen: [] };
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (raw && typeof raw === "object") data = { brilliants: Number(raw.brilliants || 0), counts: raw.counts || {}, seen: Array.isArray(raw.seen) ? raw.seen : [] };
+    } catch {}
+    const save = () => { try { localStorage.setItem(STORE, JSON.stringify(data)); } catch {} };
+
+    function hashStr(s) {
+      let h = 2166136261;
+      const t = String(s || "");
+      for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(36);
+    }
+
+    function isForkMove(m) {
+      if (!m || !m.nextState || !m.piece) return false;
+      const b = m.nextState.board;
+      const me = m.color;
+      const opp = me === "w" ? "b" : "w";
+      const pieceLow = m.piece.toLowerCase();
+      if (!["n", "p", "q", "b", "r"].includes(pieceLow)) return false;
+      let targets = 0;
+      const rays = {
+        n: [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],
+        b: [[1,1],[1,-1],[-1,1],[-1,-1]],
+        r: [[1,0],[-1,0],[0,1],[0,-1]],
+        q: [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]]
+      };
+      const checkSq = (rr, cc) => {
+        const tp = b[rr]?.[cc];
+        if (!tp || pieceColor(tp) !== opp) return false;
+        const tl = tp.toLowerCase();
+        if (tl === "k" || tl === "q" || tl === "r" || ((tl === "b" || tl === "n") && pieceLow === "p")) targets++;
+      };
+      if (pieceLow === "p") {
+        const dr = me === "w" ? -1 : 1;
+        checkSq(m.tr + dr, m.tc - 1);
+        checkSq(m.tr + dr, m.tc + 1);
+      } else if (pieceLow === "n") {
+        for (const [dr, dc] of rays.n) checkSq(m.tr + dr, m.tc + dc);
+      } else {
+        for (const [dr, dc] of rays[pieceLow]) {
+          let rr = m.tr + dr, cc = m.tc + dc;
+          while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+            if (b[rr][cc]) { checkSq(rr, cc); break; }
+            rr += dr; cc += dc;
+          }
+        }
+      }
+      return targets >= 2;
+    }
+
+    function recordGame(result) {
+      if (!result || !Array.isArray(result.moves) || !result.moves.length) return;
+      const sig = hashStr(result.pgn || result.moves.map(x => x.san).join(" "));
+      if (data.seen.includes(sig)) return;
+      data.seen.unshift(sig);
+      if (data.seen.length > 150) data.seen = data.seen.slice(0, 150);
+
+      const prevCounts = { ...data.counts };
+      let addBril = 0;
+      const bump = (id, n = 1) => { data.counts[id] = (data.counts[id] || 0) + n; };
+      for (const m of result.moves) {
+        if (m.badge === "brilliant") { addBril++; bump("sacrifices", 1); }
+        if (m.castle) bump("castles", 1);
+        if (m.captured) bump("captures", 1);
+        if (m.san && m.san.includes("+")) bump("checks", 1);
+        if (m.isEP) bump("enpassant", 1);
+        if (m.promo) bump("promotions", 1);
+        if (m.san && m.san.endsWith("#")) bump("checkmates", 1);
+        if (isForkMove(m)) bump("forks", 1);
+      }
+      data.brilliants = (data.brilliants || 0) + addBril;
+      save();
+
+      // Pop Yellow-Star toast for every newly unlocked skill!
+      const unlocked = DEFS.filter(d => (prevCounts[d.id] || 0) < d.target && (data.counts[d.id] || 0) >= d.target);
+      unlocked.forEach((d, idx) => {
+        setTimeout(() => {
+          if (typeof showGlobalToast === "function") showGlobalToast(`⭐ Skill Unlocked: ${d.icon} ${d.name}! Badge & Learn guide unlocked.`, "ok");
+          if (typeof Sound !== "undefined") Sound.badge("brilliant");
+        }, idx * 900);
+      });
+
+      // Sync to logged-in profile DB
+      const u = typeof AuthApp !== "undefined" ? AuthApp.getUser() : null;
+      if (u) {
+        fetch("/api/stats/skills", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ addBrilliants: addBril, skills: data.counts })
+        }).then(r => r.json()).then(res => {
+          if (res?.user && typeof AuthApp !== "undefined") AuthApp.setUser(res.user);
+        }).catch(() => {});
+      }
+      renderVault();
+    }
+
+    function renderBadges(container, brilCount, skillCounts, plan = "") {
+      if (!container) return;
+      const b = Math.max(Number(brilCount || 0), container.id === "profBadgesRow" ? data.brilliants : 0);
+      const sc = skillCounts && Object.keys(skillCounts).length ? skillCounts : (container.id === "profBadgesRow" ? data.counts : {});
+      const chips = [];
+      if (plan === "diamond") chips.push(`<span class="plan-badge diamond" title="PaperChess Diamond ($0.00/yr — no card required)">💎 Diamond Subscriber</span>`);
+      else if (plan === "pro") chips.push(`<span class="plan-badge pro" title="PaperChess Pro ($0.00/mo — no card required)">⭐ Pro Subscriber</span>`);
+      chips.push(`<span class="brilliant-badge" title="Brilliants found in analyzed games">!! ${b} Brilliant${b === 1 ? "" : "s"}</span>`);
+      for (const d of DEFS) {
+        if ((Number(sc[d.id] || 0)) >= d.target) {
+          chips.push(`<span class="skill-badge" title="${d.name}: ${d.desc} (Unlocked in Learn → ⭐ Skills)">⭐ ${d.icon} ${d.name}</span>`);
+        }
+      }
+      container.innerHTML = chips.join("");
+    }
+
+    function renderVault() {
+      const box = document.getElementById("lnSkillsVault");
+      if (!box) return;
+      const u = typeof AuthApp !== "undefined" ? AuthApp.getUser() : null;
+      const merged = { ...data.counts };
+      if (u?.skills) for (const k of Object.keys(u.skills)) merged[k] = Math.max(merged[k] || 0, Number(u.skills[k] || 0));
+      const bril = Math.max(data.brilliants || 0, Number(u?.brilliants_count || 0));
+      box.innerHTML = `<div class="brilliant-badge" style="margin-bottom:4px;">!! ${bril} Brilliant${bril === 1 ? "" : "s"} Made</div>` +
+        DEFS.map(d => {
+          const cur = Math.min(d.target, Number(merged[d.id] || 0));
+          const done = cur >= d.target;
+          const pct = Math.round((cur / d.target) * 100);
+          return `
+            <div class="skill-card${done ? " unlocked" : ""}">
+              <div class="skill-card-head">
+                <span>${done ? "⭐" : "☆"} ${d.icon} ${d.name}</span>
+                <span style="font-size:10.5px;color:${done ? "#fde047" : "var(--text-muted)"};">${done ? "UNLOCKED" : `${cur}/${d.target}`}</span>
+              </div>
+              <div style="font-size:11px;color:${done ? "var(--text-dim)" : "var(--text-muted)"};margin-top:3px;line-height:1.38;">${done ? d.guide : `${d.desc} to unlock this badge &amp; guide.`}</div>
+              ${done ? "" : `<div class="skill-prog"><div class="skill-prog-fill" style="width:${pct}%;"></div></div>`}
+            </div>`;
+        }).join("");
+    }
+
+    return { recordGame, renderBadges, renderVault, DEFS };
+  })();
+
+  /* ══════════════════════════════════════════════════════════════
+     15c. NOTIFICATIONS CENTER (Live Challenges · Friend Requests · Alerts)
      ══════════════════════════════════════════════════════════════ */
   const NotifsApp = (() => {
     const btn = document.getElementById("btnNotifs");

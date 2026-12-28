@@ -3992,3 +3992,229 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   gap: 5px;
   margin-top: 6px;
 }
+
+/* ───── Learn from your Mistakes (FREE Blunder Shield) ───── */
+.shield-box {
+  background: var(--panel-2);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.shield-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.shield-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+  transition: width 0.25s ease;
+}
+.mistake-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  margin-bottom: 5px;
+}
+.mistake-row:hover { border-color: var(--accent-grey); }
+.mistake-row.active { border-color: var(--green-bright); background: rgba(34, 197, 94, 0.1); }
+.mistake-row.solved { opacity: 0.72; }
+.ms-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  flex-shrink: 0;
+  color: #fff;
+}
+.ms-badge.blunder, .ms-badge.worst { background: #dc2626; }
+.ms-badge.mistake { background: #ea580c; }
+.ms-badge.miss { background: #ca8a04; }
+.ms-badge.solved { background: #16a34a; }
+
+/* ───── Yellow Star Skills & Brilliants Made Badges ───── */
+.badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.brilliant-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.8px;
+  font-weight: 800;
+  background: rgba(38, 194, 163, 0.16);
+  border: 1px solid rgba(45, 212, 191, 0.5);
+  color: #5eead4;
+}
+.skill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(250, 204, 21, 0.15);
+  border: 1px solid rgba(250, 204, 21, 0.52);
+  color: #fde047;
+}
+.skills-vault {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.skill-card {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.skill-card.unlocked {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.11), rgba(250, 204, 21, 0.04));
+}
+.skill-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.skill-prog {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.skill-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #eab308, #fde047);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+/* ───── $0.00 Pro & Diamond Plans ───── */
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.plan-badge.pro {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.2), rgba(34, 197, 94, 0.18));
+  border: 1px solid rgba(250, 204, 21, 0.62);
+  color: #fde047;
+}
+.plan-badge.diamond {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(99, 102, 241, 0.22));
+  border: 1px solid rgba(56, 189, 248, 0.72);
+  color: #7dd3fc;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
+}
+.plans-cta-btn {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+.plans-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .plans-grid { grid-template-columns: 1fr; }
+}
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 13px 12px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+}
+.plan-card.pro { border-color: rgba(250, 204, 21, 0.4); }
+.plan-card.diamond {
+  border-color: rgba(56, 189, 248, 0.58);
+  background: linear-gradient(180deg, rgba(6, 182, 212, 0.1), rgba(99, 102, 241, 0.06));
+}
+.plan-card.active {
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.6);
+}
+.plan-tag {
+  align-self: flex-start;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.18);
+  color: #fde047;
+  margin-bottom: 6px;
+}
+.plan-tag.diamond {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+}
+.plan-name { font-size: 15px; font-weight: 900; color: var(--text); }
+.plan-price { font-size: 28px; font-weight: 900; color: #fff; margin: 2px 0; line-height: 1.05; }
+.plan-price span { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-left: 2px; }
+.plan-sub { font-size: 10.5px; color: var(--green-bright); font-weight: 700; margin-bottom: 8px; }
+.plan-perks {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  flex: 1;
+}
+.flair-opt.locked {
+  opacity: 0.42;
+  position: relative;
+}
+.flair-opt.locked::after {
+  content: "🔒";
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  font-size: 9px;
+  line-height: 1;
+}
+
+/* ───── Public Profile 2-Row Action Buttons ───── */
+.pub-actions-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pub-actions-row {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}

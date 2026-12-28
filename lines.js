@@ -3063,6 +3063,158 @@
     maggy:  "I am the 5 time world champion. You're obviously gonna pick me, right?"
   };
 
+  /* ───── Learn from your Mistakes (FREE Blunder Shield) Coach Lines ───── */
+  const MISTAKE_LINES = {
+    paper: {
+      empty: [
+        "Analyze any game — or hit <b>Pull from Review</b> — and I'll drill every blunder, mistake &amp; miss for free!",
+        "Your Shield is empty! Load a game in Analyze and turn those <code>??</code> moves into lessons — zero paywall."
+      ],
+      intro: [
+        "<b>{side}</b> slipped with <b>{played}</b>{drop}.{p} Find the move that saves the position!",
+        "In this position <b>{side}</b> played <b>{played}</b>{drop}.{p} Can you spot the real best move?",
+        "Blunder check! <b>{played}</b>{drop} threw it away.{p} Show me what {side} should've played."
+      ],
+      alreadySolved: [
+        "Already fixed! You found <b>{best}</b> instead of <b>{played}</b>{drop}.{p}",
+        "Shielded! <b>{best}</b> crushed the old <b>{played}</b>{drop} habit.{p}"
+      ],
+      solved: [
+        "BOOM! <b>{best}</b> fixes the blunder! Shield upgraded 💪",
+        "Clean! <b>{best}</b> was the exact move instead of <b>{played}</b>. No $6.92 needed.",
+        "Nailed it — <b>{best}</b>! Next time you see this pattern, you'll crush it."
+      ],
+      repeatBlunder: [
+        "Bruh, <b>{played}</b> is literally the blunder you played! Try anything better 😂",
+        "You just replayed <b>{played}</b>… muscle memory is dangerous! Pick a different move."
+      ],
+      wrong: [
+        "Not quite — that doesn't fix <b>{played}</b>. Try again or hit <b>💡 Hint</b>!",
+        "Close vibe, wrong move. Look for the strongest forcing reply instead!",
+        "That leaves the mistake unfixed — keep digging or tap <b>💡 Hint</b>."
+      ],
+      hint: [
+        "Hint: move the piece from <b>{from}</b> → <b>{to}</b>!",
+        "Psst — check out <b>{from}</b> heading to <b>{to}</b>."
+      ],
+      reveal: [
+        "The best move was <b>{best}</b> (instead of <b>{played}</b>)!",
+        "Answer: <b>{best}</b>! Keep that pattern locked in for next game."
+      ]
+    },
+    shrimp: {
+      empty: [
+        "Mrow! Feed me blunders! Hit <b>Pull from Review</b> so I can hiss at your bad moves for free!",
+        "No mice—uh, mistakes—to chase yet! Analyze a game first, hooman."
+      ],
+      intro: [
+        "HISS! <b>{side}</b> played <b>{played}</b>{drop} and knocked the tuna bowl off the table.{p} Fix it!",
+        "Tiny meow of disappointment: <b>{played}</b>{drop}.{p} Find the shiny paw-approved move!",
+        "Cat alarm! <b>{played}</b>{drop} smells like a blunder.{p} Show Shrimp the good move!"
+      ],
+      alreadySolved: [
+        "Purrr! You already fixed <b>{played}</b> with <b>{best}</b>{drop}.{p}",
+        "Good hooman! <b>{best}</b> earned extra salmon treats.{p}"
+      ],
+      solved: [
+        "PURRR! <b>{best}</b>! Best move, zero scratches, full treats! 🐱",
+        "MEOW YES! <b>{best}</b> swats <b>{played}</b> right off the board!",
+        "Claws out, blunder gone! <b>{best}</b> upgrades your Shield!"
+      ],
+      repeatBlunder: [
+        "HISS! You pressed <b>{played}</b> AGAIN! Do you want the spray bottle?!",
+        "Nooo, <b>{played}</b> was the hairball move! Pick another square!"
+      ],
+      wrong: [
+        "Mrow… not that paw. Try again or tap <b>💡 Hint</b>!",
+        "Shrimp tilted his head. That's not it — try another move!",
+        "Almost! Still smells a little fishy. Try again!"
+      ],
+      hint: [
+        "Paw tap: <b>{from}</b> → <b>{to}</b>! Meow!",
+        "Pspsps — look at <b>{from}</b> jumping to <b>{to}</b>."
+      ],
+      reveal: [
+        "It was <b>{best}</b>! Better than <b>{played}</b> by a whole bowl of treats.",
+        "Shrimp shows you: <b>{best}</b>! Purr-fect."
+      ]
+    },
+    levy: {
+      empty: [
+        "Yo! No blunders loaded yet! Hit <b>Pull from Review</b> and let's roast your games for FREE!",
+        "Where are the mistakes?! Go analyze a game so we can fix your Danger Levels!"
+      ],
+      intro: [
+        "OH NO, MY ELO! <b>{side}</b> played <b>{played}</b>{drop}.{p} Pause and find the REAL move!",
+        "Stop everything! <b>{played}</b>{drop} is criminal.{p} Can you redeem yourself?",
+        "Bro… <b>{played}</b>{drop}?!{p} Pretend you're on GothamChess — find the killer move!"
+      ],
+      alreadySolved: [
+        "Already redeemed! <b>{best}</b> completely wiped out <b>{played}</b>{drop}.{p}",
+        "Cooked and served! You found <b>{best}</b> over <b>{played}</b>{drop}.{p}"
+      ],
+      solved: [
+        "BOOM!! <b>{best}</b>!! THAT'S why we review our games! Zero dollars paid!",
+        "OH! <b>{best}</b>! Give yourself a round of applause — Blunder Shield UP!",
+        "YESSS! <b>{best}</b> fixes <b>{played}</b>! Now go farm Elo with it!"
+      ],
+      repeatBlunder: [
+        "BRO!! You literally just played <b>{played}</b> AGAIN!! Wake up!! 😂",
+        "No way you tried <b>{played}</b> twice! That's a double blunder on tape!"
+      ],
+      wrong: [
+        "Nope! Still losing! Look deeper or hit <b>💡 Hint</b>!",
+        "Not that one — check checks, captures, and threats! Or tap <b>💡 Hint</b>.",
+        "Ehhh, not quite the refutation. Keep calculating!"
+      ],
+      hint: [
+        "Danger Level hint: <b>{from}</b> → <b>{to}</b>!",
+        "Freebie! Look at the piece on <b>{from}</b> going to <b>{to}</b>."
+      ],
+      reveal: [
+        "The killer move was <b>{best}</b> instead of <b>{played}</b>! Remember that one!",
+        "It's <b>{best}</b>! Put that straight into your brain vault."
+      ]
+    },
+    maggy: {
+      empty: [
+        "No mistakes yet. Either you played like me, or you haven't hit <b>Pull from Review</b>.",
+        "Analyze a game first. Even I review my blunders — well, the rare ones."
+      ],
+      intro: [
+        "<b>{side}</b> played <b>{played}</b>{drop}. Sloppy.{p} Show me the clean move.",
+        "Honestly, <b>{played}</b>{drop} hurts to look at.{p} Find what you missed.",
+        "Simple position, yet <b>{played}</b>{drop} threw it away.{p} Fix it."
+      ],
+      alreadySolved: [
+        "Good. You replaced <b>{played}</b>{drop} with <b>{best}</b>.{p}",
+        "Clean correction: <b>{best}</b> instead of <b>{played}</b>{drop}.{p}"
+      ],
+      solved: [
+        "Clean. <b>{best}</b> is the only move I'd play there.",
+        "Nice — <b>{best}</b>. Calm, accurate, zero drama.",
+        "There it is. <b>{best}</b>. That's grandmaster thinking."
+      ],
+      repeatBlunder: [
+        "Seriously? <b>{played}</b> again? You're testing my patience.",
+        "That's the exact mistake you just made. Play chess, not guesswork."
+      ],
+      wrong: [
+        "Inaccurate. You can do better — calculate one move further.",
+        "No. That doesn't solve the position. Try again or use <b>💡 Hint</b>.",
+        "Still slipping. Look at the tension and try again."
+      ],
+      hint: [
+        "One nudge: <b>{from}</b> → <b>{to}</b>.",
+        "Look at <b>{from}</b> to <b>{to}</b>. Obvious once you see it."
+      ],
+      reveal: [
+        "<b>{best}</b>. Much cleaner than <b>{played}</b>.",
+        "It was <b>{best}</b>. Next time, find it on the first try."
+      ]
+    }
+  };
+
 
   window.PaperChessLines = {
     COACHES,
@@ -3078,6 +3230,7 @@
     GREAT_THREAT_LINES,
     EXTRA_BOT_QUOTES,
     VS_COACH_LINES,
+    MISTAKE_LINES,
     COACH_QUOTES
   };
 })();
