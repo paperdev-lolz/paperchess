@@ -183,7 +183,7 @@
     },
     {
       id: "fg_caro_fantasy", title: "Caro-Kann: Fantasy Clash", year: "Modern", white: "White", black: "Black",
-      result: "1-0", eco: "B12", note: "The aggressive 3. f3! builds a massive pawn center against the rock-solid Caro-Kann.",
+      result: "1-0", eco: "B12", note: "The aggressive 3. f3! builds a massive pawn centre against the rock-solid Caro-Kann.",
       pgn: `[Event "Caro-Kann Fantasy"]\n[Result "1-0"]\n\n1. e4 c6 2. d4 d5 3. f3 dxe4 4. fxe4 e5 5. Nf3 Bg4 6. Bc4 Nd7 7. O-O Ngf6 8. c3 Bd6 9. Qb3 1-0`
     },
     {
@@ -198,7 +198,7 @@
     },
     {
       id: "fg_ele_gambit", title: "Elephant Gambit Trap", year: "Classic", white: "White", black: "Elephant",
-      result: "1-0", eco: "C40", note: "The wild 2... d5?! gambit — White snatches the center and punishes premature queen sorties.",
+      result: "1-0", eco: "C40", note: "The wild 2... d5?! gambit — White snatches the centre and punishes premature queen sorties.",
       pgn: `[Event "Elephant Gambit"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d5 3. exd5 e4 4. Qe2 Nf6 5. d3 Qxd5 6. Nbd2 Be7 7. dxe4 1-0`
     },
     {
@@ -233,7 +233,7 @@
     },
     {
       id: "fg_kings_gambit_imm", title: "King's Gambit: Falkbeer Counter", year: "Classic", white: "White", black: "Falkbeer",
-      result: "0-1", eco: "C31", note: "Meet a gambit with a counter-gambit! 2... d5! explodes White's center immediately.",
+      result: "0-1", eco: "C31", note: "Meet a gambit with a counter-gambit! 2... d5! explodes White's centre immediately.",
       pgn: `[Event "Falkbeer Countergambit"]\n[Result "0-1"]\n\n1. e4 e5 2. f4 d5 3. exd5 e4 4. d3 Nf6 5. dxe4 Nxe4 6. Nf3 Bc5 7. Qe2 Bf2+ 8. Kd1 Qxd5+ 0-1`
     },
     {
@@ -278,7 +278,7 @@
     },
     {
       id: "fg_schliemann_ruy", title: "Ruy Lopez: Schliemann Gambit", year: "Classic", white: "White", black: "Black",
-      result: "0-1", eco: "C63", note: "Black attacks the center immediately with 3... f5! — a perennial GM surprise weapon.",
+      result: "0-1", eco: "C63", note: "Black attacks the centre immediately with 3... f5! — a perennial GM surprise weapon.",
       pgn: `[Event "Schliemann Gambit"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 f5 4. Nc3 fxe4 5. Nxe4 d5 6. Nxe5 dxe4 7. Nxc6 Qd5 8. c4 Qd6 0-1`
     },
     {
@@ -318,7 +318,7 @@
     },
     {
       id: "fg_slav_meran", title: "Semi-Slav: Meran Mainline", year: "1924", white: "White", black: "Black",
-      result: "1/2-1/2", eco: "D47", note: "A century-old theoretical masterpiece fighting for control of the center after ...b5!",
+      result: "1/2-1/2", eco: "D47", note: "A century-old theoretical masterpiece fighting for control of the centre after ...b5!",
       pgn: `[Event "Meran Variation"]\n[Date "1924"]\n[White "White"]\n[Black "Black"]\n[Result "1/2-1/2"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c6 5. e3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5 cxd4 11. Nxb5 1/2-1/2`
     },
     {
@@ -328,7 +328,7 @@
     },
     {
       id: "fg_grunfeld_ex", title: "Grünfeld Defence: Exchange", year: "Modern", white: "White", black: "Black",
-      result: "1-0", eco: "D85", note: "White grabs the dream pawn center; Black blasts it apart with ...c5 and ...Bg7!",
+      result: "1-0", eco: "D85", note: "White grabs the dream pawn centre; Black blasts it apart with ...c5 and ...Bg7!",
       pgn: `[Event "Grunfeld Exchange"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. cxd5 Nxd5 5. e4 Nxc3 6. bxc3 Bg7 7. Nf3 c5 8. Be3 O-O 9. Rc1 Qa5 10. Qd2 1-0`
     },
     {
@@ -338,7 +338,7 @@
     },
     {
       id: "fg_nimzo_samisch", title: "Nimzo-Indian: Sämisch Attack", year: "Classic", white: "White", black: "Black",
-      result: "1-0", eco: "E24", note: "White accepts doubled c-pawns in exchange for the bishop pair and a ferocious f3-e4 center.",
+      result: "1-0", eco: "E24", note: "White accepts doubled c-pawns in exchange for the bishop pair and a ferocious f3-e4 centre.",
       pgn: `[Event "Nimzo-Indian Samisch"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. a3 Bxc3+ 5. bxc3 c5 6. f3 d5 7. cxd5 exd5 8. e3 O-O 9. Bd3 Nc6 10. Ne2 1-0`
     },
     {
@@ -390,11 +390,11 @@
     { id: "fg_s5_sodium_attack", title: "Sodium Attack (Durkin)", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "A00", note: "1. Na3 — named after the chemical symbol Na for sodium!", pgn: `[Event "Sodium Attack"]\n[Result "1-0"]\n\n1. Na3 e5 2. Nc4 Nc6 3. e4 Nf6 4. d3 d5 5. exd5 Nxd5 6. Nf3 1-0` },
     { id: "fg_s5_amar_paris", title: "Amar Opening (Paris)", year: "1930s", white: "Charles Amar", black: "Black", result: "1-0", eco: "A00", note: "1. Nh3?! — quirky Parisian café opening aiming straight at f4 and g5.", pgn: `[Event "Amar Opening"]\n[Result "1-0"]\n\n1. Nh3 d5 2. g3 e5 3. f4 exf4 4. Nxf4 Nf6 5. Bg2 1-0` },
     { id: "fg_s5_reti_kia", title: "King's Indian Attack Classic", year: "1960s", white: "Bobby Fischer", black: "Black", result: "1-0", eco: "A07", note: "Universal kingside setup: Nf3, g3, Bg2, O-O, d3, Nbd2, e4 — lethal against French setups!", pgn: `[Event "King's Indian Attack"]\n[Result "1-0"]\n\n1. Nf3 d5 2. g3 Nf6 3. Bg2 e6 4. O-O Be7 5. d3 O-O 6. Nbd2 c5 7. e4 Nc6 8. Re1 1-0` },
-    { id: "fg_s5_reti_gambit", title: "Réti Gambit Accepted", year: "1924", white: "Richard Réti", black: "Black", result: "1-0", eco: "A09", note: "Hypermodern masterpiece: control the center from the flanks before striking with c4!", pgn: `[Event "Reti Gambit"]\n[Result "1-0"]\n\n1. Nf3 d5 2. c4 dxc4 3. e3 Nf6 4. Bxc4 e6 5. O-O c5 6. d4 a6 7. Qe2 1-0` },
+    { id: "fg_s5_reti_gambit", title: "Réti Gambit Accepted", year: "1924", white: "Richard Réti", black: "Black", result: "1-0", eco: "A09", note: "Hypermodern masterpiece: control the centre from the flanks before striking with c4!", pgn: `[Event "Reti Gambit"]\n[Result "1-0"]\n\n1. Nf3 d5 2. c4 dxc4 3. e3 Nf6 4. Bxc4 e6 5. O-O c5 6. d4 a6 7. Qe2 1-0` },
     { id: "fg_s5_english_botv", title: "English: Botvinnik System", year: "1950s", white: "Mikhail Botvinnik", black: "Black", result: "1-0", eco: "A26", note: "The iconic c4-d3-e4-g3 triangle controlling d5 forever.", pgn: `[Event "Botvinnik English"]\n[Result "1-0"]\n\n1. c4 e5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. d3 d6 6. e4 Nge7 7. Nge2 O-O 8. O-O 1-0` },
     { id: "fg_s5_english_bremen", title: "English: Bremen System", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "A22", note: "Sharp reversed-Sicilian Dragon clash after g3 and d5.", pgn: `[Event "Bremen System"]\n[Result "1-0"]\n\n1. c4 e5 2. Nc3 Nf6 3. g3 d5 4. cxd5 Nxd5 5. Bg2 Nb6 6. Nf3 Nc6 7. O-O 1-0` },
     { id: "fg_s5_english_hedge", title: "English: Hedgehog Formation", year: "Modern", white: "White", black: "Black", result: "1/2-1/2", eco: "A30", note: "Black builds a spiky 6th-rank shell waiting for the explosive ...b5 or ...d5 break!", pgn: `[Event "Hedgehog"]\n[Result "1/2-1/2"]\n\n1. c4 c5 2. Nf3 Nf6 3. g3 b6 4. Bg2 Bb7 5. O-O e6 6. Nc3 Be7 7. d4 cxd4 8. Qxd4 d6 1/2-1/2` },
-    { id: "fg_s5_english_flohr", title: "English: Flohr-Mikenas Attack", year: "1930s", white: "White", black: "Black", result: "1-0", eco: "A18", note: "Seize the center instantly with e4-e5 space grab against the Anglo-Indian.", pgn: `[Event "Flohr-Mikenas"]\n[Result "1-0"]\n\n1. c4 Nf6 2. Nc3 e6 3. e4 d5 4. e5 d4 5. exf6 dxc3 6. bxc3 Qxf6 7. d4 1-0` },
+    { id: "fg_s5_english_flohr", title: "English: Flohr-Mikenas Attack", year: "1930s", white: "White", black: "Black", result: "1-0", eco: "A18", note: "Seize the centre instantly with e4-e5 space grab against the Anglo-Indian.", pgn: `[Event "Flohr-Mikenas"]\n[Result "1-0"]\n\n1. c4 Nf6 2. Nc3 e6 3. e4 d5 4. e5 d4 5. exf6 dxc3 6. bxc3 Qxf6 7. d4 1-0` },
     { id: "fg_s5_english_4k", title: "English: Four Knights Main", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "A28", note: "Symmetrical classical structure leading to rich middlegame manoeuvres.", pgn: `[Event "English Four Knights"]\n[Result "1/2-1/2"]\n\n1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. e3 Bb4 5. Qc2 Bxc3 6. Qxc3 Qe7 1/2-1/2` },
     { id: "fg_s5_trompowsky", title: "Trompowsky: Raptor Line", year: "1990s", white: "White", black: "Black", result: "1-0", eco: "A45", note: "Bg5! immediately asks Black if they're ready for doubled f-pawns on move 2.", pgn: `[Event "Trompowsky Attack"]\n[Result "1-0"]\n\n1. d4 Nf6 2. Bg5 Ne4 3. Bf4 c5 4. f3 Qa5+ 5. c3 Nf6 6. d5 1-0` },
     { id: "fg_s5_torre_attack", title: "Torre Attack Classic", year: "1925", white: "Carlos Torre", black: "Black", result: "1-0", eco: "A46", note: "Carlos Torre's smooth Bg5-e3-Nbd2 system with sneaky windmill tactics!", pgn: `[Event "Torre Attack"]\n[Result "1-0"]\n\n1. d4 Nf6 2. Nf3 e6 3. Bg5 c5 4. e3 cxd4 5. exd4 Be7 6. Nbd2 O-O 7. Bd3 1-0` },
@@ -420,7 +420,7 @@
     { id: "fg_s5_caro_short", title: "Caro-Kann: Advance Short", year: "1990s", white: "Nigel Short", black: "Black", result: "1-0", eco: "B12", note: "GM Nigel Short's ultra-solid Nf3-Be2-O-O setup squeezing space out of the Advance.", pgn: `[Event "Advance Short"]\n[Result "1-0"]\n\n1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 Qb6 7. Nc3 1-0` },
     { id: "fg_s5_caro_tart", title: "Caro-Kann: Tartakower", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "B15", note: "Double-edged ...exf6 recapturing structure fighting for open files and bishop activity.", pgn: `[Event "Caro-Kann Tartakower"]\n[Result "1/2-1/2"]\n\n1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ exf6 6. c3 Bd6 7. Bd3 O-O 1/2-1/2` },
     { id: "fg_s5_caro_2k", title: "Caro-Kann: Two Knights", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "B11", note: "Develop both knights first and surprise Caro-Kann specialists with positional pressure!", pgn: `[Event "Caro-Kann Two Knights"]\n[Result "1-0"]\n\n1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bxf3 5. Qxf3 e6 6. d4 1-0` },
-    { id: "fg_s5_sic_alapin", title: "Sicilian: Alapin Main", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "B22", note: "Build a giant d4-e4 pawn center while dodging all Najdorf and Dragon theory!", pgn: `[Event "Sicilian Alapin"]\n[Result "1-0"]\n\n1. e4 c5 2. c3 d5 3. exd5 Qxd5 4. d4 Nf6 5. Nf3 e6 6. Bd3 Nc6 7. O-O 1-0` },
+    { id: "fg_s5_sic_alapin", title: "Sicilian: Alapin Main", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "B22", note: "Build a giant d4-e4 pawn centre while dodging all Najdorf and Dragon theory!", pgn: `[Event "Sicilian Alapin"]\n[Result "1-0"]\n\n1. e4 c5 2. c3 d5 3. exd5 Qxd5 4. d4 Nf6 5. Nf3 e6 6. Bd3 Nc6 7. O-O 1-0` },
     { id: "fg_s5_sic_grand_prix", title: "Sicilian: Grand Prix Attack", year: "1980s", white: "White", black: "Black", result: "1-0", eco: "B23", note: "Direct kingside attack with Nc3, f4, Nf3, Bb5/Bc4, Qe1-h4!", pgn: `[Event "Grand Prix Attack"]\n[Result "1-0"]\n\n1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. Bb5 Nd4 6. O-O Nxb5 7. Nxb5 1-0` },
     { id: "fg_s5_sic_rossolimo", title: "Sicilian: Rossolimo Clash", year: "Modern", white: "White", black: "Black", result: "1-0", eco: "B30", note: "Magnus Carlsen's 2018 World Championship weapon against 2... Nc6!", pgn: `[Event "Rossolimo"]\n[Result "1-0"]\n\n1. e4 c5 2. Nf3 Nc6 3. Bb5 g6 4. Bxc6 dxc6 5. d3 Bg7 6. h3 Nf6 7. Nc3 1-0` },
     { id: "fg_s5_sic_moscow", title: "Sicilian: Moscow (Canal)", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "B52", note: "Sidestep the Najdorf and Dragon with an instant 3. Bb5+ check!", pgn: `[Event "Moscow Sicilian"]\n[Result "1-0"]\n\n1. e4 c5 2. Nf3 d6 3. Bb5+ Bd7 4. Bxd7+ Qxd7 5. c4 Nc6 6. Nc3 Nf6 7. d4 1-0` },
@@ -436,7 +436,7 @@
     { id: "fg_s5_ponziani", title: "Ponziani Opening Trap", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "C44", note: "Prepare d4 with 3. c3 — one of chess's oldest and sneakiest traps!", pgn: `[Event "Ponziani"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. c3 Nf6 4. d4 Nxe4 5. d5 Ne7 6. Nxe5 1-0` },
     { id: "fg_s5_urusov", title: "Urusov Gambit Blast", year: "1850s", white: "Sergey Urusov", black: "Black", result: "1-0", eco: "C24", note: "Bishop's Opening + rapid d4 sacrifice targeting f7 at lightning speed!", pgn: `[Event "Urusov Gambit"]\n[Result "1-0"]\n\n1. e4 e5 2. Bc4 Nf6 3. d4 exd4 4. Nf3 Nxe4 5. Qxd4 Nf6 6. Bg5 Be7 7. Nc3 1-0` },
     { id: "fg_s5_boden_kies", title: "Boden-Kieseritzky Gambit", year: "1850s", white: "White", black: "Black", result: "1-0", eco: "C24", note: "Give away the e4 pawn to unleash twin killer bishops + fast development.", pgn: `[Event "Boden-Kieseritzky"]\n[Result "1-0"]\n\n1. e4 e5 2. Bc4 Nf6 3. Nf3 Nxe4 4. Nc3 Nxc3 5. dxc3 f6 6. O-O 1-0` },
-    { id: "fg_s5_belgrade", title: "Belgrade Gambit", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "C47", note: "Spicy Four Knights pawn sac launching Nd5 into the center!", pgn: `[Event "Belgrade Gambit"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nd5 Nxe4 6. Qe2 f5 7. Ng5 1-0` },
+    { id: "fg_s5_belgrade", title: "Belgrade Gambit", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "C47", note: "Spicy Four Knights pawn sac launching Nd5 into the centre!", pgn: `[Event "Belgrade Gambit"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nd5 Nxe4 6. Qe2 f5 7. Ng5 1-0` },
     { id: "fg_s5_scotch_class", title: "Scotch Game: Classical", year: "1824", white: "White", black: "Black", result: "1-0", eco: "C45", note: "Kasparov's devastating surprise weapon in the 1990 World Championship!", pgn: `[Event "Scotch Classical"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. c3 Nge7 7. Bc4 1-0` },
     { id: "fg_s5_italian_pianis", title: "Giuoco Pianissimo (Modern Main)", year: "Modern", white: "White", black: "Black", result: "1/2-1/2", eco: "C53", note: "The calm, ultra-deep positional Italian played in every super-GM event today!", pgn: `[Event "Giuoco Pianissimo"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 Nf6 5. c3 d6 6. O-O a6 7. Bb3 Ba7 1/2-1/2` },
     { id: "fg_s5_italian_greco", title: "Italian: Greco Attack", year: "1620", white: "Gioachino Greco", black: "Black", result: "1-0", eco: "C54", note: "Build c3 + d4 and smash straight into Black's uncastled king!", pgn: `[Event "Greco Attack"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 1-0` },
@@ -452,7 +452,7 @@
     { id: "fg_s5_qgd_lasker", title: "QGD: Lasker Defence", year: "1900s", white: "White", black: "Emanuel Lasker", result: "1/2-1/2", eco: "D56", note: "World Champion Emanuel Lasker's rock-solid ...Ne4! liquidating pressure effortlessly.", pgn: `[Event "Lasker Defence"]\n[Result "1/2-1/2"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 Ne4 1/2-1/2` },
     { id: "fg_s5_semi_botv", title: "Semi-Slav: Botvinnik System", year: "1940s", white: "Mikhail Botvinnik", black: "Black", result: "1-0", eco: "D44", note: "Insanely chaotic tactical jungle — both kings hang by a thread from move 9!", pgn: `[Event "Botvinnik Semi-Slav"]\n[Result "1-0"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5 9. Nxg5 1-0` },
     { id: "fg_s5_grun_russ", title: "Grünfeld: Russian System", year: "1950s", white: "White", black: "Black", result: "1-0", eco: "D97", note: "Early Qb3! puts instant pressure down the d5 square and b7 pawn.", pgn: `[Event "Grunfeld Russian"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. Nf3 Bg7 5. Qb3 dxc4 6. Qxc4 O-O 7. e4 1-0` },
-    { id: "fg_s5_kid_4p", title: "King's Indian: Four Pawns", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "E76", note: "Claim the ENTIRE center with c4, d4, e4, f4 and challenge Black to break it!", pgn: `[Event "KID Four Pawns"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f4 O-O 6. Nf3 c5 7. d5 1-0` },
+    { id: "fg_s5_kid_4p", title: "King's Indian: Four Pawns", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "E76", note: "Claim the ENTIRE centre with c4, d4, e4, f4 and challenge Black to break it!", pgn: `[Event "KID Four Pawns"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f4 O-O 6. Nf3 c5 7. d5 1-0` },
     { id: "fg_s5_kid_samisch", title: "King's Indian: Sämisch", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "E81", note: "Fortify e4 with f3, castle queenside, and hurl g4-h4 at Black's king!", pgn: `[Event "KID Samisch"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f3 O-O 6. Be3 e5 7. d5 1-0` },
 
     // ── Season 5 Double-Century Pack (+50 Verified Games → 205 Total!) ──
@@ -466,7 +466,7 @@
     { id: "fg_s5_b200_08", title: "Grob: Spike Gambit", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "A00", note: "Push g4-g5 straight down the flank to kick Black's f6 knight!", pgn: `[Event "Grob Spike"]\n[Result "1-0"]\n\n1. g4 d5 2. Bg2 Bxg4 3. c4 c6 4. cxd5 cxd5 5. Qb3 1-0` },
     { id: "fg_s5_b200_09", title: "Larsen's: Modern b3", year: "1970s", white: "Bent Larsen", black: "Black", result: "1-0", eco: "A01", note: "Nimzo-Larsen against 1... e5 — fianchetto first, pressure e5 forever!", pgn: `[Event "Larsen Modern"]\n[Result "1-0"]\n\n1. b3 e5 2. Bb2 Nc6 3. e3 d5 4. Bb5 Bd6 5. f4 1-0` },
     { id: "fg_s5_b200_10", title: "Bird's: Polar Bear Setup", year: "Modern", white: "White", black: "Black", result: "1-0", eco: "A03", note: "Bird's f4 clamp + b3-Bb2 fianchetto aimed squarely at g7!", pgn: `[Event "Bird Polar Bear"]\n[Result "1-0"]\n\n1. f4 d5 2. Nf3 Nf6 3. e3 g6 4. b3 Bg7 5. Bb2 O-O 6. Be2 1-0` },
-    { id: "fg_s5_b200_11", title: "Paper Gambit Declined", year: "2026", white: "PaperBot", black: "Black", result: "1-0", eco: "A02", note: "Decline 2. Nf3? White grabs the center with 3. fxe5 and controls the board!", pgn: `[Event "Paper Gambit Declined"]\n[Date "2026"]\n[Result "1-0"]\n\n1. f4 e5 2. Nf3 Nc6 3. fxe5 d6 4. exd6 Bxd6 5. d4 1-0` },
+    { id: "fg_s5_b200_11", title: "Paper Gambit Declined", year: "2026", white: "PaperBot", black: "Black", result: "1-0", eco: "A02", note: "Decline 2. Nf3? White grabs the centre with 3. fxe5 and controls the board!", pgn: `[Event "Paper Gambit Declined"]\n[Date "2026"]\n[Result "1-0"]\n\n1. f4 e5 2. Nf3 Nc6 3. fxe5 d6 4. exd6 Bxd6 5. d4 1-0` },
     { id: "fg_s5_b200_12", title: "From's Gambit: Lasker Line", year: "Classic", white: "White", black: "Emanuel Lasker", result: "0-1", eco: "A02", note: "Bold ...g5! thrust chasing White's knight away from the kingside!", pgn: `[Event "Lasker From Gambit"]\n[Result "0-1"]\n\n1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 g5 5. g3 g4 6. Nh4 0-1` },
     { id: "fg_s5_b200_13", title: "Réti: Neo-Catalan", year: "Modern", white: "White", black: "Black", result: "1-0", eco: "A06", note: "Smooth flank pressure combining Nf3, c4, g3, Bg2.", pgn: `[Event "Neo-Catalan"]\n[Result "1-0"]\n\n1. Nf3 d5 2. c4 e6 3. g3 Nf6 4. Bg2 Be7 5. O-O O-O 6. b3 1-0` },
     { id: "fg_s5_b200_14", title: "English: Anglo-Dutch", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "A10", note: "Meet 1. c4 with 1... f5 for a sharp fight over e4 and d5.", pgn: `[Event "Anglo-Dutch"]\n[Result "1/2-1/2"]\n\n1. c4 f5 2. Nc3 Nf6 3. Nf3 e6 4. g3 Be7 5. Bg2 O-O 1/2-1/2` },
@@ -516,13 +516,13 @@
     { id: "fg_s5_300_06", title: "Nimzo-Indian: Leningrad", year: "1950s", white: "White", black: "Black", result: "1-0", eco: "E30", note: "Early 4. Bg5! puts immediate pressure on Black's f6 knight.", pgn: `[Event "Nimzo Leningrad"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Bg5 h6 5. Bh4 c5 6. d5 d6 7. e3 1-0` },
     { id: "fg_s5_300_07", title: "Catalan: Closed Main", year: "Modern", white: "Vladimir Kramnik", black: "Black", result: "1-0", eco: "E06", note: "Kramnik's clinical endgame-squeeze favourite at World Championship level!", pgn: `[Event "Closed Catalan"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O Nbd7 7. Qc2 c6 8. Nbd2 1-0` },
     { id: "fg_s5_300_08", title: "KID: Fianchetto System", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "E62", note: "Fight the King's Indian with a counter-fianchetto on g2!", pgn: `[Event "KID Fianchetto"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nf3 Bg7 4. g3 O-O 5. Bg2 d6 6. O-O Nc6 7. Nc3 1-0` },
-    { id: "fg_s5_300_09", title: "KID: Petrosian System", year: "1960s", white: "Tigran Petrosian", black: "Black", result: "1-0", eco: "E92", note: "Lock the center with 7. d5 and grind Black's queenside into dust.", pgn: `[Event "KID Petrosian"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. d5 a5 8. Bg5 1-0` },
+    { id: "fg_s5_300_09", title: "KID: Petrosian System", year: "1960s", white: "Tigran Petrosian", black: "Black", result: "1-0", eco: "E92", note: "Lock the centre with 7. d5 and grind Black's queenside into dust.", pgn: `[Event "KID Petrosian"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. d5 a5 8. Bg5 1-0` },
     { id: "fg_s5_300_10", title: "KID: Makogonov Variation", year: "1950s", white: "White", black: "Black", result: "1-0", eco: "E71", note: "Prophylactic 6. h3! stops ...Bg4 and prepares a fierce g4 pawn storm!", pgn: `[Event "KID Makogonov"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. h3 O-O 6. Be3 e5 7. d5 1-0` },
     { id: "fg_s5_300_11", title: "Grünfeld: Fianchetto", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "D70", note: "Calm positional clash against the sharp Grünfeld Defence.", pgn: `[Event "Grunfeld Fianchetto"]\n[Result "1/2-1/2"]\n\n1. d4 Nf6 2. c4 g6 3. g3 d5 4. Bg2 Bg7 5. Nf3 O-O 6. O-O dxc4 7. Na3 1/2-1/2` },
     { id: "fg_s5_300_12", title: "Grünfeld: Brinckmann", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "D82", note: "Early 4. Bf4! dodges the wild Exchange sacrifice lines.", pgn: `[Event "Grunfeld Brinckmann"]\n[Result "1-0"]\n\n1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. Bf4 Bg7 5. e3 O-O 6. Rc1 c5 7. dxc5 1-0` },
     { id: "fg_s5_300_13", title: "Slav: Exchange Symmetry", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "D10", note: "Pure structural equality demanding razor-sharp piece placement.", pgn: `[Event "Slav Exchange"]\n[Result "1/2-1/2"]\n\n1. d4 d5 2. c4 c6 3. cxd5 cxd5 4. Nc3 Nf6 5. Bf4 Nc6 6. e3 a6 7. Bd3 Bg4 1/2-1/2` },
     { id: "fg_s5_300_14", title: "Slav: Schlechter Variation", year: "Classic", white: "Carl Schlechter", black: "Black", result: "1/2-1/2", eco: "D11", note: "Hybrid Slav + Grünfeld fianchetto setup fighting for central diagonals.", pgn: `[Event "Slav Schlechter"]\n[Result "1/2-1/2"]\n\n1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 g6 5. Nc3 Bg7 6. Be2 O-O 1/2-1/2` },
-    { id: "fg_s5_300_15", title: "QGA: Central Variation", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "D20", note: "Seize the full center with 3. e4! when Black accepts the Queen's Gambit.", pgn: `[Event "QGA Central"]\n[Result "1-0"]\n\n1. d4 d5 2. c4 dxc4 3. e4 e5 4. Nf3 exd4 5. Bxc4 Nc6 6. O-O 1-0` },
+    { id: "fg_s5_300_15", title: "QGA: Central Variation", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "D20", note: "Seize the full centre with 3. e4! when Black accepts the Queen's Gambit.", pgn: `[Event "QGA Central"]\n[Result "1-0"]\n\n1. d4 d5 2. c4 dxc4 3. e4 e5 4. Nf3 exd4 5. Bxc4 Nc6 6. O-O 1-0` },
     { id: "fg_s5_300_16", title: "QGA: Classical Main", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "D27", note: "Smooth rapid development recapturing the gambit pawn with tempo.", pgn: `[Event "QGA Classical"]\n[Result "1-0"]\n\n1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2 1-0` },
     { id: "fg_s5_300_17", title: "QGD: Semi-Tarrasch", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "D41", note: "Avoid the isolated queen's pawn by recapturing ...Nxd5 instead of ...exd5.", pgn: `[Event "Semi-Tarrasch"]\n[Result "1/2-1/2"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c5 5. cxd5 Nxd5 6. e4 Nxc3 7. bxc3 1/2-1/2` },
     { id: "fg_s5_300_18", title: "QGD: Exchange Carlsbad", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "D35", note: "Textbooks teach the minority attack (b4-b5) directly from this position!", pgn: `[Event "QGD Exchange"]\n[Result "1-0"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5 c6 6. e3 Be7 7. Bd3 1-0` },
@@ -537,7 +537,7 @@
     { id: "fg_s5_300_27", title: "Ruy Lopez: Open Variation", year: "Classic", white: "White", black: "Black", result: "0-1", eco: "C80", note: "Active counterplay seizing e4 immediately with 5... Nxe4!", pgn: `[Event "Ruy Lopez Open"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Nxe4 6. d4 b5 7. Bb3 d5 0-1` },
     { id: "fg_s5_300_28", title: "Ruy Lopez: Cozio Defence", year: "Classic", white: "White", black: "Black", result: "1-0", eco: "C60", note: "Rare 3... Nge7 keeping c6 unpinned and preparing ...g6-Bg7.", pgn: `[Event "Ruy Lopez Cozio"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 Nge7 4. O-O g6 5. c3 Bg7 6. d4 exd4 1-0` },
     { id: "fg_s5_300_29", title: "Italian: Evans Gambit Declined", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "C51", note: "Stay calm with 4... Bb6! and refuse the poisoned b4 pawn.", pgn: `[Event "Evans Declined"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bb6 5. a4 a6 6. Nc3 Nf6 1/2-1/2` },
-    { id: "fg_s5_300_30", title: "Two Knights: Lolli Attack", year: "1763", white: "Giambattista Lolli", black: "Black", result: "1-0", eco: "C57", note: "Ferocious alternative to Nxf7 — throw 6. d4! directly into the center!", pgn: `[Event "Lolli Attack"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. d4 Bb4+ 7. c3 Be7 1-0` },
+    { id: "fg_s5_300_30", title: "Two Knights: Lolli Attack", year: "1763", white: "Giambattista Lolli", black: "Black", result: "1-0", eco: "C57", note: "Ferocious alternative to Nxf7 — throw 6. d4! directly into the centre!", pgn: `[Event "Lolli Attack"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. d4 Bb4+ 7. c3 Be7 1-0` },
     { id: "fg_s5_300_31", title: "Four Knights: Scotch Main", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "C47", note: "Principled central break 4. d4 opening every file symmetrically.", pgn: `[Event "Scotch Four Knights"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Bb4 6. Nxc6 bxc6 7. Bd3 1/2-1/2` },
     { id: "fg_s5_300_32", title: "Four Knights: Spanish Main", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "C48", note: "Solid symmetrical Ruy Lopez vibe with all four knights marching out early.", pgn: `[Event "Spanish Four Knights"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bb4 5. O-O O-O 6. d3 d6 1/2-1/2` },
     { id: "fg_s5_300_33", title: "Petrov: Three Knights", year: "Classic", white: "White", black: "Black", result: "1/2-1/2", eco: "C43", note: "Sharp central 3. d4 alternative steering clear of drawish classical Petrov lines.", pgn: `[Event "Petrov Three Knights"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Nf3 Nf6 3. d4 Nxe4 4. Bd3 d5 5. Nxe5 Nd7 6. Nxd7 Bxd7 1/2-1/2` },

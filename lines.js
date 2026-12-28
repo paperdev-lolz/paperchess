@@ -18,7 +18,7 @@
           (m, x) => `Sharp fold! <b>${m.san}</b> rips open the position while Stockfish applauds (${x.ev}).`,
           (m, x) => `That ${x.piece} sacrifice on ${x.sq} is pure poetry—zero fear, pure precision.`,
           (m, x) => `Instant highlight reel: <b>${m.san}</b> breaks every normal rule and wins anyway.`,
-          (m, x) => `Ice-cold tactics with <b>${m.san}</b>. Your opponent's defense just crumbled.`,
+          (m, x) => `Ice-cold tactics with <b>${m.san}</b>. Your opponent's defence just crumbled.`,
           (m, x) => `Creative mastery! <b>${m.san}</b> finds the one resource that blows the roof off.`,
           (m, x) => `Mark this move with two exclamation marks: <b>${m.san}</b> (${x.ev}) is unforgettable.`
         ],
@@ -76,7 +76,7 @@
           (m, x) => `Opening prep on point! <b>${m.san}</b> stays right inside classic lines.`,
           (m, x) => `Textbook ${x.openingName}: <b>${m.san}</b> develops the plan smoothly.`,
           (m, x) => `Grandmasters have played <b>${m.san}</b> thousands of times for a reason.`,
-          (m, x) => `Clean theory on ${x.sq}—fight for the center, keep options open.`,
+          (m, x) => `Clean theory on ${x.sq}—fight for the centre, keep options open.`,
           (m, x) => `Right off the opening bookshelf: <b>${m.san}</b> keeps everything principled.`,
           (m, x) => `No surprises yet—<b>${m.san}</b> is classic ${x.openingName} DNA.`,
           (m, x) => `Good opening discipline. Save your thinking time for move 10+.`,
@@ -278,7 +278,7 @@
         ],
         inaccuracy: [
           (m, x) => `Whisker twitch at <b>${m.san}</b>… slightly goofy move (${x.ev}).`,
-          (m, x) => `Mmm not my favorite paw on ${x.sq}. Tiny hairball energy.`,
+          (m, x) => `Mmm not my favourite paw on ${x.sq}. Tiny hairball energy.`,
           (m, x) => `<b>${m.san}</b> let the laser pointer escape for a second!`,
           (m, x) => `Could've been sharper than <b>${m.san}</b>—check the better line below!`,
           (m, x) => `Tiny bonk! <b>${m.san}</b> slipped ${x.lossPawns} pawns of tuna.`,
@@ -485,7 +485,7 @@
           (m, x) => `HOW do you miss that?! The board was screaming <b>${m.bestMoveSan}</b>!`,
           (m, x) => `Heartbreak! One free win left sitting on the table at ${x.sq}!`,
           (m, x) => `Check captures and checks!! <b>${m.bestMoveSan}</b> ended the game right there!`,
-          (m, x) => `They blinked first, and then <b>${m.san}</b> returned the favor!`,
+          (m, x) => `They blinked first, and then <b>${m.san}</b> returned the favour!`,
           (m, x) => `Missed opportunity alert! That one hurts to watch on replay.`,
           (m, x) => `Wait… did you really let them survive that?!`
         ],
@@ -681,7 +681,7 @@
         (m, x) => `High-pressure puzzle solved live: <b>${m.san}</b> was the sole strong reply.`,
         (m, x) => `Exact timing on ${x.sq}! Any hesitation would have surrendered the edge.`,
         (m, x) => `You threaded the tactical needle cleanly with <b>${m.san}</b>.`,
-        (m, x) => `Sharp calculation—<b>${m.san}</b> keeps the engine needle locked right in your favor.`
+        (m, x) => `Sharp calculation—<b>${m.san}</b> keeps the engine needle locked right in your favour.`
       ],
       best: [
         (m, x) => `Crisp, disciplined, optimal: <b>${m.san}</b> leaves zero room for regret.`,
@@ -712,7 +712,7 @@
         (m, x) => `Still riding centuries of opening wisdom with <b>${m.san}</b>.`,
         (m, x) => `Clean, classical tempo on ${x.sq}. Out of book soon—stay sharp.`,
         (m, x) => `Solid ${x.openingName} footprint. Good setup for the middlegame.`,
-        (m, x) => `Respecting opening principles: center, development, king safety.`,
+        (m, x) => `Respecting opening principles: centre, development, king safety.`,
         (m, x) => `Classic theory move <b>${m.san}</b>—both sides know the map.`
       ],
       tricky: [
@@ -784,7 +784,7 @@
       best: [
         (m, x) => `Squeaky toy approved! <b>${m.san}</b> is pure engine gold.`,
         (m, x) => `Cleanest paw print on ${x.sq}—no litter spilled!`,
-        (m, x) => `Treat time! <b>${m.san}</b> hits the #1 square dead center.`,
+        (m, x) => `Treat time! <b>${m.san}</b> hits the #1 square dead centre.`,
         (m, x) => `Big cozy purr for <b>${m.san}</b> (${x.ev}).`,
         (m, x) => `Zero hesitation, zero hairballs—pure precision on ${x.sq}.`,
         (m, x) => `Stockfish scratched behind my ears after <b>${m.san}</b>.`
@@ -972,7 +972,7 @@
     paper: {
       brilliant: [
         (m, x) => `Audacious and sound—<b>${m.san}</b> hits right at the structural fault line.`,
-        (m, x) => `Most players retreat here. You played <b>${m.san}</b> and shattered the defense.`,
+        (m, x) => `Most players retreat here. You played <b>${m.san}</b> and shattered the defence.`,
         (m, x) => `Pure tactical vision on ${x.sq}: giving up the ${x.piece} buys total domination.`,
         (m, x) => `Stockfish loves bold math—<b>${m.san}</b> checks out all the way to ${x.ev}.`,
         (m, x) => `This is the move people replay twice just to verify it's legal: <b>${m.san}</b>.`,
@@ -1145,7 +1145,7 @@
         (m, x) => `Ultra-rare golden shrimp awarded to <b>${m.san}</b> (${x.ev})!`,
         (m, x) => `Tail puffy with PRIDE! That ${x.piece} sac was savage!`,
         (m, x) => `Bite mark straight on their king! <b>${m.san}</b> rules!`,
-        (m, x) => `Meow!! You just threw a whole tuna sandwich at their defense!`,
+        (m, x) => `Meow!! You just threw a whole tuna sandwich at their defence!`,
         (m, x) => `Big tiger instincts on ${x.sq}! Purring at 10,000 RPM!`,
         (m, x) => `Zero fear, pure claws! <b>${m.san}</b> is legendary!`,
         (m, x) => `I literally forgot how to nap watching <b>${m.san}</b>!`,
@@ -1180,7 +1180,7 @@
         (m, x) => `Spot-on move in the ${x.phase} (${x.ev}).`,
         (m, x) => `Booped the exact #1 square right on the snoot!`,
         (m, x) => `Pure kibble perfection—zero notes!`,
-        (m, x) => `Smooth as landing on your favorite warm blanket.`
+        (m, x) => `Smooth as landing on your favourite warm blanket.`
       ],
       excellent: [
         (m, x) => `Tidy paw print on ${x.sq}! Almost top-shelf!`,
@@ -1360,7 +1360,7 @@
         (m, x) => `Playing clean chess like you actually review your games!`,
         (m, x) => `Smart, controlled, no nonsense with <b>${m.san}</b>.`,
         (m, x) => `Keeps the opponent sweating heavily!`,
-        (m, x) => `Almost dead-on Stockfish's favorite move!`,
+        (m, x) => `Almost dead-on Stockfish's favourite move!`,
         (m, x) => `Very tidy technique—thumbs way up!`,
         (m, x) => `Keeping every piece active and lethal!`,
         (m, x) => `Strong human pick on ${x.sq}.`,
@@ -1501,7 +1501,7 @@
       (m, x) => `That ${x.piece} wasn't doing much alive anyway—<b>${m.san}</b>!`,
       (m, x) => `Deep clearance on ${x.sq}. Zero flaws in the math.`,
       (m, x) => `World-class nerve finding <b>${m.san}</b> (${x.ev}).`,
-      (m, x) => `You just forced their entire defense into retirement.`,
+      (m, x) => `You just forced their entire defence into retirement.`,
       (m, x) => `Brilliant move. Try not to blunder it back next turn.`,
       (m, x) => `Simple once you see it, terrifying if you don't: <b>${m.san}</b>.`,
       (m, x) => `Even Stockfish smiled at <b>${m.san}</b>.`,
@@ -1516,7 +1516,7 @@
       (m, x) => `Sharp eye. Literally everything else slips here.`,
       (m, x) => `That single move (<b>${m.san}</b>) saved your entire evaluation (${x.ev}).`,
       (m, x) => `Good composure finding the lone strong move on ${x.sq}.`,
-      (m, x) => `High-level defense—or attack. Either way, exact.`,
+      (m, x) => `High-level defence—or attack. Either way, exact.`,
       (m, x) => `Only real players find <b>${m.san}</b> when it counts.`,
       (m, x) => `Clean precision in a messy ${x.phase}.`,
       (m, x) => `Nice! You refused to blink under pressure.`,
@@ -1767,7 +1767,7 @@
       (m, x) => `Peak anti-chess mastery on ${x.sq}.`,
       (m, x) => `Every single alternative scored better—literally all of them.`,
       (m, x) => `I have never seen a grandmaster pick <b>${m.san}</b>. Ever.`,
-      (m, x) => `Skull badge achieved with flying colors.`,
+      (m, x) => `Skull badge achieved with flying colours.`,
       (m, x) => `If you tried to lose on purpose, you'd still struggle to top <b>${m.san}</b>.`,
       (m, x) => `Absolute bottom-shelf move (${x.ev}).`,
       (m, x) => `Did a cat step on your trackpad?`,
@@ -2101,7 +2101,7 @@
     shrimp: {
       start: [
         "brb sharpening my antennae.",
-        "I forgot which color I am already.",
+        "I forgot which colour I am already.",
         "no thoughts, only pawns.",
         "warning: I play better underwater.",
         "do bishops taste like crayons?",
@@ -2187,7 +2187,7 @@
         "BOOM! Clipped and saved!",
         "Let's gooo, I'm up material!",
         "Finally something went right!",
-        "Yoink! Sending this straight to Analyze.",
+        "Yoink! Sending this straight to Analyse.",
         "Tactics?! I know tactics?!",
         "Don't blunder back… don't blunder back…"
       ],
@@ -2275,8 +2275,8 @@
     bord: {
       start: [
         "Chirp chirp! Prepare to get Bird'd.",
-        "Two rules: push f4, never apologize.",
-        "Squawk! Center control is overrated anyway.",
+        "Two rules: push f4, never apologise.",
+        "Squawk! Centre control is overrated anyway.",
         "Spreading my wings on the kingside!",
         "Welcome to the nest. Leave your king safety at the door.",
         "CAW! Have you accepted 1. f4 into your life?"
@@ -2291,7 +2291,7 @@
         "Flap flap, here comes trouble.",
         "My nest is perfectly safe. Probably.",
         "Bird brain says push the wing pawn!",
-        "Gliding past your boring center.",
+        "Gliding past your boring centre.",
         "Wait—cats hate birds, don't let Shrimp see this.",
         "Chirp! Tactical migration incoming.",
         "Perching nicely on that square.",
@@ -2310,7 +2310,7 @@
       win: [
         "The Bird reigns supreme!! CAW!",
         "Another glorious victory for 1. f4!",
-        "Flapped right past your defense! GG!",
+        "Flapped right past your defence! GG!",
         "Fly high, play wild!",
         "The flock is proud today!",
         "Never doubt the f-pawn!"
@@ -2333,8 +2333,9 @@
     jonathan: {
       start: [
         "Good luck! Have a fun, principled game.",
-        "Ready to test my club-level prep.",
-        "Development, center, king safety. Let's go!",
+        "Zero hair drag, 100% aerodynamic 1000 Elo calculation.",
+        "Polished the dome — pure wind-tunnel tactics today.",
+        "Development, centre, king safety. Let's go!",
         "Hope we get an instructive middlegame.",
         "No weird flank tricks today, right?",
         "Let's see who remembers their tactics!"
@@ -2367,7 +2368,7 @@
       ],
       win: [
         "Good game! Fundamentals really paid off.",
-        "Let's check our accuracy in Analyze!",
+        "Let's check our accuracy in Analyse!",
         "Clean conversion—thanks for the match!",
         "Solid play! Wanna play a rematch?",
         "Everything clicked in the middlegame.",
@@ -2385,7 +2386,7 @@
         "Well-balanced game! Good draw.",
         "Neither side cracked. Respect!",
         "Fair result—really enjoyed that one.",
-        "GG! Very solid defense from both sides."
+        "GG! Very solid defence from both sides."
       ]
     },
     alien: {
@@ -2435,7 +2436,7 @@
         "Impossible… my chaos was refuted!",
         "Updating abduction software… well played, human.",
         "You actually stayed calm?! Unfair.",
-        "Respect. Your defense broke my radar.",
+        "Respect. Your defence broke my radar.",
         "I miscalculated by 2 light-years. GG.",
         "You earned safe passage from our galaxy."
       ],
@@ -2490,7 +2491,7 @@
         "Precision finishes what fear starts."
       ],
       lose: [
-        "Wait… you cracked the defense? Respect.",
+        "Wait… you cracked the defence? Respect.",
         "A rare defeat in the dark. Well played.",
         "I underestimated you. Won't happen twice.",
         "You earned the rooftop view tonight.",
@@ -2536,7 +2537,7 @@
         "Counter-strike lands clean.",
         "Punishing impatience.",
         "Material up. Game over soon.",
-        "Precise defense wins material.",
+        "Precise defence wins material.",
         "Locked in."
       ],
       win: [
@@ -2545,7 +2546,7 @@
         "That's what happens when you force it.",
         "Counterattack converted smoothly.",
         "Good try—bring a stronger plan next time.",
-        "Defense first. Victory second."
+        "Defence first. Victory second."
       ],
       lose: [
         "Okay… that breakthrough was legitimately nasty.",
@@ -2556,7 +2557,7 @@
         "Impressive nerve under fire."
       ],
       draw: [
-        "Solid draw. Neither defense cracked.",
+        "Solid draw. Neither defence cracked.",
         "Clean standoff. Good game.",
         "Equal precision from both sides.",
         "Fortress holds. Half a point each."
@@ -2593,7 +2594,7 @@
         "Capture completed successfully with 0 errors.",
         "Yoinked cleanly! Let me know if you need a hint.",
         "Output: minus one piece for you.",
-        "I found a bug in your defense—patching it now.",
+        "I found a bug in your defence—patching it now.",
         "Executing greedy_capture()… done!",
         "Oops, looks like you dropped context!"
       ],
@@ -2603,10 +2604,10 @@
         "Conclusion: flank pawns strike again. Rematch?",
         "Please rate this checkmate 5 stars!",
         "Summary generated: you got out-weirded.",
-        "No further moves needed. Would you like to analyze this game?"
+        "No further moves needed. Would you like to analyse this game?"
       ],
       lose: [
-        "You're completely right! I apologize for hanging that piece.",
+        "You're completely right! I apologise for hanging that piece.",
         "I seem to have hallucinated a winning tactic there. GG!",
         "Great catch! I'll definitely improve on the next turn—oh wait, game over.",
         "Context window exceeded! Well played.",
@@ -2614,7 +2615,7 @@
         "That's a fantastic refutation—thank you for pointing it out!"
       ],
       draw: [
-        "To summarize both sides neutrally: it's a draw!",
+        "To summarise both sides neutrally: it's a draw!",
         "Balanced perspective achieved. Half a point each.",
         "On one hand, I almost won. On the other hand, I didn't.",
         "Tie output confirmed. Good game!"
@@ -2668,7 +2669,7 @@
         "You out-ground the grinder. Full respect.",
         "Fair play, I let a resource slip and you punished it.",
         "GG! That was actually super fun.",
-        "Didn't expect that defense—nice game.",
+        "Didn't expect that defence—nice game.",
         "Okay, rematch right now. I'm taking that back."
       ],
       draw: [
@@ -2918,8 +2919,8 @@
         start: [
           "Alright, sparring session! I'm matching your chosen difficulty.",
           "Play your best moves — I'll coach and fight back at the same time.",
-          "Fresh board! Remember: center, development, king safety.",
-          "Let's see how you handle me outside the Analyze tab!"
+          "Fresh board! Remember: centre, development, king safety.",
+          "Let's see how you handle me outside the Analyse tab!"
         ],
         move: [
           "Interesting choice—keeping the tension alive.",
@@ -2929,7 +2930,7 @@
           "Nice and steady—now watch your loose pieces."
         ],
         cap: [
-          "Thanks for the material—tighten up your defense!",
+          "Thanks for the material—tighten up your defence!",
           "Snagged one! Always check what's left hanging.",
           "Clean capture—can you earn compensation?"
         ],
@@ -2938,7 +2939,7 @@
           "Check! Every tempo matters right here."
         ],
         win: [
-          "Great match! Hit Analyze to see where the game swung.",
+          "Great match! Hit Analyse to see where the game swung.",
           "Good sparring round! Want to bump difficulty down or rematch?"
         ],
         lose: [
@@ -2946,13 +2947,13 @@
           "Respect! That was sharp calculation from you."
         ],
         draw: [
-          "Evenly fought draw! Solid defense from both sides.",
+          "Evenly fought draw! Solid defence from both sides.",
           "Half a point earned—ready for another round?"
         ]
       },
       shrimp: {
         start: [
-          "MEOW! Ready to spar with your favorite furry coach?",
+          "MEOW! Ready to spar with your favourite furry coach?",
           "Easy mode = gentle paws. Boss mode = my mom Bezkitty coached me!",
           "Let's play! No hiding pawns under the couch.",
           "Time to see if you've actually been reading my reviews!"
@@ -2975,7 +2976,7 @@
         ],
         win: [
           "PURRRR! The coach stays undefeated! Extra treats for me!",
-          "GG hooman! Hit Analyze and let's laugh at the blunders!"
+          "GG hooman! Hit Analyse and let's laugh at the blunders!"
         ],
         lose: [
           "HISS (happy one)! You actually beat me! Take a bow!",
@@ -3010,7 +3011,7 @@
           "BOOM — CHECK! Don't panic!"
         ],
         win: [
-          "AND THAT'S GAME! Hit Analyze and check where danger levels spiked!",
+          "AND THAT'S GAME! Hit Analyse and check where danger levels spiked!",
           "GGs! Now go run it back at a harder difficulty—wait, maybe easier!"
         ],
         lose: [
@@ -3067,8 +3068,8 @@
   const MISTAKE_LINES = {
     paper: {
       empty: [
-        "Analyze any game — or hit <b>Pull from Review</b> — and I'll drill every blunder, mistake &amp; miss for free!",
-        "Your Shield is empty! Load a game in Analyze and turn those <code>??</code> moves into lessons — zero paywall."
+        "Analyse any game — or hit <b>Pull from Review</b> — and I'll drill every blunder, mistake &amp; miss for free!",
+        "Your Shield is empty! Load a game in Analyse and turn those <code>??</code> moves into lessons — zero paywall."
       ],
       intro: [
         "<b>{side}</b> slipped with <b>{played}</b>{drop}.{p} Find the move that saves the position!",
@@ -3105,7 +3106,7 @@
     shrimp: {
       empty: [
         "Mrow! Feed me blunders! Hit <b>Pull from Review</b> so I can hiss at your bad moves for free!",
-        "No mice—uh, mistakes—to chase yet! Analyze a game first, hooman."
+        "No mice—uh, mistakes—to chase yet! Analyse a game first, hooman."
       ],
       intro: [
         "HISS! <b>{side}</b> played <b>{played}</b>{drop} and knocked the tuna bowl off the table.{p} Fix it!",
@@ -3142,7 +3143,7 @@
     levy: {
       empty: [
         "Yo! No blunders loaded yet! Hit <b>Pull from Review</b> and let's roast your games for FREE!",
-        "Where are the mistakes?! Go analyze a game so we can fix your Danger Levels!"
+        "Where are the mistakes?! Go analyse a game so we can fix your Danger Levels!"
       ],
       intro: [
         "OH NO, MY ELO! <b>{side}</b> played <b>{played}</b>{drop}.{p} Pause and find the REAL move!",
@@ -3179,7 +3180,7 @@
     maggy: {
       empty: [
         "No mistakes yet. Either you played like me, or you haven't hit <b>Pull from Review</b>.",
-        "Analyze a game first. Even I review my blunders — well, the rare ones."
+        "Analyse a game first. Even I review my blunders — well, the rare ones."
       ],
       intro: [
         "<b>{side}</b> played <b>{played}</b>{drop}. Sloppy.{p} Show me the clean move.",
@@ -3499,7 +3500,7 @@
       paper:  ["THE BONGCLOUD?! Peak Magnus & Hikaru energy right there!"],
       shrimp: ["King went for a little walkies on move 2! Meow-respect!"],
       levy:   ["OH MY GOD — THE BONGCLOUD!! Pure 3500 Elo disrespect!!"],
-      maggy:  ["Ah, the Bongcloud. A personal favorite against Hikaru."]
+      maggy:  ["Ah, the Bongcloud. A personal favourite against Hikaru."]
     },
     alien_gambit: {
       paper:  ["THE ALIEN GAMBIT! Brilliant coz I said so! 👽"],
@@ -3521,7 +3522,7 @@
     },
     paper_gambit: {
       paper:  ["THE PAPER GAMBIT!! Don't take the pawn — Nf3! If greedy, d4!"],
-      shrimp: ["CAW! Paper Gambit! Ignore the bait and bonk the center!"],
+      shrimp: ["CAW! Paper Gambit! Ignore the bait and bonk the centre!"],
       levy:   ["WAIT A SECOND — 1. f4 e5 2. Nf3! That's the signature PAPER GAMBIT!"],
       maggy:  ["The Paper Gambit. Unorthodox, I'll give you that."]
     },

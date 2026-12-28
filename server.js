@@ -1360,14 +1360,30 @@ const server = http.createServer((req, res) => {
   res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
 
-  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  const rawUrl = req.url || "/";
+  const qIdx = rawUrl.indexOf("?");
+  const urlPath = decodeURIComponent(qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl);
+  const search = qIdx >= 0 ? rawUrl.slice(qIdx) : "";
   if (urlPath.startsWith("/api/")) {
     handleApi(req, res, urlPath);
     return;
   }
 
+  // Clean SPA tab routes (served from index.html so SF19 Lite WASM, WS & TTS stay alive)
+  const SPA_ROUTES = new Set(["/home", "/play", "/analyse", "/analyze", "/puzzles", "/learn", "/chess", "/news"]);
+  const lowerPath = urlPath.toLowerCase();
+  if (lowerPath.length > 1 && lowerPath.endsWith("/")) {
+    const trimmed = lowerPath.replace(/\/+$/, "");
+    if (SPA_ROUTES.has(trimmed)) {
+      res.writeHead(301, { Location: trimmed + search });
+      res.end();
+      return;
+    }
+  }
+
   res.setHeader("Cache-Control", "no-cache");
-  const rel = urlPath === "/" ? "/index.html" : urlPath;
+  const isSpaRoute = SPA_ROUTES.has(lowerPath);
+  const rel = (urlPath === "/" || isSpaRoute) ? "/index.html" : urlPath;
   const full = path.normalize(path.join(ROOT, rel));
 
   // Block direct access to SQLite DB or server code

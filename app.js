@@ -704,24 +704,24 @@
     { name: "Modern Benoni", eco: "A60", moves: ["d4","Nf6","c4","c5","d5","e6"] },
     { name: "Benko Gambit", eco: "A57", moves: ["d4","Nf6","c4","c5","d5","b5"] },
     { name: "Trompowsky Attack", eco: "A45", moves: ["d4","Nf6","Bg5"] },
-    { name: "Dutch Defense", eco: "A80", moves: ["d4","f5"] },
+    { name: "Dutch Defence", eco: "A80", moves: ["d4","f5"] },
     { name: "Dutch: Leningrad", eco: "A87", moves: ["d4","f5","c4","Nf6","g3","g6"] },
 
     // ── B: Semi-Open Games (1. e4 non-e5) ──
     { name: "King's Pawn Opening", eco: "B00", moves: ["e4"] },
-    { name: "Owen's Defense", eco: "B00", moves: ["e4","b6"] },
-    { name: "Nimzowitsch Defense", eco: "B00", moves: ["e4","Nc6"] },
-    { name: "Scandinavian Defense", eco: "B01", moves: ["e4","d5"] },
+    { name: "Owen's Defence", eco: "B00", moves: ["e4","b6"] },
+    { name: "Nimzowitsch Defence", eco: "B00", moves: ["e4","Nc6"] },
+    { name: "Scandinavian Defence", eco: "B01", moves: ["e4","d5"] },
     { name: "Scandinavian: Mainline", eco: "B01", moves: ["e4","d5","exd5","Qxd5","Nc3","Qa5"] },
     { name: "Scandinavian: Modern", eco: "B01", moves: ["e4","d5","exd5","Nf6"] },
-    { name: "Alekhine's Defense", eco: "B02", moves: ["e4","Nf6"] },
-    { name: "Modern Defense", eco: "B06", moves: ["e4","g6"] },
-    { name: "Pirc Defense", eco: "B07", moves: ["e4","d6","d4","Nf6","Nc3","g6"] },
-    { name: "Caro-Kann Defense", eco: "B10", moves: ["e4","c6"] },
+    { name: "Alekhine's Defence", eco: "B02", moves: ["e4","Nf6"] },
+    { name: "Modern Defence", eco: "B06", moves: ["e4","g6"] },
+    { name: "Pirc Defence", eco: "B07", moves: ["e4","d6","d4","Nf6","Nc3","g6"] },
+    { name: "Caro-Kann Defence", eco: "B10", moves: ["e4","c6"] },
     { name: "Caro-Kann: Advance", eco: "B12", moves: ["e4","c6","d4","d5","e5"] },
     { name: "Caro-Kann: Classical", eco: "B18", moves: ["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5"] },
     { name: "Caro-Kann: Exchange", eco: "B13", moves: ["e4","c6","d4","d5","exd5","cxd5"] },
-    { name: "Sicilian Defense", eco: "B20", moves: ["e4","c5"] },
+    { name: "Sicilian Defence", eco: "B20", moves: ["e4","c5"] },
     { name: "Sicilian: Alapin", eco: "B22", moves: ["e4","c5","c3"] },
     { name: "Sicilian: Closed", eco: "B23", moves: ["e4","c5","Nc3"] },
     { name: "Sicilian: Smith-Morra Gambit", eco: "B21", moves: ["e4","c5","d4","cxd4","c3"] },
@@ -731,7 +731,7 @@
     { name: "Sicilian: Kan / Paulsen", eco: "B42", moves: ["e4","c5","Nf3","e6","d4","cxd4","Nxd4","a6"] },
 
     // ── C: Open Games (1. e4 e5) & French ──
-    { name: "French Defense", eco: "C00", moves: ["e4","e6"] },
+    { name: "French Defence", eco: "C00", moves: ["e4","e6"] },
     { name: "French: Advance", eco: "C02", moves: ["e4","e6","d4","d5","e5"] },
     { name: "French: Exchange", eco: "C01", moves: ["e4","e6","d4","d5","exd5","exd5"] },
     { name: "French: Winawer", eco: "C15", moves: ["e4","e6","d4","d5","Nc3","Bb4"] },
@@ -741,17 +741,17 @@
     { name: "Wayward Queen Attack", eco: "C20", moves: ["e4","e5","Qh5"] },
     { name: "Scholar's Mate Setup", eco: "C20", moves: ["e4","e5","Qh5","Nc6","Bc4"] },
     { name: "Scholar's Mate", eco: "C20", moves: ["e4","e5","Qh5","Nc6","Bc4","Nf6","Qxf7"] },
-    { name: "Center Game", eco: "C21", moves: ["e4","e5","d4","exd4","Qxd4"] },
+    { name: "Centre Game", eco: "C21", moves: ["e4","e5","d4","exd4","Qxd4"] },
     { name: "Danish Gambit", eco: "C21", moves: ["e4","e5","d4","exd4","c3"] },
     { name: "Bishop's Opening", eco: "C23", moves: ["e4","e5","Bc4"] },
     { name: "Vienna Game", eco: "C25", moves: ["e4","e5","Nc3"] },
     { name: "Vienna Gambit", eco: "C29", moves: ["e4","e5","Nc3","Nf6","f4"] },
     { name: "King's Gambit", eco: "C30", moves: ["e4","e5","f4"] },
     { name: "King's Gambit Accepted", eco: "C33", moves: ["e4","e5","f4","exf4"] },
-    { name: "Philidor Defense", eco: "C41", moves: ["e4","e5","Nf3","d6"] },
+    { name: "Philidor Defence", eco: "C41", moves: ["e4","e5","Nf3","d6"] },
     { name: "Legal's Trap Opening", eco: "C41", moves: ["e4","e5","Nf3","d6","Bc4","Bg4","Nc3"] },
     { name: "Opera Game Line", eco: "C41", moves: ["e4","e5","Nf3","d6","d4","Bg4","dxe5","Bxf3","Qxf3","dxe5","Bc4","Nf6","Qb3"] },
-    { name: "Petrov's Defense", eco: "C42", moves: ["e4","e5","Nf3","Nf6"] },
+    { name: "Petrov's Defence", eco: "C42", moves: ["e4","e5","Nf3","Nf6"] },
     { name: "Stafford Gambit", eco: "C42", moves: ["e4","e5","Nf3","Nf6","Nxe5","Nc6","Nxc6","dxc6"] },
     { name: "Scotch Game", eco: "C45", moves: ["e4","e5","Nf3","Nc6","d4"] },
     { name: "Scotch Gambit", eco: "C44", moves: ["e4","e5","Nf3","Nc6","d4","exd4","Bc4"] },
@@ -759,11 +759,11 @@
     { name: "Italian Game", eco: "C50", moves: ["e4","e5","Nf3","Nc6","Bc4"] },
     { name: "Giuoco Piano", eco: "C53", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5"] },
     { name: "Evans Gambit", eco: "C51", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","b4"] },
-    { name: "Two Knights Defense", eco: "C55", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6"] },
+    { name: "Two Knights Defence", eco: "C55", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6"] },
     { name: "Fried Liver Attack", eco: "C57", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6","Ng5","d5","exd5","Nxd5","Nxf7"] },
     { name: "Ruy Lopez (Spanish)", eco: "C60", moves: ["e4","e5","Nf3","Nc6","Bb5"] },
-    { name: "Ruy Lopez: Morphy Defense", eco: "C70", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4"] },
-    { name: "Ruy Lopez: Berlin Defense", eco: "C65", moves: ["e4","e5","Nf3","Nc6","Bb5","Nf6"] },
+    { name: "Ruy Lopez: Morphy Defence", eco: "C70", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4"] },
+    { name: "Ruy Lopez: Berlin Defence", eco: "C65", moves: ["e4","e5","Nf3","Nc6","Bb5","Nf6"] },
     { name: "Ruy Lopez: Exchange", eco: "C68", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Bxc6"] },
 
     // ── D & E: Closed & Indian Games (1. d4) ──
@@ -775,15 +775,15 @@
     { name: "Colle System", eco: "D05", moves: ["d4","d5","Nf3","Nf6","e3"] },
     { name: "Queen's Gambit", eco: "D06", moves: ["d4","d5","c4"] },
     { name: "Queen's Gambit Accepted", eco: "D20", moves: ["d4","d5","c4","dxc4"] },
-    { name: "Slav Defense", eco: "D10", moves: ["d4","d5","c4","c6"] },
+    { name: "Slav Defence", eco: "D10", moves: ["d4","d5","c4","c6"] },
     { name: "Queen's Gambit Declined", eco: "D30", moves: ["d4","d5","c4","e6"] },
-    { name: "Semi-Slav Defense", eco: "D43", moves: ["d4","d5","c4","e6","Nc3","Nf6","Nf3","c6"] },
-    { name: "Grünfeld Defense", eco: "D80", moves: ["d4","Nf6","c4","g6","Nc3","d5"] },
-    { name: "Indian Defense", eco: "A45", moves: ["d4","Nf6"] },
+    { name: "Semi-Slav Defence", eco: "D43", moves: ["d4","d5","c4","e6","Nc3","Nf6","Nf3","c6"] },
+    { name: "Grünfeld Defence", eco: "D80", moves: ["d4","Nf6","c4","g6","Nc3","d5"] },
+    { name: "Indian Defence", eco: "A45", moves: ["d4","Nf6"] },
     { name: "Catalan Opening", eco: "E00", moves: ["d4","Nf6","c4","e6","g3"] },
-    { name: "Queen's Indian Defense", eco: "E12", moves: ["d4","Nf6","c4","e6","Nf3","b6"] },
-    { name: "Nimzo-Indian Defense", eco: "E20", moves: ["d4","Nf6","c4","e6","Nc3","Bb4"] },
-    { name: "King's Indian Defense", eco: "E60", moves: ["d4","Nf6","c4","g6","Nc3","Bg7"] },
+    { name: "Queen's Indian Defence", eco: "E12", moves: ["d4","Nf6","c4","e6","Nf3","b6"] },
+    { name: "Nimzo-Indian Defence", eco: "E20", moves: ["d4","Nf6","c4","e6","Nc3","Bb4"] },
+    { name: "King's Indian Defence", eco: "E60", moves: ["d4","Nf6","c4","g6","Nc3","Bg7"] },
     { name: "King's Indian: Classical", eco: "E90", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3"] }
   ];
   if (window.PaperChessOpenings?.EXTRA_BOOK_LINES?.length) {
@@ -1302,7 +1302,7 @@
     seenKeys.set(stateKey(startState), 1);
 
     const progLabel = document.querySelector("#progressWrap .progress-meta span");
-    if (progLabel) progLabel.textContent = `Analyzing with ${engineLabel}…`;
+    if (progLabel) progLabel.textContent = `Analysing with ${engineLabel}…`;
 
     const total = moves.length;
     for (let i = 0; i < total; i++) {
@@ -3544,8 +3544,19 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v6.0.0";
+  const NEWS_VER = "v6.0.1";
   const NEWS_ENTRIES = [
+    {
+      ver: "v6.0.1",
+      date: "Dec 28, 2026",
+      kind: "fix",
+      title: "Clean SPA URL Routing, Proper British English & Aerodynamic Jonathan!",
+      items: [
+        "<strong>🧭 Clean Tab URLs (Zero Reloads!):</strong> Added <code>history.pushState</code> + <code>popstate</code> routing across <code>/home</code>, <code>/play</code>, <code>/analyse</code>, <code>/puzzles</code>, <code>/learn</code>, <code>/chess</code>, and <code>/news</code> so Browser Back/Forward and direct tab links work natively while keeping <strong>Stockfish 19 Lite WASM</strong>, WebSockets, and TTS audio alive. Direct visits return <code>200 OK</code> while preserving <code>?analysis=…</code> links, <strong>Default Start Page</strong> on <code>/</code>, and all <code>/api/…</code> routes.",
+        "<strong>🇬🇧 Forensic British-English Sweep (176 Fixes!):</strong> Evicted every sneaky American spelling spy across <code>index.html</code>, <code>app.js</code>, <code>lines.js</code>, <code>games.js</code>, and <code>i18n.js</code> — <em>Analyse</em>, <em>Analysing</em>, <em>Colour</em>, <em>Centre</em>, <em>Defence</em>, <em>Favourite</em>, <em>Summarise</em>, and <em>Apologise</em> — with all 5-language dictionary keys kept in sync.",
+        "<strong>✨ Jonathan (1000 Elo, AU) Bio Upgrade:</strong> Updated Jonathan's bio, flavour text, and opening lines to properly honour his glossy aerodynamic head — <em>&ldquo;Zero hair drag, 100% aerodynamic 1000 Elo calculation.&rdquo;</em>"
+      ]
+    },
     {
       ver: "v6.0.0",
       date: "Dec 28, 2026",
@@ -3611,7 +3622,7 @@
         "<strong>🛡 Learn from your Mistakes (FREE Blunder Shield):</strong> Every reviewed blunder, mistake &amp; miss auto-saves into <strong>Learn → Mistakes</strong> with full red/green arrows, Shield % progress, and <strong>150+ new coach lines</strong> across Paper, Shrimp, Levy &amp; Maggy.",
         "<strong>⭐ Yellow-Star Skill Unlocks &amp; Brilliants Made:</strong> Track 8 skills (Castles, Forks, En Passant, Brilliants, Mates &amp; more). Hit the goal to unlock golden profile badges and master guides in <strong>Learn → ⭐ Skills</strong>!",
         "<strong>💎 PaperChess Pro ($0.00/mo) &amp; Diamond ($0.00/yr):</strong> No card required, instant <code>$0.00</code> refund. Unlocks <strong>Pro / Diamond Subscriber</strong> profile badges plus exclusive <code>😎</code> &amp; <code>💎</code> flairs.",
-        "<strong>🖼️ Shareable Game Review PNG Cards:</strong> Hit <strong>Card</strong> under the Analyze board to preview, copy, or download a slick PNG summary card with accuracies, eval graph &amp; badge counts.",
+        "<strong>🖼️ Shareable Game Review PNG Cards:</strong> Hit <strong>Card</strong> under the Analyse board to preview, copy, or download a slick PNG summary card with accuracies, eval graph &amp; badge counts.",
         "<strong>Rich Social Previews &amp; Profile Polish:</strong> Custom <code>og-preview.jpg</code> banner when sharing links, plus clean 2-row action buttons on player profiles.",
         "<strong>Opening Variations, Alien Gambit &amp; Paper Gambit:</strong> All 12 opening lessons now include named variations (<strong>Next Line →</strong>), plus a dedicated <strong>👽 Alien Gambit</strong> lesson (31 lessons total!) and the exact <strong>Paper Gambit</strong> (<code>1. f4 e5 2. Nf3!</code>) theory."
       ]
@@ -3641,9 +3652,9 @@
       ver: "v2.3.0",
       date: "Dec 27, 2026",
       kind: "feature",
-      title: "The Analyzer Update: Live Sandbox Coach & Free Principles",
+      title: "The Analyser Update: Live Sandbox Coach & Free Principles",
       items: [
-        "<strong>Sandbox Move Ratings &amp; Coach:</strong> What-if lines in Analyze now get live move badges stamped on the board, full coach reactions, TTS voice, better-move arrows, and principle pills!",
+        "<strong>Sandbox Move Ratings &amp; Coach:</strong> What-if lines in Analyse now get live move badges stamped on the board, full coach reactions, TTS voice, better-move arrows, and principle pills!",
         "<strong>Free Chess Principles ($0):</strong> Explains why your moves are Book/Good or Ass (center control, development, castling, early queen sorties, moving the same piece twice, flank pushes, open files, passed pawns) — zero Supercoach paywall."
       ]
     },
@@ -3654,7 +3665,7 @@
       title: "Link Chess.com & Lichess + Import Games!",
       items: [
         "<strong>Linked Accounts:</strong> Connect your <strong>Chess.com</strong> and <strong>Lichess</strong> usernames right on your Profile (badges also appear on your public profile!).",
-        "<strong>1-Click Game Importer:</strong> Browse your recent Chess.com &amp; Lichess games inside your profile and hit <strong>Analyze</strong> to launch Stockfish 12 Game Review instantly.",
+        "<strong>1-Click Game Importer:</strong> Browse your recent Chess.com &amp; Lichess games inside your profile and hit <strong>Analyse</strong> to launch Stockfish 12 Game Review instantly.",
         "<strong>History Refresh Button:</strong> Hit <strong>↻ Refresh</strong> on Recent Games anytime to pull your latest PaperChess, Chess.com, and Lichess games."
       ]
     },
@@ -3693,7 +3704,7 @@
       title: "Live on Render, Chess960, Position Builder & Theme Codes",
       items: [
         "<strong>Custom Position Builder:</strong> Right-click any square in Pass &amp; Play → Custom to place pieces, pick turn, and set time control — plus free drag-and-drop.",
-        "<strong>Chess960 (Fischer Random):</strong> Shuffle valid random back ranks with <code>[SetUp \"1\"]</code> PGN export into Analyze.",
+        "<strong>Chess960 (Fischer Random):</strong> Shuffle valid random back ranks with <code>[SetUp \"1\"]</code> PGN export into Analyse.",
         "<strong>Shareable Theme Codes:</strong> Copy &amp; apply <code>PC1-…</code> codes from Settings → Look or any player's profile.",
         "<strong>Profile Pictures &amp; Bios:</strong> 14 preset avatars + canvas-resized photo upload, custom bio, W/L/D bar, and <code>View More</code> on Recent Games.",
         "<strong>Levy Avatar Glow-Up &amp; Direct Challenge Fixes:</strong> Fixed Levy's hair, queued WebSocket challenges cleanly, and added global feedback toasts."
@@ -3708,7 +3719,7 @@
         "<strong>4 Coaches (1,500+ lines):</strong> Paper (head-bob), Shrimp (talking tabby-white cat), Levy Chessman, and Maggy Carl.",
         "<strong>Vs. Coach (Learn tab):</strong> Play your active coach across 4 difficulties with a live eval bar and move badges.",
         "<strong>Coach TTS:</strong> Browser Speech (free) or Local Neural Piper/Kokoro with spoken SAN humanizer.",
-        "<strong>5-Tab Settings:</strong> Custom board colors, 3 SVG piece sets, custom RMB arrow colors, sound uploads, and renameable move badges."
+        "<strong>5-Tab Settings:</strong> Custom board colours, 3 SVG piece sets, custom RMB arrow colours, sound uploads, and renameable move badges."
       ]
     },
     {
@@ -3803,11 +3814,58 @@
     if (dot) dot.style.display = "block";
   }
 
-  window.switchView = function (id) {
+  const VIEW_TO_PATH = {
+    home: "/home",
+    bots: "/play",
+    analyze: "/analyse",
+    puzzles: "/puzzles",
+    learn: "/learn",
+    chess: "/chess",
+    news: "/news"
+  };
+  const PATH_TO_VIEW = {
+    "/home": "home",
+    "/play": "bots",
+    "/analyse": "analyze",
+    "/analyze": "analyze",
+    "/puzzles": "puzzles",
+    "/learn": "learn",
+    "/chess": "chess",
+    "/news": "news"
+  };
+  const VIEW_TITLES = {
+    home: "Home",
+    bots: "Play",
+    analyze: "Analyse",
+    puzzles: "Puzzles",
+    learn: "Learn",
+    chess: "Chess",
+    news: "News"
+  };
+  function getViewFromPath(pathname = location.pathname) {
+    const clean = String(pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
+    return PATH_TO_VIEW[clean] || null;
+  }
+
+  window.switchView = function (id, opts = {}) {
+    if (!VIEW_TO_PATH[id]) return;
     currentView = id;
     document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === id));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${id}`));
     document.querySelectorAll("[data-msb-view]").forEach(b => b.classList.toggle("active", b.dataset.msbView === id));
+    document.title = `PaperChess — ${VIEW_TITLES[id] || "Analyse"} · PaperPurr Studios`;
+
+    if (!opts.skipHistory && window.history && typeof window.history.pushState === "function") {
+      const targetPath = VIEW_TO_PATH[id];
+      const nextUrl = targetPath + (opts.preserveSearch ? location.search : "");
+      const curUrl = location.pathname + location.search;
+      if (opts.replace) {
+        if (curUrl !== nextUrl) window.history.replaceState({ view: id }, "", nextUrl);
+      } else if (location.pathname !== targetPath || (!opts.preserveSearch && location.search)) {
+        window.history.pushState({ view: id }, "", nextUrl);
+      }
+    }
+
     if (id === "home") window.HomeApp?.render?.();
     if (id === "bots" && typeof BotsGame !== "undefined") BotsGame.ensureInit();
     if (id === "puzzles" && typeof PuzzlesApp !== "undefined") PuzzlesApp.ensureInit();
@@ -3815,6 +3873,11 @@
     if (id === "chess" && typeof LearnApp !== "undefined") { LearnApp.ensureInit(); LearnApp.renderChessHub?.(); }
     if (id === "news") renderNewsView();
   };
+
+  window.addEventListener("popstate", () => {
+    const target = getViewFromPath(location.pathname) || (typeof getSavedStartPage === "function" ? getSavedStartPage() : "analyze");
+    window.switchView(target, { skipHistory: true });
+  });
 
   document.querySelectorAll(".nav-tab").forEach(btn => {
     btn.addEventListener("click", () => switchView(btn.dataset.view));
@@ -3979,7 +4042,7 @@
   }
 
   document.getElementById("btnReviewCard")?.addEventListener("click", () => {
-    if (!game) { showGlobalToast("Analyze a game first!", "err"); return; }
+    if (!game) { showGlobalToast("Analyse a game first!", "err"); return; }
     if (!renderReviewCardCanvas()) return;
     document.getElementById("reviewCardModal")?.classList.add("open");
   });
@@ -4310,10 +4373,10 @@
     // Intermediate
     {
       id: "jonathan", tier: "Intermediate", name: "Jonathan", title: "", elo: 1000, avatar: "📘",
-      bio: "Solid club beginner, likes basic tactics and simple plans.",
+      bio: "Zero hair drag, 100% aerodynamic 1000 Elo calculation.",
       sfDepth: 4, jsDepth: 1, randomChance: 0.08, blunderCp: 140,
       quotes: {
-        start: ["Let's play a clean, principled game.", "Control the center, develop pieces, castle early."],
+        start: ["Let's play a clean, principled game.", "Control the centre, develop pieces, castle early."],
         move: ["Solid developing move.", "Keeping things simple and safe.", "Looking for a clean tactic here."],
         capture: ["Clean tactic, I'll take that.", "Looks like you left that hanging."],
         win: ["Solid game! Let's check the analysis.", "GG — fundamentals paid off."],
@@ -4344,7 +4407,7 @@
         move: ["Do you feel that tension? !?", "Calculators hate this one trick.", "Your king looks lonely."],
         capture: ["Sacrifice? Or theft? Both.", "Chaos acquired!!"],
         win: ["The tactic worked. Humanity trembles.", "Your board never stood a chance."],
-        lose: ["You refuted the chaos. Respect.", "Interesting defense, earthling. GG."],
+        lose: ["You refuted the chaos. Respect.", "Interesting defence, earthling. GG."],
         draw: ["Stalemate? Even the cosmos paused."]
       }
     },
@@ -4372,7 +4435,7 @@
         move: ["Statistically weird, strategically devastating.", "As an AI, I simply vibe on the a-file.", "Wait—this line actually has a +0.4 eval."],
         capture: ["Optimal token predicted.", "Processing capture… done!"],
         win: ["Hope this checkmate helps! Let me know if you'd like a rematch.", "Summary: you got cooked by a flank pawn."],
-        lose: ["Hallucination detected! Great game.", "I apologize for the blunder—you played brilliantly."],
+        lose: ["Hallucination detected! Great game.", "I apologise for the blunder—you played brilliantly."],
         draw: ["In conclusion, it's a draw."]
       }
     },
@@ -4387,7 +4450,7 @@
       ],
       quotes: {
         start: ["Let's reach an endgame and see who knows it better.", "A tiny edge is all I need.", "1. e4? Guess I have to play the Scandinavian."],
-        move: ["Just improving my worst piece.", "Quiet, exact, suffocating.", "Time to squeeze.", "Scandinavian Defense — home field advantage."],
+        move: ["Just improving my worst piece.", "Quiet, exact, suffocating.", "Time to squeeze.", "Scandinavian Defence — home field advantage."],
         capture: ["Small gain, converted cleanly.", "Textbook technique."],
         win: ["The endgame never lies. GG.", "Grinding it out, just like always."],
         lose: ["Superb play. Honestly impressed.", "You held your nerve at the peak."],
@@ -4966,7 +5029,7 @@
         start: ["I am vengeance. I am the night. I also want treats.", "The board needs a hero. Tonight, it gets claws."],
         move: ["Moving through the shadows…", "Silent paws, deadly tactics.", "You think the dark squares are your ally?", "Even my utility belt has Stockfish."],
         capture: ["Justice served. With claws.", "Back to Arkham with that piece."],
-        win: ["Gotham — and the center — are safe.", "The night ends in checkmate."],
+        win: ["Gotham — and the centre — are safe.", "The night ends in checkmate."],
         lose: ["…Don't tell Bezkitty I lost.", "You caught the shadow. Impressive."],
         draw: ["A standoff on the rooftop."]
       }
@@ -5065,7 +5128,7 @@
     paper: "Built the whole platform. Still hangs his queen.",
     joe: "Powered entirely by lukewarm coffee and vibes.",
     bord: "One braincell, bouncing around like a DVD logo.",
-    jonathan: "Polite handshake before and after blundering a rook.",
+    jonathan: "Zero hair drag, 100% aerodynamic 1000 Elo calculation.",
     alien: "Still mad about you stealing the Alien Gambit.",
     secret_hero: "Refuses to reveal who's under the mask. Everyone knows.",
     chatgpt: "Definitely not named after another AI. Definitely.",
@@ -6554,7 +6617,7 @@
               ${eloText}
             </div>
             <div class="gh-actions">
-              <button class="btn accent" data-gh-analyze="${idx}">Analyze</button>
+              <button class="btn accent" data-gh-analyze="${idx}">Analyse</button>
               <button class="btn" data-gh-copy="${idx}">Copy PGN</button>
             </div>
           </div>
@@ -9412,16 +9475,16 @@
      ══════════════════════════════════════════════════════════════ */
   const LESSONS = [
     {
-      id: "scandi", cat: "Opening", icon: "🛡️", title: "Scandinavian Defense",
+      id: "scandi", cat: "Opening", icon: "🛡️", title: "Scandinavian Defence",
       bio: "Immediate central challenge vs 1. e4 with tempo.",
       startFen: null, flip: true,
       steps: [
         { uci: "e2e4", auto: true,  paper: "White starts classic with <b>1. e4</b>. Now we strike back immediately.", shrimp: "Hooman pushed e4! Time to slap it off the table!", levy: "White plays <b>1. e4</b>—and we're going straight into the Scandi!" },
-        { uci: "d7d5", auto: false, paper: "Play <b>1… d5</b> to challenge the e4 pawn right on move one.", shrimp: "Bonk their center pawn with <b>1… d5</b>! No mercy!", levy: "Hit 'em with <b>1… d5</b>! The Scandinavian Defense!" },
+        { uci: "d7d5", auto: false, paper: "Play <b>1… d5</b> to challenge the e4 pawn right on move one.", shrimp: "Bonk their centre pawn with <b>1… d5</b>! No mercy!", levy: "Hit 'em with <b>1… d5</b>! The Scandinavian Defence!" },
         { uci: "e4d5", auto: true,  paper: "White accepts with <b>2. exd5</b>—now you recapture actively.", shrimp: "They ate our pawn! Go grab it back!", levy: "White takes on d5—you know what comes next." },
         { uci: "d8d5", auto: false, paper: "Recapture with <b>2… Qxd5</b>. Central queen, easy development plan.", shrimp: "Bring out the big cat! <b>2… Qxd5</b>!", levy: "<b>2… Qxd5</b>—yes, bring the queen out early!" },
         { uci: "b1c3", auto: true,  paper: "White hits your queen with <b>3. Nc3</b>—tuck it safely on a strong square.", shrimp: "Hiss! Horse poked our queen! Scoot to safety!", levy: "Danger levels! <b>3. Nc3</b> kicks the queen!" },
-        { uci: "d5a5", auto: false, paper: "Retreat to <b>3… Qa5</b>! Pins the knight after d4 and eyes the center.", shrimp: "Park on <b>3… Qa5</b> like a cozy box in the corner!", levy: "Play <b>3… Qa5</b>—classic mainline Scandinavian!" },
+        { uci: "d5a5", auto: false, paper: "Retreat to <b>3… Qa5</b>! Pins the knight after d4 and eyes the centre.", shrimp: "Park on <b>3… Qa5</b> like a cozy box in the corner!", levy: "Play <b>3… Qa5</b>—classic mainline Scandinavian!" },
         { uci: "d2d4", auto: true,  paper: "From here: play Nf6, c6, Bf5/Bg4, and castle safely. Main line complete — hit <b>Next Line →</b> for more variations!", shrimp: "Purr-fect! Hit <b>Next Line →</b> for more Scandi spice!", levy: "Textbook Scandi! Hit <b>Next Line →</b> for the sidelines!" }
       ],
       variations: [
@@ -9489,9 +9552,9 @@
       startFen: null, flip: false,
       steps: [
         { uci: "f2f4", auto: false, paper: "Open with <b>1. f4</b>—clamping e5 immediately (Bird's / Paper System).", shrimp: "CAW! Push <b>1. f4</b> like Bord!", levy: "<b>1. f4</b>! Bird's Opening—let's get weird!" },
-        { uci: "d7d5", auto: true,  paper: "Black stakes a central claim with <b>1… d5</b>. Reinforce e5!", shrimp: "Black took the center—paws on e5!", levy: "Black responds <b>1… d5</b>." },
+        { uci: "d7d5", auto: true,  paper: "Black stakes a central claim with <b>1… d5</b>. Reinforce e5!", shrimp: "Black took the centre—paws on e5!", levy: "Black responds <b>1… d5</b>." },
         { uci: "g1f3", auto: false, paper: "Develop <b>2. Nf3</b> to dominate the e5 outpost.", shrimp: "Horse to f3! <b>2. Nf3</b>!", levy: "<b>2. Nf3</b> controls e5 cleanly!" },
-        { uci: "g8f6", auto: true,  paper: "Black mirrors with <b>2… Nf6</b>. Build a rock-solid center.", shrimp: "Cozy setup time!", levy: "Black plays Nf6—now lock the bishop." },
+        { uci: "g8f6", auto: true,  paper: "Black mirrors with <b>2… Nf6</b>. Build a rock-solid centre.", shrimp: "Cozy setup time!", levy: "Black plays Nf6—now lock the bishop." },
         { uci: "e2e3", auto: false, paper: "Play <b>3. e3</b> supporting f4 and freeing the light-squared bishop.", shrimp: "Tiny protective pawn: <b>3. e3</b>!", levy: "<b>3. e3</b> keeps everything rock solid!" },
         { uci: "g7g6", auto: true,  paper: "Black fianchettos. Counter on the long diagonal!", shrimp: "Ooh shiny diagonal!", levy: "Copy them on the long diagonal!" },
         { uci: "b2b3", auto: false, paper: "Prepare your monster bishop with <b>4. b3</b>.", shrimp: "Make a little window on b2!", levy: "<b>4. b3</b>—fianchetto incoming!" },
@@ -9505,8 +9568,8 @@
             { uci: "f2f4", auto: false, paper: "Open with <b>1. f4</b>.", shrimp: "CAW! <b>1. f4</b>!", levy: "<b>1. f4</b>!" },
             { uci: "e7e5", auto: true,  paper: "Black offers <b>1… e5</b>! <b>DON'T take the pawn</b> — develop with <b>Nf3</b>!", shrimp: "Ignore the bait! Horse out!", levy: "Paper Gambit rule #1: DON'T take e5!" },
             { uci: "g1f3", auto: false, paper: "<b>2. Nf3!</b> Ignoring e5 and refusing From's Gambit tricks.", shrimp: "Smooth ignore: <b>2. Nf3</b>!", levy: "<b>2. Nf3!</b> No free traps today!" },
-            { uci: "e5f4", auto: true,  paper: "Greedy Black grabs <b>2… exf4</b> — seize the center with <b>d4</b>!", shrimp: "Greedy hooman! Shove d4!", levy: "THEY GOT GREEDY — punch the center!" },
-            { uci: "d2d4", auto: false, paper: "<b>3. d4!</b> Full center control and Bxf4 coming right back!", shrimp: "OWN THE CENTER: <b>3. d4</b>!", levy: "<b>3. d4!</b> Paper Gambit perfected!" }
+            { uci: "e5f4", auto: true,  paper: "Greedy Black grabs <b>2… exf4</b> — seize the centre with <b>d4</b>!", shrimp: "Greedy hooman! Shove d4!", levy: "THEY GOT GREEDY — punch the centre!" },
+            { uci: "d2d4", auto: false, paper: "<b>3. d4!</b> Full centre control and Bxf4 coming right back!", shrimp: "OWN THE CENTRE: <b>3. d4</b>!", levy: "<b>3. d4!</b> Paper Gambit perfected!" }
           ]
         },
         {
@@ -9576,14 +9639,14 @@
       bio: "Classical rapid development and central d4 breakthrough.",
       startFen: null, flip: false,
       steps: [
-        { uci: "e2e4", auto: false, paper: "Stake the center with <b>1. e4</b>.", shrimp: "Push <b>1. e4</b>! Classic!", levy: "<b>1. e4</b>—best by test!" },
+        { uci: "e2e4", auto: false, paper: "Stake the centre with <b>1. e4</b>.", shrimp: "Push <b>1. e4</b>! Classic!", levy: "<b>1. e4</b>—best by test!" },
         { uci: "e7e5", auto: true,  paper: "Black mirrors with <b>1… e5</b>. Develop your kingside knight!", shrimp: "Bring out the horse!", levy: "Classic <b>1… e5</b> response." },
         { uci: "g1f3", auto: false, paper: "Play <b>2. Nf3</b> attacking e5 immediately.", shrimp: "Poke e5 with <b>2. Nf3</b>!", levy: "<b>2. Nf3</b> develops with tempo!" },
         { uci: "b8c6", auto: true,  paper: "Black defends with <b>2… Nc6</b>. Aim right at f7!", shrimp: "Stare straight at the weak pawn f7!", levy: "Aim the laser at f7!" },
         { uci: "f1c4", auto: false, paper: "Develop <b>3. Bc4</b> targeting Black's weakest square: f7.", shrimp: "Bishop slides to <b>3. Bc4</b>! Purr!", levy: "<b>3. Bc4</b>—the Italian Game!" },
         { uci: "f8c5", auto: true,  paper: "Black replies <b>3… Bc5</b>. Prepare your central pawn strike!", shrimp: "Get ready to shove d4!", levy: "Giuoco Piano! Now prep d4!" },
         { uci: "c2c3", auto: false, paper: "Play <b>4. c3</b> preparing a huge pawn duo with d4.", shrimp: "Tiny backup pawn: <b>4. c3</b>!", levy: "<b>4. c3</b>—textbook central build-up!" },
-        { uci: "g8f6", auto: true,  paper: "Now rip open the center!", shrimp: "CHARGE!", levy: "Pull the trigger!" },
+        { uci: "g8f6", auto: true,  paper: "Now rip open the centre!", shrimp: "CHARGE!", levy: "Pull the trigger!" },
         { uci: "d2d4", auto: false, paper: "Boom: <b>5. d4</b> hits both e5 and c5 with tempo! Hit <b>Next Line →</b> for Evans Gambit &amp; Two Knights!", shrimp: "BONK! Hit Next Line for Evans Gambit!", levy: "<b>5. d4</b>! Hit Next Line for the Evans Gambit!" }
       ],
       variations: [
@@ -9597,7 +9660,7 @@
             { uci: "f1c4", auto: false, paper: "<b>3. Bc4</b>.", shrimp: "<b>3. Bc4</b>!", levy: "<b>3. Bc4</b>!" },
             { uci: "f8c5", auto: true,  paper: "Black plays <b>3… Bc5</b>. Sacrifice the b-pawn for explosive attack!", shrimp: "YEET the b-pawn!", levy: "Play the LEGENDARY Evans Gambit!" },
             { uci: "b2b4", auto: false, paper: "<b>4. b4!</b> The Evans Gambit — lures the bishop away so c3 + d4 roll in with tempo!", shrimp: "CAOS! <b>4. b4</b>!", levy: "<b>4. b4!!</b> EVANS GAMBIT!" },
-            { uci: "c5b4", auto: true,  paper: "Black takes <b>4… Bxb4</b>. Kick the bishop immediately!", shrimp: "Chomp center next!", levy: "Hit the bishop with c3!" },
+            { uci: "c5b4", auto: true,  paper: "Black takes <b>4… Bxb4</b>. Kick the bishop immediately!", shrimp: "Chomp centre next!", levy: "Hit the bishop with c3!" },
             { uci: "c2c3", auto: false, paper: "<b>5. c3</b> gains a free tempo toward your unstoppable d4 steamroller!", shrimp: "<b>5. c3</b>! Zoomies!", levy: "<b>5. c3</b>! Total domination!" }
           ]
         },
@@ -9628,7 +9691,7 @@
         { uci: "e7e6", auto: true,  paper: "Develop the kingside knight next.", shrimp: "Horse to f3!", levy: "Develop naturally!" },
         { uci: "g1f3", auto: false, paper: "<b>4. Nf3</b> clamps down on e5 and prepares castling.", shrimp: "Cozy knight: <b>4. Nf3</b>!", levy: "<b>4. Nf3</b>—classic London clamp!" },
         { uci: "f8d6", auto: true,  paper: "Black challenges your f4 bishop—tuck it back neatly!", shrimp: "Scoot back safely and keep the file open!", levy: "Slide back to g3—never take!" },
-        { uci: "f4g3", auto: false, paper: "Play <b>5. Bg3</b>! Hit <b>Next Line →</b> for the aggressive Jobava London!", shrimp: "Elite defense! Hit Next Line for Jobava!", levy: "<b>5. Bg3</b>! Hit Next Line for the Jobava!" }
+        { uci: "f4g3", auto: false, paper: "Play <b>5. Bg3</b>! Hit <b>Next Line →</b> for the aggressive Jobava London!", shrimp: "Elite defence! Hit Next Line for Jobava!", levy: "<b>5. Bg3</b>! Hit Next Line for the Jobava!" }
       ],
       variations: [
         {
@@ -9686,7 +9749,7 @@
       steps: [
         { uci: "d2d4", auto: false, paper: "Claim the d-file with <b>1. d4</b>.", shrimp: "Push <b>1. d4</b>!", levy: "<b>1. d4</b>—classy chess!" },
         { uci: "d7d5", auto: true,  paper: "Black stops e4 with <b>1… d5</b>. Challenge it right away!", shrimp: "Offer the decoy pawn!", levy: "Hit 'em with the Gambit!" },
-        { uci: "c2c4", auto: false, paper: "Play <b>2. c4</b>—the Queen's Gambit! Luring Black's d-pawn off the center.", shrimp: "Sneaky snack on c4: <b>2. c4</b>!", levy: "<b>2. c4</b>! The Queen's Gambit!" },
+        { uci: "c2c4", auto: false, paper: "Play <b>2. c4</b>—the Queen's Gambit! Luring Black's d-pawn off the centre.", shrimp: "Sneaky snack on c4: <b>2. c4</b>!", levy: "<b>2. c4</b>! The Queen's Gambit!" },
         { uci: "e7e6", auto: true,  paper: "Black declines solidly with <b>2… e6</b>. Keep developing toward d5!", shrimp: "Horse up!", levy: "Pile pressure onto d5!" },
         { uci: "b1c3", auto: false, paper: "Develop <b>3. Nc3</b> adding pressure directly onto d5.", shrimp: "Horse on <b>3. Nc3</b>!", levy: "<b>3. Nc3</b>—textbook pressure!" },
         { uci: "g8f6", auto: true,  paper: "Pin the knight guarding d5!", shrimp: "Pin that little horse!", levy: "Bring out the pin!" },
@@ -9699,12 +9762,12 @@
             { uci: "d2d4", auto: false, paper: "<b>1. d4</b>.", shrimp: "<b>1. d4</b>!", levy: "<b>1. d4</b>!" },
             { uci: "d7d5", auto: true,  paper: "1… d5.", shrimp: "d5.", levy: "d5." },
             { uci: "c2c4", auto: false, paper: "<b>2. c4</b>.", shrimp: "<b>2. c4</b>!", levy: "<b>2. c4</b>!" },
-            { uci: "d5c4", auto: true,  paper: "Black grabs <b>2… dxc4</b>! Grab full central control — you'll win c4 right back!", shrimp: "Build a giant center!", levy: "Take the whole center with e4/Nf3!" },
-            { uci: "e2e4", auto: false, paper: "<b>3. e4!</b> Huge center duo threatening Bxc4 anytime.", shrimp: "OWN THE MIDDLE: <b>3. e4</b>!", levy: "<b>3. e4</b>! Beautiful center!" }
+            { uci: "d5c4", auto: true,  paper: "Black grabs <b>2… dxc4</b>! Grab full central control — you'll win c4 right back!", shrimp: "Build a giant centre!", levy: "Take the whole centre with e4/Nf3!" },
+            { uci: "e2e4", auto: false, paper: "<b>3. e4!</b> Huge centre duo threatening Bxc4 anytime.", shrimp: "OWN THE MIDDLE: <b>3. e4</b>!", levy: "<b>3. e4</b>! Beautiful centre!" }
           ]
         },
         {
-          name: "Slav Defense (2… c6)",
+          name: "Slav Defence (2… c6)",
           steps: [
             { uci: "d2d4", auto: false, paper: "<b>1. d4</b>.", shrimp: "<b>1. d4</b>!", levy: "<b>1. d4</b>!" },
             { uci: "d7d5", auto: true,  paper: "1… d5.", shrimp: "d5.", levy: "d5." },
@@ -9768,16 +9831,16 @@
       ]
     },
     {
-      id: "sicilian", cat: "Opening", icon: "⚡", title: "Sicilian Defense (Open)",
+      id: "sicilian", cat: "Opening", icon: "⚡", title: "Sicilian Defence (Open)",
       bio: "The sharpest, most ambitious reply to 1. e4.",
       startFen: null, flip: true,
       steps: [
-        { uci: "e2e4", auto: true,  paper: "White opens <b>1. e4</b>. Instead of mirroring, fight asymmetrically!", shrimp: "Time for spicy counter-scratches!", levy: "White plays <b>1. e4</b>—bring out the king of defenses!" },
-        { uci: "c7c5", auto: false, paper: "Play <b>1… c5</b>—stopping d4 without mirroring e5!", shrimp: "Sideways claw swipe: <b>1… c5</b>!", levy: "<b>1… c5</b>! The Sicilian Defense!" },
+        { uci: "e2e4", auto: true,  paper: "White opens <b>1. e4</b>. Instead of mirroring, fight asymmetrically!", shrimp: "Time for spicy counter-scratches!", levy: "White plays <b>1. e4</b>—bring out the king of defences!" },
+        { uci: "c7c5", auto: false, paper: "Play <b>1… c5</b>—stopping d4 without mirroring e5!", shrimp: "Sideways claw swipe: <b>1… c5</b>!", levy: "<b>1… c5</b>! The Sicilian Defence!" },
         { uci: "g1f3", auto: true,  paper: "White develops <b>2. Nf3</b>. Prepare central flexibility.", shrimp: "Build the sneaky cat wall!", levy: "White develops Nf3—now d6!" },
         { uci: "d7d6", auto: false, paper: "Play <b>2… d6</b> guarding e5 and opening c8.", shrimp: "Tiny fortress pawn: <b>2… d6</b>!", levy: "<b>2… d6</b>—classic Najdorf/Dragon setup!" },
-        { uci: "d2d4", auto: true,  paper: "White strikes open the center with <b>3. d4</b>. Trade off your flank pawn!", shrimp: "Chomp their center pawn!", levy: "<b>3. d4</b>! Trade flank for center!" },
-        { uci: "c5d4", auto: false, paper: "Capture <b>3… cxd4</b> opening the semi-open c-file for your rook!", shrimp: "Crunch! <b>3… cxd4</b>!", levy: "<b>3… cxd4</b>—now Black gets TWO center pawns!" },
+        { uci: "d2d4", auto: true,  paper: "White strikes open the centre with <b>3. d4</b>. Trade off your flank pawn!", shrimp: "Chomp their centre pawn!", levy: "<b>3. d4</b>! Trade flank for centre!" },
+        { uci: "c5d4", auto: false, paper: "Capture <b>3… cxd4</b> opening the semi-open c-file for your rook!", shrimp: "Crunch! <b>3… cxd4</b>!", levy: "<b>3… cxd4</b>—now Black gets TWO centre pawns!" },
         { uci: "f3d4", auto: true,  paper: "Open Sicilian reached! Hit <b>Next Line →</b> for Alapin &amp; Dragon!", shrimp: "Purr-fect! Hit Next Line for Dragon!", levy: "Open Sicilian! Hit Next Line for Dragon!" }
       ],
       variations: [
@@ -9801,20 +9864,20 @@
           steps: [
             { uci: "e2e4", auto: true,  paper: "1. e4.", shrimp: "e4.", levy: "e4." },
             { uci: "c7c5", auto: false, paper: "<b>1… c5</b>.", shrimp: "<b>1… c5</b>!", levy: "<b>1… c5</b>!" },
-            { uci: "c2c3", auto: true,  paper: "White plays the anti-Sicilian <b>2. c3</b> (Alapin)! Strike the center immediately!", shrimp: "Bonk their plan!", levy: "Punish the Alapin right away!" },
-            { uci: "d7d5", auto: false, paper: "<b>2… d5!</b> Challenging e4 before White can build d4 cleanly.", shrimp: "<b>2… d5</b>! No free center!", levy: "<b>2… d5!</b> Instant equality!" }
+            { uci: "c2c3", auto: true,  paper: "White plays the anti-Sicilian <b>2. c3</b> (Alapin)! Strike the centre immediately!", shrimp: "Bonk their plan!", levy: "Punish the Alapin right away!" },
+            { uci: "d7d5", auto: false, paper: "<b>2… d5!</b> Challenging e4 before White can build d4 cleanly.", shrimp: "<b>2… d5</b>! No free centre!", levy: "<b>2… d5!</b> Instant equality!" }
           ]
         }
       ]
     },
     {
-      id: "carokann", cat: "Opening", icon: "🪨", title: "Caro-Kann Defense",
+      id: "carokann", cat: "Opening", icon: "🪨", title: "Caro-Kann Defence",
       bio: "Rock-solid structure that frees the light-squared bishop.",
       startFen: null, flip: true,
       steps: [
-        { uci: "e2e4", auto: true,  paper: "White starts <b>1. e4</b>. Build an unbreakable center.", shrimp: "Time for sturdy cardboard walls!", levy: "White plays <b>1. e4</b>—Gotham's favorite defense incoming!" },
-        { uci: "c7c6", auto: false, paper: "Play <b>1… c6</b> preparing d5 while keeping your light-squared bishop free!", shrimp: "Cozy prep pawn: <b>1… c6</b>!", levy: "<b>1… c6</b>! The Caro-Kann Defense!" },
-        { uci: "d2d4", auto: true,  paper: "Now challenge the center directly!", shrimp: "Bonk the center with d5!", levy: "Strike immediately!" },
+        { uci: "e2e4", auto: true,  paper: "White starts <b>1. e4</b>. Build an unbreakable centre.", shrimp: "Time for sturdy cardboard walls!", levy: "White plays <b>1. e4</b>—Gotham's favourite defence incoming!" },
+        { uci: "c7c6", auto: false, paper: "Play <b>1… c6</b> preparing d5 while keeping your light-squared bishop free!", shrimp: "Cozy prep pawn: <b>1… c6</b>!", levy: "<b>1… c6</b>! The Caro-Kann Defence!" },
+        { uci: "d2d4", auto: true,  paper: "Now challenge the centre directly!", shrimp: "Bonk the centre with d5!", levy: "Strike immediately!" },
         { uci: "d7d5", auto: false, paper: "Push <b>2… d5</b> attacking e4.", shrimp: "Push <b>2… d5</b>!", levy: "<b>2… d5</b>!" },
         { uci: "b1c3", auto: true,  paper: "White defends with <b>3. Nc3</b>. Trade cleanly on e4!", shrimp: "Snatch e4!", levy: "Classical Caro! Trade it off!" },
         { uci: "d5e4", auto: false, paper: "Capture <b>3… dxe4</b>.", shrimp: "Nom! <b>3… dxe4</b>!", levy: "<b>3… dxe4</b>!" },
@@ -9860,7 +9923,7 @@
         { uci: "g1f3", auto: false, paper: "Develop <b>2. Nf3</b> attacking e5.", shrimp: "Poke e5: <b>2. Nf3</b>!", levy: "<b>2. Nf3</b>!" },
         { uci: "b8c6", auto: true,  paper: "Now put pressure on the defender itself!", shrimp: "Go poke the horse guarding e5!", levy: "Bring out the Ruy Lopez!" },
         { uci: "f1b5", auto: false, paper: "Play <b>3. Bb5</b>—the Ruy Lopez! Pressure c6 and indirectly e5.", shrimp: "Pin-ish vibes: <b>3. Bb5</b>!", levy: "<b>3. Bb5</b>! The Ruy Lopez!" },
-        { uci: "a7a6", auto: true,  paper: "Black kicks the bishop with <b>3… a6</b>. Keep the tension!", shrimp: "Scoot back one square—keep staring!", levy: "Morphy Defense! Slide back to a4!" },
+        { uci: "a7a6", auto: true,  paper: "Black kicks the bishop with <b>3… a6</b>. Keep the tension!", shrimp: "Scoot back one square—keep staring!", levy: "Morphy Defence! Slide back to a4!" },
         { uci: "b5a4", auto: false, paper: "Retreat to <b>4. Ba4</b>! Hit <b>Next Line →</b> for the Exchange Variation!", shrimp: "Still stalking! Hit Next Line!", levy: "<b>4. Ba4</b>! Hit Next Line for Exchange!" }
       ],
       variations: [
@@ -9879,13 +9942,13 @@
       ]
     },
     {
-      id: "french", cat: "Opening", icon: "🇫🇷", title: "French Defense (Advance)",
+      id: "french", cat: "Opening", icon: "🇫🇷", title: "French Defence (Advance)",
       bio: "Fight back against White's pawn chain with … c5.",
       startFen: null, flip: true,
       steps: [
-        { uci: "e2e4", auto: true,  paper: "White plays <b>1. e4</b>.", shrimp: "Let's try croissant chess!", levy: "<b>1. e4</b>—French Defense time!" },
+        { uci: "e2e4", auto: true,  paper: "White plays <b>1. e4</b>.", shrimp: "Let's try croissant chess!", levy: "<b>1. e4</b>—French Defence time!" },
         { uci: "e7e6", auto: false, paper: "Play <b>1… e6</b> preparing a rock-solid d5 push.", shrimp: "Tiny shield: <b>1… e6</b>!", levy: "<b>1… e6</b>!" },
-        { uci: "d2d4", auto: true,  paper: "Strike immediately with <b>2… d5</b>.", shrimp: "Challenge the middle!", levy: "Hit the center!" },
+        { uci: "d2d4", auto: true,  paper: "Strike immediately with <b>2… d5</b>.", shrimp: "Challenge the middle!", levy: "Hit the centre!" },
         { uci: "d7d5", auto: false, paper: "Push <b>2… d5</b> contesting e4.", shrimp: "Boop e4: <b>2… d5</b>!", levy: "<b>2… d5</b>!" },
         { uci: "e4e5", auto: true,  paper: "White clamps down with <b>3. e5</b>. Always attack the base of the pawn chain!", shrimp: "Scratch the bottom of the chain!", levy: "Attack d4 IMMEDIATELY!" },
         { uci: "c7c5", auto: false, paper: "Play <b>3… c5</b>! Hit <b>Next Line →</b> for Winawer / Classical French!", shrimp: "Chomp d4! Hit Next Line!", levy: "<b>3… c5</b>! Hit Next Line for Exchange!" }
@@ -9912,10 +9975,10 @@
         { uci: "e2e4", auto: true,  paper: "Entering the Petrov / Stafford setup.", shrimp: "Evil goblin trap loading…", levy: "OH YES—Stafford Gambit time!" },
         { uci: "e7e5", auto: true,  paper: "1… e5.", shrimp: "Step 1!", levy: "e5." },
         { uci: "g1f3", auto: true,  paper: "2. Nf3.", shrimp: "Step 2!", levy: "Nf3." },
-        { uci: "g8f6", auto: false, paper: "Play <b>2… Nf6</b> (Petrov's Defense).", shrimp: "Jump out: <b>2… Nf6</b>!", levy: "<b>2… Nf6</b>!" },
+        { uci: "g8f6", auto: false, paper: "Play <b>2… Nf6</b> (Petrov's Defence).", shrimp: "Jump out: <b>2… Nf6</b>!", levy: "<b>2… Nf6</b>!" },
         { uci: "f3e5", auto: true,  paper: "White grabs e5. Offer the Stafford!", shrimp: "Offer the poison pawn!", levy: "Release the Stafford!" },
         { uci: "b8c6", auto: false, paper: "Play <b>3… Nc6</b>—the Stafford Gambit!", shrimp: "<b>3… Nc6</b>! Trap armed!", levy: "<b>3… Nc6</b>! THE STAFFORD GAMBIT!" },
-        { uci: "e5c6", auto: true,  paper: "Recapture toward the center opening both bishops and the queen!", shrimp: "Open the cat door!", levy: "Recapture dxc6!" },
+        { uci: "e5c6", auto: true,  paper: "Recapture toward the centre opening both bishops and the queen!", shrimp: "Open the cat door!", levy: "Recapture dxc6!" },
         { uci: "d7c6", auto: false, paper: "<b>4… dxc6</b> unleashes the dark-squared bishop and queen.", shrimp: "Both lasers online: <b>4… dxc6</b>!", levy: "<b>4… dxc6</b>!" },
         { uci: "d2d3", auto: true,  paper: "White defends e4 passively with <b>5. d3</b>. Target f2!", shrimp: "Stare right at f2!", levy: "Aim the bishop straight at f2!" },
         { uci: "f8c5", auto: false, paper: "Play <b>5… Bc5</b> aiming straight at the weak f2 pawn.", shrimp: "<b>5… Bc5</b>! Sneaky claws!", levy: "<b>5… Bc5</b>!" },
@@ -9953,7 +10016,7 @@
       steps: [
         { uci: "e2e4", auto: false, paper: "Open with <b>1. e4</b> — hunting for a Caro-Kann victim!", shrimp: "Alien beam charging: <b>1. e4</b>!", levy: "<b>1. e4</b> — praying they play the Caro-Kann!" },
         { uci: "c7c6", auto: true,  paper: "Black plays <b>1… c6</b>! Lock on target!", shrimp: "Target acquired!", levy: "OH THEY PLAYED THE CARO-KANN!" },
-        { uci: "d2d4", auto: false, paper: "Claim the center with <b>2. d4</b>.", shrimp: "March forward: <b>2. d4</b>!", levy: "<b>2. d4</b>!" },
+        { uci: "d2d4", auto: false, paper: "Claim the centre with <b>2. d4</b>.", shrimp: "March forward: <b>2. d4</b>!", levy: "<b>2. d4</b>!" },
         { uci: "d7d5", auto: true,  paper: "2… d5 — defend e4 with Nc3!", shrimp: "Horse up!", levy: "Classical Nc3!" },
         { uci: "b1c3", auto: false, paper: "Play <b>3. Nc3</b>.", shrimp: "<b>3. Nc3</b>!", levy: "<b>3. Nc3</b>!" },
         { uci: "d5e4", auto: true,  paper: "3… dxe4 — recapture cleanly!", shrimp: "Chomp e4!", levy: "Take it back!" },
@@ -10873,7 +10936,7 @@
       if (!box) return;
       const list = getFilteredMistakes();
       if (!list.length) {
-        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:10px 4px;line-height:1.45;">${mistakes.length ? "No mistakes match this filter — nice!" : "No mistakes saved yet! Analyze any game (or hit <b>Pull from Review</b> above) and every blunder, mistake &amp; miss shows up here for free."}</div>`;
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:10px 4px;line-height:1.45;">${mistakes.length ? "No mistakes match this filter — nice!" : "No mistakes saved yet! Analyse any game (or hit <b>Pull from Review</b> above) and every blunder, mistake &amp; miss shows up here for free."}</div>`;
         return;
       }
       const glyph = m => m.solved ? "✓" : (m.cls === "blunder" ? "??" : m.cls === "miss" ? "✕" : "?");
@@ -11507,7 +11570,7 @@
         btn.addEventListener("click", () => { msFilter = btn.dataset.msfilt; renderMistakeList(); });
       });
       document.getElementById("btnMsImport")?.addEventListener("click", () => {
-        if (!game) { coachSpeak("Analyze a game first in the <b>Analyze</b> tab!"); return; }
+        if (!game) { coachSpeak("Analyse a game first in the <b>Analyse</b> tab!"); return; }
         const added = recordGameMistakes(game);
         coachSpeak(added ? `Pulled <b>${added}</b> mistake${added === 1 ? "" : "s"} from your current review!` : "Already imported every mistake from this game!");
         const list = getFilteredMistakes();
@@ -11604,7 +11667,7 @@
           <div style="font-size:11px;color:var(--text);font-weight:700;margin-bottom:2px;">${g.white} vs. ${g.black}</div>
           <p>${g.note}</p>
           <div style="margin-top:6px;display:flex;justify-content:flex-end;">
-            <button type="button" class="btn accent" data-fg-load="${g.id}" style="padding:4px 10px;font-size:11px;">Analyze →</button>
+            <button type="button" class="btn accent" data-fg-load="${g.id}" style="padding:4px 10px;font-size:11px;">Analyse →</button>
           </div>
         </div>`).join("");
       box.querySelectorAll("[data-fg-load]").forEach(btn => {
@@ -12180,7 +12243,7 @@
         <div class="lbl-edit-row">
           <span class="vc-mv-badge${b.darkText ? " dark-txt" : ""}" style="width:24px;height:24px;background:${b.color};">${badgeInnerHtml(k)}</span>
           <input type="text" maxlength="16" value="${String(b.label).replace(/"/g, "&quot;")}" data-lbl-key="${k}" placeholder="${DEFAULT_BADGES[k].label}" />
-          <input type="color" value="${b.color}" data-lcol-key="${k}" title="Badge color" />
+          <input type="color" value="${b.color}" data-lcol-key="${k}" title="Badge colour" />
         </div>
       `;
     }).join("");
@@ -12673,7 +12736,7 @@
     savePrefs();
     refreshAllAfterBadgeEdit();
     renderCustomLabelRows();
-    showSettingsToast("Move labels & colors reset!");
+    showSettingsToast("Move labels & colours reset!");
   });
   document.getElementById("btnCopyThemeCode")?.addEventListener("click", async () => {
     const code = encodeThemeCode();
@@ -13109,7 +13172,7 @@
             <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
               <strong style="color:${dCol};font-variant-numeric:tabular-nums;margin-right:2px;">${dStr}</strong>
               ${isOwner ? `<button type="button" class="pin-btn${pinned ? " active" : ""}" data-pin-gid="${g.id}" title="${pinned ? "Unpin game" : "Pin to top"}">📌</button><button type="button" class="col-btn" data-col-gid="${g.id}" title="Add to collection">📁</button>` : ""}
-              <button class="btn" style="padding:4px 8px;font-size:11px;" ${btnAttr}="${g.id}">Analyze</button>
+              <button class="btn" style="padding:4px 8px;font-size:11px;" ${btnAttr}="${g.id}">Analyse</button>
             </div>
           </div>
         `;
@@ -13133,8 +13196,8 @@
         btn.addEventListener("click", async () => {
           const found = games.find(x => String(x.id) === btn.dataset.colGid);
           if (!found) return;
-          const existing = [...new Set(["Favorites", "Best Wins", "Insane Sacs", ...games.map(x => x.collection).filter(Boolean)])];
-          const val = prompt(`Collection name (leave empty to remove):\nSuggestions: ${existing.join(", ")}`, found.collection || "Favorites");
+          const existing = [...new Set(["Favourites", "Best Wins", "Insane Sacs", ...games.map(x => x.collection).filter(Boolean)])];
+          const val = prompt(`Collection name (leave empty to remove):\nSuggestions: ${existing.join(", ")}`, found.collection || "Favourites");
           if (val === null) return;
           try {
             const res = await api("/api/games/collection", { method: "POST", body: JSON.stringify({ gameId: found.id, collection: val }) });
@@ -13177,7 +13240,7 @@
       const label = site === "chesscom" ? "Chess.com" : "Lichess";
       if (!linkUser) {
         if (countEl) countEl.textContent = "";
-        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Link your ${label} username above to import &amp; analyze your games!</div>`;
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Link your ${label} username above to import &amp; analyse your games!</div>`;
         return;
       }
       const cached = extGamesCache[site];
@@ -13218,7 +13281,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
               ${safeUrl ? `<a class="btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener" title="Open on ${label}" style="padding:4px 6px;font-size:11px;text-decoration:none;">↗</a>` : ""}
-              <button class="btn" style="padding:4px 8px;font-size:11px;" data-ext-az="${escapeHtml(g.id)}">Analyze</button>
+              <button class="btn" style="padding:4px 8px;font-size:11px;" data-ext-az="${escapeHtml(g.id)}">Analyse</button>
             </div>
           </div>
         `;
@@ -14997,7 +15060,7 @@
       const chips = [];
       if (plan === "diamond") chips.push(`<span class="plan-badge diamond" title="PaperChess Diamond ($0.00/yr — no card required)">💎 Diamond Subscriber</span>`);
       else if (plan === "pro") chips.push(`<span class="plan-badge pro" title="PaperChess Pro ($0.00/mo — no card required)">⭐ Pro Subscriber</span>`);
-      chips.push(`<span class="brilliant-badge" title="Brilliants found in analyzed games">!! ${b} Brilliant${b === 1 ? "" : "s"}</span>`);
+      chips.push(`<span class="brilliant-badge" title="Brilliants found in analysed games">!! ${b} Brilliant${b === 1 ? "" : "s"}</span>`);
       for (const d of DEFS) {
         if ((Number(sc[d.id] || 0)) >= d.target) {
           chips.push(`<span class="skill-badge" title="${d.name}: ${d.desc} (Unlocked in Learn → ⭐ Skills)">⭐ ${d.icon} ${d.name}</span>`);
@@ -15831,13 +15894,19 @@
     const sharedId = params.get("analysis");
     const joinCode = params.get("room");
     const profParam = params.get("profile");
+    const routeView = getViewFromPath(location.pathname);
+
     if (sharedId) {
       const ok = await SavedAnalyses.loadById(sharedId);
-      if (ok) return;
+      if (ok) {
+        switchView("analyze", { replace: true, preserveSearch: true });
+        return;
+      }
     }
-    const startPage = getSavedStartPage();
-    if (!joinCode && !profParam && startPage !== "analyze") {
-      switchView(startPage);
+
+    const startPage = routeView || getSavedStartPage();
+    if (!joinCode && !profParam) {
+      switchView(startPage, { replace: true, preserveSearch: !!location.search });
     }
     await loadAndAnalyze(PRESETS[0].pgn, PRESETS[0]);
     goToPly(0, false, false);
