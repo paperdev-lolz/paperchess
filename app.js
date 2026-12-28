@@ -2221,47 +2221,125 @@
       return humanizeChessForSpeech(plain);
     }
 
+    let speakSeq = 0;
     function stop() {
+      speakSeq++;
       try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch {}
       try { if (curAudio) { curAudio.pause(); curAudio.currentTime = 0; curAudio = null; } } catch {}
+    }
+
+    let cachedVoices = [];
+    function refreshVoices() {
+      try {
+        const list = window.speechSynthesis?.getVoices?.() || [];
+        if (list.length) cachedVoices = list;
+      } catch {}
+    }
+    try {
+      refreshVoices();
+      if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === "function") {
+        window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      } else if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
+    } catch {}
+
+    function buildVoicePool(appLang) {
+      refreshVoices();
+      const raw = cachedVoices.length ? cachedVoices : (window.speechSynthesis?.getVoices?.() || []);
+      const nonUs = raw.filter(v => !/[-_]us$/i.test(v.lang || "") && !/\bunited states\b|\bus english\b/i.test(v.name || ""));
+      const lowLang = String(appLang || "en-GB").toLowerCase();
+      const prefix = lowLang.slice(0, 2);
+      const exact = nonUs.filter(v => (v.lang || "").toLowerCase() === lowLang);
+      const samePrefix = nonUs.filter(v => (v.lang || "").toLowerCase().startsWith(prefix) && !exact.includes(v));
+      let pool = [];
+      if (prefix === "en") {
+        const otherEn = nonUs.filter(v => /^en/i.test(v.lang || "") && !exact.includes(v) && !samePrefix.includes(v));
+        pool = [...exact, ...samePrefix, ...otherEn];
+      } else if (exact.length || samePrefix.length) {
+        pool = [...exact, ...samePrefix];
+      } else {
+        const gb = nonUs.filter(v => /^en-GB/i.test(v.lang || ""));
+        pool = gb.length ? gb : nonUs.filter(v => /^en/i.test(v.lang || ""));
+      }
+      // If the user's OS literally has fewer than 2 non-US voices installed, keep remaining OS voices as emergency fallback
+      // so the 4 coaches still get distinct real voices instead of collapsing to 1 default voice.
+      if (pool.length < 2 && raw.length) {
+        const extras = raw.filter(v => !pool.includes(v));
+        pool = [...pool, ...extras];
+      }
+      return pool;
+    }
+
+    function pickCoachVoices(pool) {
+      if (!pool.length) return { paper: null, shrimp: null, levy: null, maggy: null };
+      const used = new Set();
+      const femRe = /hazel|sonia|libby|serena|kate|helena|elena|laura|monica|female|mujer|google uk english female|emma|clara|susan|natasha|zira|aria|samantha/i;
+      const maleRe = /\b(george|daniel|ryan|pablo|alvaro|male|hombre|lewis|brian|arthur|oliver|thomas|carlos|diego|jorge|david|mark|guy)\b|google uk english male/i;
+      const take = (re, preferMale = false) => {
+        const unusedMatch = pool.find(v => !used.has(v.name) && re.test(v.name));
+        if (unusedMatch) { used.add(unusedMatch.name); return unusedMatch; }
+        const reusedMatch = pool.find(v => re.test(v.name));
+        if (reusedMatch) return reusedMatch;
+        if (preferMale) {
+          const anyMale = pool.find(v => !femRe.test(v.name));
+          if (anyMale) return anyMale;
+        }
+        const anyUnused = pool.find(v => !used.has(v.name));
+        if (anyUnused) { used.add(anyUnused.name); return anyUnused; }
+        return pool[0];
+      };
+      // Lock female for Shrimp, distinct male voices for Levy & Maggy, unused (or male) for Paper
+      const shrimp = take(femRe, false);
+      const levy   = take(/daniel|ryan|pablo|alvaro|google uk english male|lewis|brian|\bmale\b|hombre|mark|guy/i, true);
+      const maggy  = take(/george|arthur|oliver|thomas|carlos|diego|jorge|david/i, true);
+      const paper  = pool.find(v => !used.has(v.name) && !femRe.test(v.name))
+        || pool.find(v => !used.has(v.name))
+        || pool.find(v => maleRe.test(v.name))
+        || pool[0];
+      return { paper, shrimp, levy, maggy };
     }
 
     function speakBrowser(text, coachId, avatarEl) {
       if (!window.speechSynthesis) return;
       stop();
+      const mySeq = speakSeq;
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-GB";
-      const voices = window.speechSynthesis.getVoices() || [];
-      const gbVoices = voices.filter(v => /^en-GB/i.test(v.lang));
-      const enVoices = gbVoices.length ? gbVoices : voices.filter(v => /^en/i.test(v.lang) && !v.lang.toLowerCase().endsWith("us"));
+      const appLang = window.PaperChessI18n?.getLang ? window.PaperChessI18n.getLang() : "en-GB";
+      const pool = buildVoicePool(appLang);
+      const map = pickCoachVoices(pool);
+      const chosen = map[coachId] || map.paper;
+      if (chosen) {
+        u.voice = chosen;
+        u.lang = chosen.lang; // sync lang to chosen voice so Chrome/Edge won't override it
+      } else {
+        u.lang = appLang;
+      }
       // Detect hype/scream lines ("THE ROOOOOOK", "THE QUEEEEEEN", "OH MY GOD", etc.)
-      const isScream = /RO{3,}K|QUE{3,}N|BISHO{3,}P|KNII{3,}GHT|OH MY GOD|CHECKMATE IN|NO{3,}|IT'S OVER|STOP THE STREAM|MY VOICE IS GONE|DANGER LEVELS|FAMILY FORK|LOUDEST HISS|MEOWWW/i.test(text);
+      const isScream = /RO{3,}K|QUE{3,}N|BISHO{3,}P|KNII{3,}GHT|OH MY GOD|CHECKMATE IN|NO{3,}|IT'S OVER|STOP THE STREAM|MY VOICE IS GONE|DANGER LEVELS|FAMILY FORK|LOUDEST HISS|MEOWWW|BOOM|MIYOV|MÍABH|MÌAU/i.test(text);
       // Web Speech API hard-caps volume at 1.0 in all browsers
       u.volume = 1.0;
       if (coachId === "shrimp") {
-        u.rate = isScream ? 1.24 : 1.15;
-        u.pitch = isScream ? 1.50 : 1.38;
-        const v = enVoices.find(x => /hazel|sonia|libby|serena|kate|google uk english female|female/i.test(x.name));
-        if (v) u.voice = v;
+        u.rate = isScream ? 1.34 : 1.24;
+        u.pitch = isScream ? 1.88 : 1.72;
       } else if (coachId === "levy") {
-        u.rate = isScream ? 1.28 : 1.20;
-        u.pitch = isScream ? 1.06 : 0.88;
-        const v = enVoices.find(x => /david|mark|guy|daniel|male|google uk english male/i.test(x.name));
-        if (v) u.voice = v;
+        u.rate = isScream ? 1.48 : 1.38;
+        u.pitch = isScream ? 0.88 : 0.72;
       } else if (coachId === "maggy") {
-        u.rate = isScream ? 1.08 : 0.96;
-        u.pitch = isScream ? 1.0 : 0.92;
-        const v = enVoices.find(x => /george|daniel|david|mark|google uk/i.test(x.name));
-        if (v) u.voice = v;
+        u.rate = isScream ? 0.94 : 0.84;
+        u.pitch = isScream ? 0.70 : 0.58;
       } else {
-        u.rate = isScream ? 1.12 : 1.02;
-        u.pitch = isScream ? 1.10 : 1.0;
-        const v = enVoices.find(x => /natural|google|mark|aria|samantha/i.test(x.name));
-        if (v) u.voice = v;
+        u.rate = isScream ? 1.10 : 1.00;
+        u.pitch = isScream ? 1.08 : 1.00;
       }
       u.onstart = () => { if (avatarEl) { clearTimeout(avatarEl._talkTimer); avatarEl.classList.add("talking"); } };
       u.onend = u.onerror = () => { if (avatarEl) avatarEl.classList.remove("talking"); };
-      window.speechSynthesis.speak(u);
+      // Short defer after cancel() + resume() avoids Chromium's notorious dropped/glitched speech bug
+      setTimeout(() => {
+        if (mySeq !== speakSeq) return;
+        try { window.speechSynthesis.resume(); } catch {}
+        try { window.speechSynthesis.speak(u); } catch {}
+      }, 25);
     }
 
     async function speak(htmlOrText, coachId, avatarEl, force = false) {
@@ -2948,8 +3026,18 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v4.0.0";
+  const NEWS_VER = "v4.0.1";
   const NEWS_ENTRIES = [
+    {
+      ver: "v4.0.1",
+      date: "Dec 28, 2026",
+      kind: "fix",
+      title: "Full 5-Language Learn Support & Distinct Coach Voices!",
+      items: [
+        "<strong>🌍 Dynamic Translation Engine:</strong> Added a live <code>MutationObserver</code>, step-counter patterns, and <strong>31/31 Learn lesson titles &amp; descriptions</strong> in <strong>Español (España)</strong>, <strong>Oʻzbekcha (UZ)</strong>, <strong>Gaeilge (Éire)</strong>, and <strong>Gàidhlig (Alba)</strong> — plus cleaner <code>en-GB</code> spelling (<code>Defence</code>).",
+        "<strong>🎙 Distinct Voices for Every Coach:</strong> Fixed browser TTS voice collisions, added <code>voiceschanged</code> caching and Chromium <code>resume()</code> defer, switched local Kokoro voices to 4 distinct British voices, and added per-coach personalities in Learn across all 5 languages (Paper, Shrimp, Levy &amp; Maggy)."
+      ]
+    },
     {
       ver: "v4.0.0",
       date: "Dec 28, 2026",
@@ -9040,16 +9128,29 @@
       if (!st) {
         const c = COACHES[activeCoachId] || COACHES.paper;
         const nextLn = lines[varIdx + 1];
-        const nextTxt = nextLn ? ` Hit <b>Next Line →</b> for <b>${nextLn.name}</b>!` : "";
-        coachSpeak(c.id === "shrimp"
-          ? `PURRR! You finished <b>${lines[varIdx].name}</b>!${nextTxt}`
-          : c.id === "levy"
-            ? `BOOM! <b>${lines[varIdx].name}</b> crushed!${nextTxt}`
-            : `Great work completing <b>${lines[varIdx].name}</b>!${nextTxt || " Pick the next lesson anytime!"}`);
+        const trDone = window.PaperChessI18n?.lessonDoneLine ? window.PaperChessI18n.lessonDoneLine(lines[varIdx].name, nextLn?.name || "", activeCoachId) : null;
+        if (trDone) {
+          coachSpeak(trDone);
+        } else {
+          const nextTxt = nextLn ? ` Hit <b>Next Line →</b> for <b>${nextLn.name}</b>!` : "";
+          coachSpeak(c.id === "shrimp"
+            ? `PURRR! You finished <b>${lines[varIdx].name}</b>!${nextTxt}`
+            : c.id === "levy"
+              ? `BOOM! <b>${lines[varIdx].name}</b> crushed!${nextTxt}`
+              : `Great work completing <b>${lines[varIdx].name}</b>!${nextTxt || " Pick the next lesson anytime!"}`);
+        }
         document.getElementById("lnStepNote").innerHTML = `<strong>${nextLn ? "Line Complete!" : "Completed!"}</strong>${nextLn ? `Up next: ${nextLn.name}` : `You finished all lines in ${curLesson.title}.`}`;
         return;
       }
-      const line = st[activeCoachId] || st.paper;
+      let line = st[activeCoachId] || st.paper;
+      if (window.PaperChessI18n?.lessonStepLine && window.PaperChessI18n.getLang() !== "en-GB") {
+        const leg = generateLegalMoves(state);
+        const mv = uciToMove(leg, st.uci);
+        const san = mv ? moveToSan(state, mv, leg) : st.uci;
+        const moveNo = state.fullmove + (state.turn === "w" ? ". " : "… ");
+        const trStep = window.PaperChessI18n.lessonStepLine(moveNo + san, !!st.auto, activeCoachId);
+        if (trStep) line = trStep;
+      }
       coachSpeak(line);
       document.getElementById("lnStepNote").innerHTML = `<strong>${lines.length > 1 ? lines[varIdx].name + " · " : ""}Step ${stepIdx + 1} / ${cSteps.length}</strong>${line}`;
       if (annots) {
@@ -9062,6 +9163,9 @@
         }
       }
     }
+    window.__pcRefreshLearnCoach = () => {
+      if (!trainerActive && !vsCoachActive && !mistakesActive) showCurrentStepCoach();
+    };
 
     function applyLessonStep(animateFx = false) {
       const cSteps = getCurSteps();
@@ -10538,6 +10642,7 @@
       } else {
         updateCoachUI(null);
       }
+      window.__pcRefreshLearnCoach?.();
     });
   }
   const { COACH_QUOTES } = window.PaperChessLines;

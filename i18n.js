@@ -429,23 +429,435 @@
     }
   };
 
+  const LEARN_PHRASES = {
+    "es-ES": {
+      "Opening": "Apertura", "Core Tactics": "Tácticas clave", "Endgames": "Finales",
+      "Main Line": "Línea principal", "In progress": "En curso",
+      "Next Step →": "Siguiente paso →", "Next Lesson →": "Siguiente lección →",
+      "Lesson Coach": "Coach de lecciones", "Pick a lesson and let's dive in!": "¡Elige una lección y empezamos!",
+      "Lesson Complete! 🎉": "¡Lección completada! 🎉", "Line Complete!": "¡Línea completada!", "Completed!": "¡Completada!",
+      "Demonstrating…": "Demostrando…",
+      "Tactic": "Táctica", "Mate": "Mate", "Endgame": "Final", "Strategy": "Estrategia",
+      "Structure": "Estructura", "Habit": "Hábito", "Rating": "Nivel",
+      "Scandinavian Defense": "Defensa Escandinava",
+      "Immediate central challenge vs 1. e4 with tempo.": "Desafío central inmediato contra 1. e4 con tiempo.",
+      "Englund Gambit Trap": "Trampa del Gambito Englund",
+      "Play 1… e5 against 1. d4 and arm the b4/b2 trap.": "Juega 1… e5 contra 1. d4 y prepara la trampa b4/b2.",
+      "Bird's / Paper System": "Sistema Bird / Paper",
+      "Bord & PaperBot's signature 1. f4 kingside clamp.": "El clásico cierre 1. f4 en el flanco de rey de PaperBot.",
+      "Pins & Skewers": "Clavadas y enfiladas",
+      "Freeze defenders to their king and win material for free.": "Inmoviliza defensores contra su rey y gana material gratis.",
+      "Knight & Royal Forks": "Dobles de caballo y reales",
+      "Attack king and rook simultaneously with one knight hop.": "Ataca rey y torre a la vez con un solo salto de caballo.",
+      "Back-Rank Decoy & Mate": "Atracción y mate del pasillo",
+      "Use a queen sacrifice to deflect the sole defender.": "Sacrifica la dama para desviar al único defensor.",
+      "Pawn Opposition Endgame": "Final de oposición de peones",
+      "Lead with your king to escort the pawn cleanly.": "Lidera con tu rey para escoltar al peón hasta la corona.",
+      "Rook Box Checkmate": "Mate con caja de torre",
+      "Trap the king on the edge and deliver the back-rank mate.": "Encierra al rey en el borde y remata en la última fila.",
+      "Italian Game (Giuoco Piano)": "Apertura Italiana (Giuoco Piano)",
+      "Classical rapid development and central d4 breakthrough.": "Desarrollo rápido clásico y ruptura central con d4.",
+      "London System": "Sistema Londres",
+      "Rock-solid pyramid setup playable against almost anything.": "Pirámide sólida jugable contra casi cualquier respuesta.",
+      "Fried Liver Attack": "Ataque Fegatello (Hígado Frito)",
+      "Classic knight sacrifice blasting open the king on f7.": "Clásico sacrificio de caballo reventando f7.",
+      "Queen's Gambit": "Gambito de Dama",
+      "Offer a wing pawn to dominate the center from move 2.": "Ofrece un peón lateral para dominar el centro desde la jugada 2.",
+      "Legal's Queen Sacrifice": "Sacrificio de dama de Légal",
+      "Give up your queen and force a brutal 2-move mate.": "Entrega la dama y fuerza un mate brutal en 2 jugadas.",
+      "Morphy's Opera Sacrifice": "Sacrificio de la Ópera de Morphy",
+      "The most iconic queen sacrifice finish in chess history.": "El sacrificio de dama más icónico de la historia.",
+      "Smothered Corner Mate": "Mate de la coz en la esquina",
+      "When the enemy king is boxed in by its own pieces.": "Cuando el rey rival queda atrapado por sus propias piezas.",
+      "Arabian Mate Pattern": "Patrón de mate árabe",
+      "Knight guards the rook and cuts off the corner escape.": "El caballo protege la torre y corta la huida.",
+      "Queen Kiss Checkmate": "Mate del beso de la dama",
+      "Walk your queen right next to the king backed by yours.": "Acerca tu dama al rey enemigo protegida por el tuyo.",
+      "Passed Pawn Promotion": "Coronación de peón pasado",
+      "March the final rank and promote cleanly into a Queen.": "Avanza hasta la última fila y corona dama.",
+      "Sicilian Defense (Open)": "Defensa Siciliana (Abierta)",
+      "The sharpest, most ambitious reply to 1. e4.": "La respuesta más agresiva y ambiciosa contra 1. e4.",
+      "Caro-Kann Defense": "Defensa Caro-Kann",
+      "Rock-solid structure that frees the light-squared bishop.": "Estructura muy sólida que libera el alfil de casillas claras.",
+      "Ruy Lopez (Spanish)": "Ruy López (Española)",
+      "Timeless grandmaster opening pressuring the e5 knight.": "Apertura clásica de grandes maestros presionando e5.",
+      "French Defense (Advance)": "Defensa Francesa (Avance)",
+      "Fight back against White's pawn chain with … c5.": "Golpea la cadena de peones blanca con … c5.",
+      "Stafford Gambit Trap": "Trampa del Gambito Stafford",
+      "Dangerous blitz gambit punishing greedy Bg5 players.": "Peligroso gambito de blitz contra jugadores codiciosos.",
+      "Alien Gambit (Witty Alien)": "Gambito Alienígena (Witty Alien)",
+      "Sacrifice the knight on f7 against the Caro-Kann for pure cosmic chaos!": "Sacrifica el caballo en f7 contra la Caro-Kann para puro caos cósmico.",
+      "Scholar's Mate Trap": "Trampa del mate pastor",
+      "The classic 4-move mate—learn it so you spot and stop it.": "El clásico mate en 4: apréndelo para frenarlo.",
+      "Fool's Mate (2 Moves)": "Mate del loco (2 jugadas)",
+      "The fastest possible checkmate in chess history.": "El jaque mate más rápido posible en ajedrez.",
+      "Double Rook Corridor": "Pasillo de doble torre",
+      "Overload the back rank using two rooks on one file.": "Sobrecarga la última fila con dos torres en columna.",
+      "Classic Back-Rank Sac": "Sacrificio clásico del pasillo",
+      "Queen sacrifice on e8 clears the path for your rook.": "Sacrificio de dama en e8 que despeja la torre.",
+      "Promote with Check": "Coronación con jaque",
+      "Promote right into check to steal tempo in the endgame.": "Corona dando jaque para ganar tiempo en el final.",
+      "Rook Corner Finish": "Remate con torre en esquina",
+      "Use your king to trap theirs, then swing the rook home.": "Usa tu rey para encerrar al rival y remata con torre.",
+      "Back-Rank Queen Mate": "Mate de dama en la última fila",
+      "Punish a king trapped behind three unmoved pawns.": "Castiga al rey encerrado tras sus tres peones.",
+      "♟ Goal of Chess": "♟ Objetivo del ajedrez",
+      "🧩 Piece Values & Moves": "🧩 Valor y movimiento de piezas",
+      "🏰 Castling (O-O / O-O-O)": "🏰 Enroque (O-O / O-O-O)",
+      "⚡ En Passant": "⚡ Captura al paso",
+      "👑 Pawn Promotion": "👑 Coronación de peón",
+      "½ Draws": "½ Tablas",
+      "📝 Algebraic Notation": "📝 Notación algebraica",
+      "The Opera Game": "La Partida de la Ópera",
+      "The Immortal Game": "La Partida Inmortal",
+      "The Evergreen Game": "La Siempreviva"
+    },
+    "uz-UZ": {
+      "Opening": "Debyut", "Core Tactics": "Asosiy taktika", "Endgames": "Endshpil",
+      "Main Line": "Asosiy variant", "In progress": "Jarayonda",
+      "Next Step →": "Keyingi qadam →", "Next Lesson →": "Keyingi dars →",
+      "Lesson Coach": "Dars murabbiyi", "Pick a lesson and let's dive in!": "Darsni tanlang va boshlaymiz!",
+      "Lesson Complete! 🎉": "Dars tugadi! 🎉", "Line Complete!": "Variant tugadi!", "Completed!": "Yakunlandi!",
+      "Demonstrating…": "Koʻrsatilmoqda…",
+      "Tactic": "Taktika", "Mate": "Mat", "Endgame": "Endshpil", "Strategy": "Strategiya",
+      "Structure": "Tuzilma", "Habit": "Odat", "Rating": "Reyting",
+      "Scandinavian Defense": "Skandinaviya himoyasi",
+      "Immediate central challenge vs 1. e4 with tempo.": "1. e4 ga qarshi darhol markazga temp bilan hujum.",
+      "Englund Gambit Trap": "Englund gambiti tuzogʻi",
+      "Play 1… e5 against 1. d4 and arm the b4/b2 trap.": "1. d4 ga qarshi 1… e5 oʻynab, b4/b2 tuzogʻini quring.",
+      "Bird's / Paper System": "Bird / Paper tizimi",
+      "Bord & PaperBot's signature 1. f4 kingside clamp.": "Bord va PaperBotning mashhur 1. f4 shoh qanoti qamali.",
+      "Pins & Skewers": "Bogʻlash va shish",
+      "Freeze defenders to their king and win material for free.": "Himoyachilarni shohiga bogʻlab, bepul dona yuting.",
+      "Knight & Royal Forks": "Ot va qirollik sanchqilari",
+      "Attack king and rook simultaneously with one knight hop.": "Bitta ot sakrashi bilan shoh va ruxga birga hujum qiling.",
+      "Back-Rank Decoy & Mate": "Oxirgi qator mati",
+      "Use a queen sacrifice to deflect the sole defender.": "Yagona himoyachini chalgʻitish uchun farzinni qurbon qiling.",
+      "Pawn Opposition Endgame": "Piyoda oppozitsiyasi",
+      "Lead with your king to escort the pawn cleanly.": "Piyodani bemalol olib oʻtish uchun shohingizni oldinga chiqaring.",
+      "Rook Box Checkmate": "Rux qutisi mati",
+      "Trap the king on the edge and deliver the back-rank mate.": "Shohni chetga qamab, oxirgi qator matini qoʻying.",
+      "Italian Game (Giuoco Piano)": "Italyan partiyasi",
+      "Classical rapid development and central d4 breakthrough.": "Tez klassik rivojlanish va markazda d4 yorib oʻtishi.",
+      "London System": "London tizimi",
+      "Rock-solid pyramid setup playable against almost anything.": "Deyarli hamma narsaga qarshi mustahkam piramida tuzilishi.",
+      "Fried Liver Attack": "Fried Liver hujumi",
+      "Classic knight sacrifice blasting open the king on f7.": "f7 dagi shohni yorib tashlaydigan klassik ot qurbonligi.",
+      "Queen's Gambit": "Farzin gambiti",
+      "Offer a wing pawn to dominate the center from move 2.": "2-yurishdan markazni egallash uchun qanot piyodasini taklif qiling.",
+      "Legal's Queen Sacrifice": "Legal farzin qurbonligi",
+      "Give up your queen and force a brutal 2-move mate.": "Farzinni berib, 2 yurishda majburiy mat qoʻying.",
+      "Morphy's Opera Sacrifice": "Morfi opera qurbonligi",
+      "The most iconic queen sacrifice finish in chess history.": "Shaxmat tarixidagi eng mashhur farzin qurbonligi yakuni.",
+      "Smothered Corner Mate": "Burchakdagi boʻgʻma mat",
+      "When the enemy king is boxed in by its own pieces.": "Raqib shohi oʻz donalari orasida qamalib qolganda.",
+      "Arabian Mate Pattern": "Arab mati",
+      "Knight guards the rook and cuts off the corner escape.": "Ot ruxni qoʻriqlab, burchakdan qochish yoʻlini yopadi.",
+      "Queen Kiss Checkmate": "Farzin boʻsasi mati",
+      "Walk your queen right next to the king backed by yours.": "Oʻz shohingiz yordamida farzinni raqib shohi yoniga olib boring.",
+      "Passed Pawn Promotion": "Oʻtuvchi piyoda chiqishi",
+      "March the final rank and promote cleanly into a Queen.": "Oxirgi qatorga yetib borib, farzinga aylantiring.",
+      "Sicilian Defense (Open)": "Sitsiliya himoyasi (Ochiq)",
+      "The sharpest, most ambitious reply to 1. e4.": "1. e4 ga qarshi eng keskin va jasur javob.",
+      "Caro-Kann Defense": "Karo-Kann himoyasi",
+      "Rock-solid structure that frees the light-squared bishop.": "Oq katakli filni ochadigan oʻta mustahkam tuzilma.",
+      "Ruy Lopez (Spanish)": "Ruy Lopes (Ispan)",
+      "Timeless grandmaster opening pressuring the e5 knight.": "e5 dagi otga bosim oʻtkazadigan klassik grossmeyster debyuti.",
+      "French Defense (Advance)": "Fransuz himoyasi",
+      "Fight back against White's pawn chain with … c5.": "Oqlarning piyoda zanjiriga … c5 bilan qarshi hujum qiling.",
+      "Stafford Gambit Trap": "Stafford gambiti tuzogʻi",
+      "Dangerous blitz gambit punishing greedy Bg5 players.": "Ochkoʻz Bg5 oʻyinchilarini jazolaydigan xavfli blits gambiti.",
+      "Alien Gambit (Witty Alien)": "Alien gambiti",
+      "Sacrifice the knight on f7 against the Caro-Kann for pure cosmic chaos!": "Karo-Kannga qarshi f7 da otni qurbon qilib, haqiqiy kosmik tartibsizlik yarating!",
+      "Scholar's Mate Trap": "Bolalar mati tuzogʻi",
+      "The classic 4-move mate—learn it so you spot and stop it.": "Klassik 4 yurishlik mat — uni payqash va toʻxtatish uchun oʻrganing.",
+      "Fool's Mate (2 Moves)": "Eng tez mat (2 yurish)",
+      "The fastest possible checkmate in chess history.": "Shaxmat tarixidagi eng tez mat.",
+      "Double Rook Corridor": "Qoʻsh rux yoʻlagi",
+      "Overload the back rank using two rooks on one file.": "Bitta vertikalda ikkita rux bilan oxirgi qatorni ortiqcha yuklang.",
+      "Classic Back-Rank Sac": "Oxirgi qator qurbonligi",
+      "Queen sacrifice on e8 clears the path for your rook.": "e8 dagi farzin qurbonligi rux uchun yoʻlni ochadi.",
+      "Promote with Check": "Shoh bilan piyoda chiqarish",
+      "Promote right into check to steal tempo in the endgame.": "Endshpilda temp yutish uchun darhol shoh bilan aylantiring.",
+      "Rook Corner Finish": "Rux burchak mati",
+      "Use your king to trap theirs, then swing the rook home.": "Shohingiz bilan raqibni qamab, rux bilan mat qoʻying.",
+      "Back-Rank Queen Mate": "Farzin oxirgi qator mati",
+      "Punish a king trapped behind three unmoved pawns.": "Uchta qimirlamagan piyoda ortida qolgan shohni jazolang.",
+      "♟ Goal of Chess": "♟ Shaxmat maqsadi",
+      "🧩 Piece Values & Moves": "🧩 Donalar qiymati va yurishi",
+      "🏰 Castling (O-O / O-O-O)": "🏰 Rokirovka (O-O / O-O-O)",
+      "⚡ En Passant": "⚡ Yoʻlda urish (En Passant)",
+      "👑 Pawn Promotion": "👑 Piyodani aylantirish",
+      "½ Draws": "½ Durang",
+      "📝 Algebraic Notation": "📝 Algebraik yozuv",
+      "The Opera Game": "Opera oʻyini",
+      "The Immortal Game": "Oʻlmas oʻyin",
+      "The Evergreen Game": "Doimiy yashil oʻyin"
+    },
+    "ga-IE": {
+      "Opening": "Oscailt", "Core Tactics": "Príomhbheartaíocht", "Endgames": "Críochchluichí",
+      "Main Line": "Príomhlíne", "In progress": "Ar siúl",
+      "Next Step →": "An chéad chéim →", "Next Lesson →": "An chéad cheacht →",
+      "Lesson Coach": "Cóitseálaí Ceachta", "Pick a lesson and let's dive in!": "Roghnaigh ceacht agus tosaímis!",
+      "Lesson Complete! 🎉": "Ceacht Críochnaithe! 🎉", "Line Complete!": "Líne Críochnaithe!", "Completed!": "Críochnaithe!",
+      "Demonstrating…": "Ag taispeáint…",
+      "Tactic": "Beartaíocht", "Mate": "Marbhsháinn", "Endgame": "Críochchluiche", "Strategy": "Straitéis",
+      "Structure": "Struchtúr", "Habit": "Nós", "Rating": "Rátáil",
+      "Scandinavian Defense": "Cosaint Lochlannach",
+      "Immediate central challenge vs 1. e4 with tempo.": "Dúshlán láithreach lárnach in aghaidh 1. e4 le luas.",
+      "Englund Gambit Trap": "Gaiste Gaimbit Englund",
+      "Play 1… e5 against 1. d4 and arm the b4/b2 trap.": "Imir 1… e5 in aghaidh 1. d4 agus ullmhaigh gaiste b4/b2.",
+      "Bird's / Paper System": "Córas Bird / Paper",
+      "Bord & PaperBot's signature 1. f4 kingside clamp.": "Teanntán sínithe 1. f4 Bord & PaperBot ar thaobh an rí.",
+      "Pins & Skewers": "Bioranna & Sceabha",
+      "Freeze defenders to their king and win material for free.": "Reoigh cosantóirí lena rí agus buaigh píosaí saor in aisce.",
+      "Knight & Royal Forks": "Gabhláin Ridire & Ríoga",
+      "Attack king and rook simultaneously with one knight hop.": "Ionsaigh rí agus caisleán le chéile le léim ridire amháin.",
+      "Back-Rank Decoy & Mate": "Mealladh & Marbhsháinn Cúil",
+      "Use a queen sacrifice to deflect the sole defender.": "Íobair an bhanríon chun an t-aon chosantóir a atreorú.",
+      "Pawn Opposition Endgame": "Críochchluiche Freasúra Ceithearnaigh",
+      "Lead with your king to escort the pawn cleanly.": "Stiúir le do rí chun an ceithearnach a thionlacan go slán.",
+      "Rook Box Checkmate": "Marbhsháinn Bosca Caisleáin",
+      "Trap the king on the edge and deliver the back-rank mate.": "Gaistigh an rí ar an imeall agus tabhair marbhsháinn cúil.",
+      "Italian Game (Giuoco Piano)": "Cluiche Iodálach",
+      "Classical rapid development and central d4 breakthrough.": "Forbairt thapa chlasaiceach agus briseadh trí lár d4.",
+      "London System": "Córas Londan",
+      "Rock-solid pyramid setup playable against almost anything.": "Socrú pirimide láidir in aghaidh beagnach gach rud.",
+      "Fried Liver Attack": "Ionsaí an Ae Friochta",
+      "Classic knight sacrifice blasting open the king on f7.": "Íobairt ridire chlasaiceach ag pléascadh an rí ar f7.",
+      "Queen's Gambit": "Gaimbit na Banríona",
+      "Offer a wing pawn to dominate the center from move 2.": "Tairg ceithearnach cliatháin chun an lár a ghabháil ó bhog 2.",
+      "Legal's Queen Sacrifice": "Íobairt Banríona Légal",
+      "Give up your queen and force a brutal 2-move mate.": "Tabhair suas do bhanríon le haghaidh marbhsháinn i 2 bhogadh.",
+      "Morphy's Opera Sacrifice": "Íobairt Ceoldráma Morphy",
+      "The most iconic queen sacrifice finish in chess history.": "An críoch íobairt banríona is cáiliúla i stair na fichille.",
+      "Smothered Corner Mate": "Marbhsháinn Tachtaithe sa Chúinne",
+      "When the enemy king is boxed in by its own pieces.": "Nuair atá rí an namhad gaistithe ag a phíosaí féin.",
+      "Arabian Mate Pattern": "Patrún Marbhsháinn Arabach",
+      "Knight guards the rook and cuts off the corner escape.": "Cosnaíonn an ridire an caisleán agus dúnann an cúinne.",
+      "Queen Kiss Checkmate": "Marbhsháinn Póg na Banríona",
+      "Walk your queen right next to the king backed by yours.": "Siúil do bhanríon in aice leis an rí le tacaíocht ó do rí féin.",
+      "Passed Pawn Promotion": "Ardú Ceithearnaigh Pasáilte",
+      "March the final rank and promote cleanly into a Queen.": "Máirseáil go dtí an líne dheireanach agus ardaigh go Banríon.",
+      "Sicilian Defense (Open)": "Cosaint Sicileach (Oscailte)",
+      "The sharpest, most ambitious reply to 1. e4.": "An freagra is géire agus is uaillmhianaí ar 1. e4.",
+      "Caro-Kann Defense": "Cosaint Caro-Kann",
+      "Rock-solid structure that frees the light-squared bishop.": "Struchtúr láidir a shaorann an t-easpag geal.",
+      "Ruy Lopez (Spanish)": "Ruy López (Spáinneach)",
+      "Timeless grandmaster opening pressuring the e5 knight.": "Oscailt chlasaiceach máistrí ag brú ar ridire e5.",
+      "French Defense (Advance)": "Cosaint Fhrancach",
+      "Fight back against White's pawn chain with … c5.": "Troid siar in aghaidh slabhra ceithearnaigh an Bháin le … c5.",
+      "Stafford Gambit Trap": "Gaiste Gaimbit Stafford",
+      "Dangerous blitz gambit punishing greedy Bg5 players.": "Gaimbit chontúirteach blits in aghaidh imreoirí santacha Bg5.",
+      "Alien Gambit (Witty Alien)": "Gaimbit Eachtránach",
+      "Sacrifice the knight on f7 against the Caro-Kann for pure cosmic chaos!": "Íobair an ridire ar f7 in aghaidh Caro-Kann le haghaidh cíor thuathail chosmaigh!",
+      "Scholar's Mate Trap": "Gaiste na Scoláirí",
+      "The classic 4-move mate—learn it so you spot and stop it.": "An marbhsháinn clasaiceach 4 bhogadh — foghlaim é chun é a stopadh.",
+      "Fool's Mate (2 Moves)": "Marbhsháinn an Amadáin",
+      "The fastest possible checkmate in chess history.": "An marbhsháinn is tapúla i stair na fichille.",
+      "Double Rook Corridor": "Conair Dhá Chaisleán",
+      "Overload the back rank using two rooks on one file.": "Ró-ualaigh an líne chúil le dhá chaisleán ar aon cholún amháin.",
+      "Classic Back-Rank Sac": "Íobairt Chlasaiceach Cúil",
+      "Queen sacrifice on e8 clears the path for your rook.": "Glanann íobairt banríona ar e8 an cosán do do chaisleán.",
+      "Promote with Check": "Ardaigh le Sáinn",
+      "Promote right into check to steal tempo in the endgame.": "Ardaigh díreach isteach i sáinn chun luas a ghoid sa chríochchluiche.",
+      "Rook Corner Finish": "Críoch Caisleáin sa Chúinne",
+      "Use your king to trap theirs, then swing the rook home.": "Úsáid do rí chun a rí a ghaistiú agus críochnaigh leis an gcaisleán.",
+      "Back-Rank Queen Mate": "Marbhsháinn Banríona Cúil",
+      "Punish a king trapped behind three unmoved pawns.": "Cuir pionós ar rí atá gaistithe taobh thiar de thrí cheithearnach.",
+      "♟ Goal of Chess": "♟ Aidhm na Fichille",
+      "🧩 Piece Values & Moves": "🧩 Luach & Bogtha na bPíosaí",
+      "🏰 Castling (O-O / O-O-O)": "🏰 Caisleánú (O-O / O-O-O)",
+      "⚡ En Passant": "⚡ En Passant",
+      "👑 Pawn Promotion": "👑 Ardú Ceithearnaigh",
+      "½ Draws": "½ Comhscór",
+      "📝 Algebraic Notation": "📝 Nodaireacht Ailgéabrach",
+      "The Opera Game": "Cluiche an Cheoldráma",
+      "The Immortal Game": "An Cluiche Neamhbhásmhar",
+      "The Evergreen Game": "An Cluiche Síorghlas"
+    },
+    "gd-GB": {
+      "Opening": "Fosgladh", "Core Tactics": "Prìomh Ro-innleachd", "Endgames": "Geamannan Deireadh",
+      "Main Line": "Prìomh Loidhne", "In progress": "A' dol air adhart",
+      "Next Step →": "An ath cheum →", "Next Lesson →": "An ath leasan →",
+      "Lesson Coach": "Coidse Leasain", "Pick a lesson and let's dive in!": "Tagh leasan agus tòisicheamaid!",
+      "Lesson Complete! 🎉": "Leasan Deiseil! 🎉", "Line Complete!": "Loidhne Deiseil!", "Completed!": "Deiseil!",
+      "Demonstrating…": "A' sealltainn…",
+      "Tactic": "Innleachd", "Mate": "Marbh-shàth", "Endgame": "Deireadh", "Strategy": "Ro-innleachd",
+      "Structure": "Structar", "Habit": "Cleachdadh", "Rating": "Rangachadh",
+      "Scandinavian Defense": "Dìon Lochlannach",
+      "Immediate central challenge vs 1. e4 with tempo.": "Dùbhlan sa mheadhan an aghaidh 1. e4 le luaths.",
+      "Englund Gambit Trap": "Ribe Gaimbit Englund",
+      "Play 1… e5 against 1. d4 and arm the b4/b2 trap.": "Cluich 1… e5 an aghaidh 1. d4 agus ullaich ribe b4/b2.",
+      "Bird's / Paper System": "Siostam Bird / Paper",
+      "Bord & PaperBot's signature 1. f4 kingside clamp.": "Teannadh sònraichte 1. f4 Bord & PaperBot air taobh an rìgh.",
+      "Pins & Skewers": "Prìnichean & Sgiùran",
+      "Freeze defenders to their king and win material for free.": "Reòdh luchd-dìon dhan rìgh aca agus buannaich pìosan an-asgaidh.",
+      "Knight & Royal Forks": "Gabhlaichean Ridire & Rìoghail",
+      "Attack king and rook simultaneously with one knight hop.": "Thoir ionnsaigh air rìgh is caisteal còmhla le aon leum ridire.",
+      "Back-Rank Decoy & Mate": "Marbh-shàth Sàth Cùil",
+      "Use a queen sacrifice to deflect the sole defender.": "Ìobair a' bànrigh gus an aon neach-dìon a thionndadh air falbh.",
+      "Pawn Opposition Endgame": "Geama Deireadh Pàin",
+      "Lead with your king to escort the pawn cleanly.": "Stiùir le do rìgh gus am pàn a thoirt air adhart gu sàbhailte.",
+      "Rook Box Checkmate": "Marbh-shàth Bogsa Caisteil",
+      "Trap the king on the edge and deliver the back-rank mate.": "Glac an rìgh air an oir agus thoir marbh-shàth cùil.",
+      "Italian Game (Giuoco Piano)": "Geama Eadailteach",
+      "Classical rapid development and central d4 breakthrough.": "Leasachadh luath clasaigeach agus briseadh d4 sa mheadhan.",
+      "London System": "Siostam Lunnainn",
+      "Rock-solid pyramid setup playable against almost anything.": "Suidheachadh pioramaid làidir an aghaidh cha mhòr rud sam bith.",
+      "Fried Liver Attack": "Ionnsaigh Grùthan Frigte",
+      "Classic knight sacrifice blasting open the king on f7.": "Ìobairt ridire chlasaigeach a' fosgladh an rìgh air f7.",
+      "Queen's Gambit": "Gaimbit na Bànrigh",
+      "Offer a wing pawn to dominate the center from move 2.": "Tairg pàn cliathaich gus am meadhan a ghlacadh bho ghluasad 2.",
+      "Legal's Queen Sacrifice": "Ìobairt Bànrigh Légal",
+      "Give up your queen and force a brutal 2-move mate.": "Leig seachad do bànrigh airson marbh-shàth ann an 2 ghluasad.",
+      "Morphy's Opera Sacrifice": "Ìobairt Opara Morphy",
+      "The most iconic queen sacrifice finish in chess history.": "An crìoch ìobairt bànrigh as ainmeile ann an eachdraidh.",
+      "Smothered Corner Mate": "Marbh-shàth Tachta san Oisean",
+      "When the enemy king is boxed in by its own pieces.": "Nuair a tha rìgh an nàmhaid glaiste le a phìosan fhèin.",
+      "Arabian Mate Pattern": "Pàtran Marbh-shàth Arabach",
+      "Knight guards the rook and cuts off the corner escape.": "Bidh an ridire a' dìon a' chaisteil agus a' dùnadh an oisein.",
+      "Queen Kiss Checkmate": "Marbh-shàth Pòg na Bànrigh",
+      "Walk your queen right next to the king backed by yours.": "Coisich do bànrigh ri taobh an rìgh le taic bho do rìgh fhèin.",
+      "Passed Pawn Promotion": "Àrdachadh Pàin",
+      "March the final rank and promote cleanly into a Queen.": "Ruig an t-sreath mu dheireadh agus àrdaich gu Bànrigh.",
+      "Sicilian Defense (Open)": "Dìon Sicileach (Fosgailte)",
+      "The sharpest, most ambitious reply to 1. e4.": "Am freagairt as gèire agus as àrd-amasaiche do 1. e4.",
+      "Caro-Kann Defense": "Dìon Caro-Kann",
+      "Rock-solid structure that frees the light-squared bishop.": "Structar làidir a dh'fhosglas an easbaig gheal.",
+      "Ruy Lopez (Spanish)": "Ruy López (Spàinnteach)",
+      "Timeless grandmaster opening pressuring the e5 knight.": "Fosgladh clasaigeach a' cur cuideam air ridire e5.",
+      "French Defense (Advance)": "Dìon Frangach",
+      "Fight back against White's pawn chain with … c5.": "Sabaid air ais an aghaidh sreath phànan Geal le … c5.",
+      "Stafford Gambit Trap": "Ribe Gaimbit Stafford",
+      "Dangerous blitz gambit punishing greedy Bg5 players.": "Gaimbit chunnartach blits an aghaidh cluicheadairean sanntach.",
+      "Alien Gambit (Witty Alien)": "Gaimbit Coigreach",
+      "Sacrifice the knight on f7 against the Caro-Kann for pure cosmic chaos!": "Ìobair an ridire air f7 an aghaidh Caro-Kann airson caos cosmach!",
+      "Scholar's Mate Trap": "Ribe nan Sgoilearan",
+      "The classic 4-move mate—learn it so you spot and stop it.": "Am marbh-shàth clasaigeach 4 ghluasad — ionnsaich e gus a stad.",
+      "Fool's Mate (2 Moves)": "Marbh-shàth an Amadain",
+      "The fastest possible checkmate in chess history.": "Am marbh-shàth as luaithe ann an eachdraidh tàileasg.",
+      "Double Rook Corridor": "Trannsa Dà Chaisteil",
+      "Overload the back rank using two rooks on one file.": "Cuir cus eallach air an t-sreath chùil le dà chaisteal.",
+      "Classic Back-Rank Sac": "Ìobairt Chlasaigeach Cùil",
+      "Queen sacrifice on e8 clears the path for your rook.": "Glanaidh ìobairt bànrigh air e8 an t-slighe airson a' chaisteil.",
+      "Promote with Check": "Àrdaich le Sàth",
+      "Promote right into check to steal tempo in the endgame.": "Àrdaich gu sàth gus luaths a ghoid sa deireadh-gheama.",
+      "Rook Corner Finish": "Crìoch Caisteil san Oisean",
+      "Use your king to trap theirs, then swing the rook home.": "Cleachd do rìgh gus an rìgh aca a ghlacadh is crìochnaich leis a' chaisteal.",
+      "Back-Rank Queen Mate": "Marbh-shàth Bànrigh Cùil",
+      "Punish a king trapped behind three unmoved pawns.": "Peanasaich rìgh a tha glaiste air cùl trì phànan.",
+      "♟ Goal of Chess": "♟ Amas Tàileasg",
+      "🧩 Piece Values & Moves": "🧩 Luach & Gluasadan nam Pìosan",
+      "🏰 Castling (O-O / O-O-O)": "🏰 Caistealachadh (O-O / O-O-O)",
+      "⚡ En Passant": "⚡ En Passant",
+      "👑 Pawn Promotion": "👑 Àrdachadh Pàin",
+      "½ Draws": "½ Co-ionann",
+      "📝 Algebraic Notation": "📝 Sgrìobhadh Ailseabra",
+      "The Opera Game": "Geama an Opara",
+      "The Immortal Game": "An Geama Neo-bhàsmhor",
+      "The Evergreen Game": "An Geama Sìor-uaine"
+    }
+  };
+  for (const [lang, extra] of Object.entries(LEARN_PHRASES)) {
+    if (PHRASES[lang]) Object.assign(PHRASES[lang], extra);
+  }
+
+  // Regex pattern translators for dynamic counters/status text
+  const PATTERNS = {
+    "es-ES": [
+      [/^✓\s*Done$/, "✓ Hecho"],
+      [/^✓\s*Completed$/, "✓ Completada"],
+      [/^(\d+)\s+steps?$/i, "$1 pasos"],
+      [/^Step\s+(\d+)\s*\/\s*(\d+)$/i, "Paso $1 / $2"],
+      [/^Next Line\s*\(([^)]+)\)\s*→$/i, "Siguiente línea ($1) →"],
+      [/^Your turn\s*\(White\)$/i, "Tu turno (Blancas)"],
+      [/^Your turn\s*\(Black\)$/i, "Tu turno (Negras)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Demonstrating…$/i, "$1Paso $2 / $3 · Demostrando…"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(White\)$/i, "$1Paso $2 / $3 · Tu turno (Blancas)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(Black\)$/i, "$1Paso $2 / $3 · Tu turno (Negras)"],
+      [/^(.+?)\s+Complete!\s*·\s*(\d+)\s+more lines?$/i, "¡$1 completada! · $2 líneas más"],
+      [/^Up next:\s*(.+)$/i, "Siguiente: $1"],
+      [/^You finished all lines in\s+(.+?)\.?$/i, "Has completado todas las líneas de $1."]
+    ],
+    "uz-UZ": [
+      [/^✓\s*Done$/, "✓ Tayyor"],
+      [/^✓\s*Completed$/, "✓ Yakunlandi"],
+      [/^(\d+)\s+steps?$/i, "$1 qadam"],
+      [/^Step\s+(\d+)\s*\/\s*(\d+)$/i, "$1 / $2-qadam"],
+      [/^Next Line\s*\(([^)]+)\)\s*→$/i, "Keyingi variant ($1) →"],
+      [/^Your turn\s*\(White\)$/i, "Sizning navbat (Oqlar)"],
+      [/^Your turn\s*\(Black\)$/i, "Sizning navbat (Qoralar)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Demonstrating…$/i, "$1$2 / $3-qadam · Koʻrsatilmoqda…"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(White\)$/i, "$1$2 / $3-qadam · Oqlar navbati"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(Black\)$/i, "$1$2 / $3-qadam · Qoralar navbati"],
+      [/^(.+?)\s+Complete!\s*·\s*(\d+)\s+more lines?$/i, "$1 tugadi! · yana $2 variant"],
+      [/^Up next:\s*(.+)$/i, "Keyingisi: $1"],
+      [/^You finished all lines in\s+(.+?)\.?$/i, "$1 dagi barcha variantlar tugatildi."]
+    ],
+    "ga-IE": [
+      [/^✓\s*Done$/, "✓ Déanta"],
+      [/^✓\s*Completed$/, "✓ Críochnaithe"],
+      [/^(\d+)\s+steps?$/i, "$1 céim"],
+      [/^Step\s+(\d+)\s*\/\s*(\d+)$/i, "Céim $1 / $2"],
+      [/^Next Line\s*\(([^)]+)\)\s*→$/i, "An chéad líne ($1) →"],
+      [/^Your turn\s*\(White\)$/i, "Do sheal (Bán)"],
+      [/^Your turn\s*\(Black\)$/i, "Do sheal (Dubh)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Demonstrating…$/i, "$1Céim $2 / $3 · Ag taispeáint…"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(White\)$/i, "$1Céim $2 / $3 · Do sheal (Bán)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(Black\)$/i, "$1Céim $2 / $3 · Do sheal (Dubh)"],
+      [/^(.+?)\s+Complete!\s*·\s*(\d+)\s+more lines?$/i, "$1 críochnaithe! · $2 líne eile"],
+      [/^Up next:\s*(.+)$/i, "Ar aghaidh: $1"]
+    ],
+    "gd-GB": [
+      [/^✓\s*Done$/, "✓ Deiseil"],
+      [/^✓\s*Completed$/, "✓ Coileanta"],
+      [/^(\d+)\s+steps?$/i, "$1 ceumannan"],
+      [/^Step\s+(\d+)\s*\/\s*(\d+)$/i, "Ceum $1 / $2"],
+      [/^Next Line\s*\(([^)]+)\)\s*→$/i, "An ath loidhne ($1) →"],
+      [/^Your turn\s*\(White\)$/i, "Do thuras (Geal)"],
+      [/^Your turn\s*\(Black\)$/i, "Do thuras (Dubh)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Demonstrating…$/i, "$1Ceum $2 / $3 · A' sealltainn…"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(White\)$/i, "$1Ceum $2 / $3 · Do thuras (Geal)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(Black\)$/i, "$1Ceum $2 / $3 · Do thuras (Dubh)"],
+      [/^(.+?)\s+Complete!\s*·\s*(\d+)\s+more lines?$/i, "$1 deiseil! · $2 loidhne eile"],
+      [/^Up next:\s*(.+)$/i, "Air adhart: $1"]
+    ]
+  };
+
   const UK_SPELLING = [
     [/\bAnalyze\b/g, "Analyse"], [/\banalyze\b/g, "analyse"],
+    [/\bDefense\b/g, "Defence"], [/\bdefense\b/g, "defence"],
     [/\bFavorites\b/g, "Favourites"], [/\bfavorites\b/g, "favourites"],
     [/\bColor\b/g, "Colour"], [/\bcolor\b/g, "colour"],
     [/\bColors\b/g, "Colours"], [/\bcolors\b/g, "colours"],
     [/\bCenter\b/g, "Centre"], [/\bcenter\b/g, "centre"]
   ];
 
-  // Cache original text node content so switching back to en-GB always restores cleanly
+  // Cache original text node content + last value we wrote so dynamic DOM updates always re-translate cleanly
   const origText = new WeakMap();
+  const lastWritten = new WeakMap();
   const origPh = new WeakMap();
+  let isApplying = false;
+  let moTimer = null;
 
   let curLang = "en-GB";
   try {
     const saved = localStorage.getItem(LANG_KEY);
     if (SUPPORTED.includes(saved)) curLang = saved;
   } catch {}
+
+  function translateSingleText(trimmed, lang) {
+    const dict = PHRASES[lang];
+    if (dict && dict[trimmed]) return dict[trimmed];
+    const pats = PATTERNS[lang];
+    if (pats) {
+      for (const [re, rep] of pats) {
+        if (re.test(trimmed)) return trimmed.replace(re, rep);
+      }
+    }
+    return null;
+  }
 
   function translateTextNodes(lang) {
     const dict = PHRASES[lang] || null;
@@ -459,17 +871,25 @@
     });
     let n;
     while ((n = walker.nextNode())) {
-      if (!origText.has(n)) origText.set(n, n.nodeValue);
+      const cur = n.nodeValue;
+      // If JS updated an existing node with fresh text, refresh its cached base string
+      if (!origText.has(n) || (lastWritten.has(n) && cur !== lastWritten.get(n))) {
+        origText.set(n, cur);
+      }
       const base = origText.get(n);
       const trimmed = base.trim();
+      let next = base;
       if (lang === "en-GB") {
-        let s = base;
-        for (const [re, rep] of UK_SPELLING) s = s.replace(re, rep);
-        n.nodeValue = s;
-      } else if (dict && dict[trimmed]) {
-        n.nodeValue = base.replace(trimmed, dict[trimmed]);
-      } else if (base !== n.nodeValue) {
-        n.nodeValue = base;
+        for (const [re, rep] of UK_SPELLING) next = next.replace(re, rep);
+      } else {
+        const tr = translateSingleText(trimmed, lang);
+        if (tr !== null) next = base.replace(trimmed, tr);
+      }
+      if (next !== cur) {
+        n.nodeValue = next;
+        lastWritten.set(n, next);
+      } else if (!lastWritten.has(n)) {
+        lastWritten.set(n, cur);
       }
     }
     // Translate placeholders on inputs
@@ -482,27 +902,44 @@
     });
   }
 
+  function applyDom(lang = curLang) {
+    if (isApplying || !document.body) return;
+    isApplying = true;
+    try {
+      // 1. Exact + regex text-node phrase sweep
+      translateTextNodes(lang);
+
+      // 2. Priority selector overrides (nav, tabs, controls, buttons)
+      for (const [sel, map] of UI_MAP) {
+        const txt = map[lang];
+        if (!txt) continue;
+        document.querySelectorAll(sel).forEach(el => {
+          if (el.children.length === 0) {
+            if (el.textContent !== txt) el.textContent = txt;
+            if (el.firstChild && el.firstChild.nodeType === Node.TEXT_NODE) {
+              lastWritten.set(el.firstChild, txt);
+            }
+          } else {
+            const tNode = Array.from(el.childNodes).find(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim());
+            if (tNode) {
+              if (tNode.nodeValue !== txt) tNode.nodeValue = txt;
+              lastWritten.set(tNode, txt);
+            }
+          }
+        });
+      }
+    } finally {
+      isApplying = false;
+    }
+  }
+
   function apply(lang = curLang) {
     if (!SUPPORTED.includes(lang)) lang = "en-GB";
     curLang = lang;
     try { localStorage.setItem(LANG_KEY, lang); } catch {}
     document.documentElement.lang = lang;
 
-    // 1. Exact text-node phrase sweep
-    translateTextNodes(lang);
-
-    // 2. Priority selector overrides (nav, tabs, controls, buttons)
-    for (const [sel, map] of UI_MAP) {
-      const txt = map[lang];
-      if (!txt) continue;
-      document.querySelectorAll(sel).forEach(el => {
-        if (el.children.length === 0) el.textContent = txt;
-        else {
-          const tNode = Array.from(el.childNodes).find(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim());
-          if (tNode) tNode.nodeValue = txt;
-        }
-      });
-    }
+    applyDom(lang);
 
     const selEl = document.getElementById("setLanguage");
     if (selEl && selEl.value !== lang) selEl.value = lang;
@@ -557,6 +994,81 @@
     return s;
   }
 
+  function lessonStepLine(san, isAuto, coachId = "paper") {
+    const cid = ["paper", "shrimp", "levy", "maggy"].includes(coachId) ? coachId : "paper";
+    const STEP_VOICE = {
+      "es-ES": {
+        paper:  isAuto ? `Observa <b>${san}</b>.` : `Juega <b>${san}</b>.`,
+        shrimp: isAuto ? `¡Miau! Mira <b>${san}</b>.` : `¡Miau! Juega <b>${san}</b>.`,
+        levy:   isAuto ? `Atento a <b>${san}</b>.` : `¡BOOM! Juega <b>${san}</b>!`,
+        maggy:  isAuto ? `Fíjate en <b>${san}</b>.` : `Aquí toca <b>${san}</b>.`
+      },
+      "uz-UZ": {
+        paper:  isAuto ? `<b>${san}</b> ni kuzating.` : `<b>${san}</b> yuring.`,
+        shrimp: isAuto ? `Miyov! <b>${san}</b> ni koʻring.` : `Miyov! <b>${san}</b> yuring!`,
+        levy:   isAuto ? `<b>${san}</b> ga eʼtibor bering!` : `BOOM! <b>${san}</b> yuring!`,
+        maggy:  isAuto ? `<b>${san}</b> — oddiy va aniq.` : `Bu yerda <b>${san}</b>.`
+      },
+      "ga-IE": {
+        paper:  isAuto ? `Féach ar <b>${san}</b>.` : `Imir <b>${san}</b>.`,
+        shrimp: isAuto ? `Míabh! Féach <b>${san}</b>.` : `Míabh! Imir <b>${san}</b>!`,
+        levy:   isAuto ? `Tabhair faoi deara <b>${san}</b>!` : `BOOM! Imir <b>${san}</b>!`,
+        maggy:  isAuto ? `Gluaiseacht shoiléir: <b>${san}</b>.` : `Anseo: <b>${san}</b>.`
+      },
+      "gd-GB": {
+        paper:  isAuto ? `Coimhead air <b>${san}</b>.` : `Cluich <b>${san}</b>.`,
+        shrimp: isAuto ? `Mìau! Faic <b>${san}</b>.` : `Mìau! Cluich <b>${san}</b>!`,
+        levy:   isAuto ? `Seall air <b>${san}</b>!` : `BOOM! Cluich <b>${san}</b>!`,
+        maggy:  isAuto ? `Gluasad glan: <b>${san}</b>.` : `An seo: <b>${san}</b>.`
+      }
+    };
+    return (STEP_VOICE[curLang] && STEP_VOICE[curLang][cid]) || null;
+  }
+
+  function lessonDoneLine(lineName, nextLineName, coachId = "paper") {
+    const cid = ["paper", "shrimp", "levy", "maggy"].includes(coachId) ? coachId : "paper";
+    const DONE_VOICE = {
+      "es-ES": {
+        paper:  nextLineName ? `¡<b>${lineName}</b> completada! Pulsa <b>Siguiente línea →</b> para <b>${nextLineName}</b>.` : `¡Bien hecho! Has completado <b>${lineName}</b>.`,
+        shrimp: nextLineName ? `¡PRRR! <b>${lineName}</b> lista. ¡Vamos con <b>${nextLineName}</b>!` : `¡PRRR! ¡Has terminado <b>${lineName}</b>!`,
+        levy:   nextLineName ? `¡BOOM! <b>${lineName}</b> destrozada. ¡Siguiente: <b>${nextLineName}</b>!` : `¡BOOM! ¡<b>${lineName}</b> liquidada!`,
+        maggy:  nextLineName ? `Correcto: <b>${lineName}</b>. Ahora veamos <b>${nextLineName}</b>.` : `Bien. <b>${lineName}</b> completada.`
+      },
+      "uz-UZ": {
+        paper:  nextLineName ? `<b>${lineName}</b> tugadi! <b>${nextLineName}</b> uchun Keyingi variantni bosing.` : `Barakalla! <b>${lineName}</b> tugatildi.`,
+        shrimp: nextLineName ? `PRRR! <b>${lineName}</b> tayyor! Endi <b>${nextLineName}</b>!` : `PRRR! <b>${lineName}</b> tugadi!`,
+        levy:   nextLineName ? `BOOM! <b>${lineName}</b> yakunlandi! Keyingisi: <b>${nextLineName}</b>!` : `BOOM! <b>${lineName}</b> yanchildi!`,
+        maggy:  nextLineName ? `Yaxshi. <b>${lineName}</b> tayyor, endi <b>${nextLineName}</b>.` : `Yaxshi. <b>${lineName}</b> yakunlandi.`
+      },
+      "ga-IE": {
+        paper:  nextLineName ? `<b>${lineName}</b> críochnaithe! Brúigh <b>An chéad líne →</b> do <b>${nextLineName}</b>.` : `Maith thú! Tá <b>${lineName}</b> críochnaithe agat.`,
+        shrimp: nextLineName ? `PRRR! <b>${lineName}</b> déanta! An chéad ceann: <b>${nextLineName}</b>!` : `PRRR! <b>${lineName}</b> déanta!`,
+        levy:   nextLineName ? `BOOM! <b>${lineName}</b> brúite! Ar aghaidh go <b>${nextLineName}</b>!` : `BOOM! <b>${lineName}</b> déanta!`,
+        maggy:  nextLineName ? `Ceart go leor: <b>${lineName}</b>. Anois <b>${nextLineName}</b>.` : `Maith go leor. <b>${lineName}</b> críochnaithe.`
+      },
+      "gd-GB": {
+        paper:  nextLineName ? `<b>${lineName}</b> deiseil! Brùth <b>An ath loidhne →</b> airson <b>${nextLineName}</b>.` : `Math dhut! Rinn thu <b>${lineName}</b>.`,
+        shrimp: nextLineName ? `PRRR! <b>${lineName}</b> deiseil! A-nis <b>${nextLineName}</b>!` : `PRRR! <b>${lineName}</b> deiseil!`,
+        levy:   nextLineName ? `BOOM! <b>${lineName}</b> deiseil! Air adhart gu <b>${nextLineName}</b>!` : `BOOM! <b>${lineName}</b> deiseil!`,
+        maggy:  nextLineName ? `Math gu leòr: <b>${lineName}</b>. A-nis <b>${nextLineName}</b>.` : `Math gu leòr. <b>${lineName}</b> deiseil.`
+      }
+    };
+    return (DONE_VOICE[curLang] && DONE_VOICE[curLang][cid]) || null;
+  }
+
+  function startObserver() {
+    if (typeof MutationObserver === "undefined" || !document.body) return;
+    const obs = new MutationObserver(() => {
+      if (isApplying) return;
+      if (moTimer) return;
+      moTimer = setTimeout(() => {
+        moTimer = null;
+        applyDom(curLang);
+      }, 25);
+    });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
   function init() {
     const selEl = document.getElementById("setLanguage");
     if (selEl) {
@@ -564,6 +1076,7 @@
       selEl.addEventListener("change", () => apply(selEl.value));
     }
     apply(curLang);
+    startObserver();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
@@ -579,6 +1092,8 @@
     coachStartLine,
     postGameLine,
     mistakeLine,
+    lessonStepLine,
+    lessonDoneLine,
     onChange: fn => listeners.add(fn),
     SUPPORTED
   };

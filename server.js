@@ -580,11 +580,11 @@ async function handleApi(req, res, pathname) {
       }
       let out = null;
       if (st.backend === "kokoro") {
-        const voiceMap = { paper: "am_adam", shrimp: "af_bella", levy: "am_michael", maggy: "bm_george" };
+        const voiceMap = { paper: "bm_daniel", shrimp: "bf_emma", levy: "bm_lewis", maggy: "bm_george" };
         const r = await fetch(LOCAL_TTS_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: "kokoro", input: clean, voice: voiceMap[cid] || "am_adam", response_format: "mp3" })
+          body: JSON.stringify({ model: "kokoro", input: clean, voice: voiceMap[cid] || "bm_daniel", response_format: "mp3" })
         });
         if (!r.ok) return sendJson(res, 502, { error: `Kokoro returned ${r.status}`, fallback: "browser" });
         const ab = await r.arrayBuffer();
