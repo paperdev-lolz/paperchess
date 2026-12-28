@@ -129,7 +129,7 @@
      2. BADGE DEFINITIONS (ALL 12) + INLINE VECTOR PIECES
      ══════════════════════════════════════════════════════════════ */
   const BADGE_ORDER = [
-    "brilliant", "great", "best", "excellent", "good", "book", "forced",
+    "brilliant", "great", "best", "excellent", "good", "okay", "book", "forced",
     "tricky", "inaccuracy", "mistake", "miss", "blunder", "worst"
   ];
 
@@ -138,11 +138,12 @@
     great:      { label: "Great",      symbol: "!",  color: "#3b82f6", desc: "Only strong move in a sharp position where alternatives drop sharply.", special: true },
     best:       { label: "Best",       symbol: "★",  color: "#22c55e", desc: "Engine's #1 top-ranked choice in the position.", svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.2l-5.8 3.1 1.1-6.5L2.6 9.2l6.5-.9L12 2.4z"/></svg>` },
     excellent:  { label: "Excellent",  symbol: "👍", color: "#65d46e", desc: "Very close to best with minimal evaluation loss (0.05–0.20).", svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h4v10H2V10zm20 1.4c0-1-.8-1.9-1.9-1.9h-5.6l.9-4.2v-.3c0-.4-.2-.8-.4-1.1L14 3 7.6 9.4C7.2 9.8 7 10.3 7 10.8V18c0 1.1.9 2 2 2h7.6c.8 0 1.5-.5 1.8-1.2l2.8-6.6c.1-.2.8-.6.8-.8z"/></svg>` },
-    good:       { label: "Good",       symbol: "✓",  color: "#8ea97d", desc: "Solid, playable move with modest loss (0.21–0.50).", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` },
+    good:       { label: "Good",       symbol: "✓",  color: "#8ea97d", desc: "Solid, playable move with modest loss (0.21–0.35).", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` },
+    okay:       { label: "Okay",       symbol: "~",  color: "#94a3b8", desc: "Playable, slightly passive move slipping 0.36–0.65 pawns.", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>` },
     book:       { label: "Book",       symbol: "📖", color: "#b08963", desc: "Established opening theory move.", svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5v-16zm16 0A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5v-16z"/></svg>` },
     forced:     { label: "Forced",     symbol: "→",  color: "#22c55e", desc: "The only legal move available in the position.", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="18" y2="12"/><polyline points="12.5 6.5 18 12 12.5 17.5"/></svg>` },
     tricky:     { label: "Tricky",     symbol: "!?", color: "#a855f7", desc: "Sharp, double-edged move setting a venomous trap—tough to refute over the board.", special: true },
-    inaccuracy: { label: "Inaccuracy", symbol: "?!", color: "#facc15", darkText: true, desc: "Mild error slipping about 0.51–1.00 pawns." },
+    inaccuracy: { label: "Inaccuracy", symbol: "?!", color: "#facc15", darkText: true, desc: "Mild error slipping about 0.66–1.05 pawns." },
     mistake:    { label: "Mistake",    symbol: "?",  color: "#f97316", desc: "Clear error giving up roughly 1.01–2.00 pawns." },
     miss:       { label: "Miss",       symbol: "×",  color: "#f43f5e", desc: "Missed a winning tactic or failed to punish the opponent's blunder.", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>` },
     blunder:    { label: "Blunder",    symbol: "??", color: "#ef4444", desc: "Major error losing significant material or decisive advantage (2.01+)." },
@@ -161,18 +162,40 @@
 
   // Switchable SVG Piece Sets (default: "classic" — original PaperChess pieces!)
   let activePieceSet = "classic";
+  const EXTERNAL_PIECE_SETS = ["maestro", "cburnett", "kosal", "cardinal"];
+  const ALL_PIECE_SETS = ["classic", "maestro", "cburnett", "kosal", "cardinal", "neo", "minimal", "alpha", "neon", "vintage"];
   try {
     const _saved = JSON.parse(localStorage.getItem("paperchess_settings_v1") || "null");
-    if (_saved && ["classic", "neo", "minimal"].includes(_saved.pieceSet)) activePieceSet = _saved.pieceSet;
+    if (_saved && ALL_PIECE_SETS.includes(_saved.pieceSet)) activePieceSet = _saved.pieceSet;
   } catch {}
 
   function pieceSvg(code, overrideSet) {
     const set = overrideSet || activePieceSet || "classic";
     const isW = code === code.toUpperCase();
-    const fill = isW ? "#f8fafc" : "#1c1f24";
-    const stroke = isW ? "#1f242c" : "#d4d8df";
-    const acc = isW ? "#cbd5e1" : "#3a404a";
+    const fill = set === "alpha"
+      ? (isW ? "#ffffff" : "#0b0d12")
+      : set === "neon"
+        ? (isW ? "#0b1220" : "#180b20")
+        : set === "vintage"
+          ? (isW ? "#f5e6c8" : "#3b2314")
+          : (isW ? "#f8fafc" : "#1c1f24");
+    const stroke = set === "alpha"
+      ? (isW ? "#0b0d12" : "#e5e7eb")
+      : set === "neon"
+        ? (isW ? "#22d3ee" : "#f472b6")
+        : set === "vintage"
+          ? (isW ? "#4a2e1b" : "#d8b481")
+          : (isW ? "#1f242c" : "#d4d8df");
+    const acc = set === "neon"
+      ? (isW ? "#67e8f9" : "#f9a8d4")
+      : set === "vintage"
+        ? (isW ? "#cbb089" : "#6b4423")
+        : (isW ? "#cbd5e1" : "#3a404a");
     const t = code.toLowerCase();
+
+    if (EXTERNAL_PIECE_SETS.includes(set)) {
+      return `<img class="piece-img" src="pieces/${set}/${isW ? "w" : "b"}${t.toUpperCase()}.svg" alt="" draggable="false" />`;
+    }
 
     if (set === "neo") {
       // Bold, modern, rounded high-contrast silhouettes
@@ -980,17 +1003,18 @@
   ];
 
   /* ══════════════════════════════════════════════════════════════
-     6. MULTI-ENGINE HUB (SF12 WASM · SF10 Lichess WASM · JS Fallback)
+     6. MULTI-ENGINE HUB (SF19 Lite NNUE · SF12 · SF10 · JS Fallback)
      ══════════════════════════════════════════════════════════════ */
   const EngineHub = (() => {
     const STORAGE_KEY = "paperchess_engine";
-    let preferred = localStorage.getItem(STORAGE_KEY) || "sf12";
-    let activeMode = "js"; // "sf12" | "sf10" | "js"
+    let preferred = localStorage.getItem(STORAGE_KEY) || "sf19";
+    let activeMode = "js"; // "sf19" | "sf12" | "sf10" | "js"
+    let worker19 = null;   // used for SF19 Lite NNUE (single-threaded)
     let worker = null;     // used for SF12
     let sf10Inst = null;   // used for Lichess stockfish.wasm@0.10.0
     let sf10ScriptLoaded = false;
     let currentSend = null;
-    let readyMode = null;
+    let readyModes = new Set();
     let activeSearch = null;
     let chain = Promise.resolve();
     let listeners = new Set();
@@ -1019,10 +1043,12 @@
       const pill = document.getElementById("enginePill");
       const txt = document.getElementById("enginePillText");
       const note = document.getElementById("engineNote");
-      pill.classList.remove("sf12", "sf10", "fallback");
-      if (mode) pill.classList.add(mode);
-      txt.textContent = text;
-      pill.title = text;
+      if (pill) {
+        pill.classList.remove("sf19", "sf12", "sf10", "fallback");
+        if (mode) pill.classList.add(mode);
+        pill.title = text;
+      }
+      if (txt) txt.textContent = text;
       if (note && noteHtml) note.innerHTML = noteHtml;
     }
 
@@ -1041,15 +1067,43 @@
       });
     }
 
+    async function initSf19() {
+      if (readyModes.has("sf19") && worker19) return true;
+      const wasmUrl = new URL("engine/sf19/stockfish.wasm", window.location.href).href;
+      worker19 = new Worker(`engine/sf19/stockfish.js#${wasmUrl}`);
+      worker19.onmessage = e => {
+        if (activeMode === "sf19") emit(typeof e.data === "string" ? e.data : String(e.data || ""));
+      };
+      worker19.onerror = () => { readyModes.delete("sf19"); };
+      activeMode = "sf19";
+      currentSend = cmd => worker19 && worker19.postMessage(cmd);
+
+      const uciOk = waitFor(l => l.includes("uciok"), 12000);
+      send("uci");
+      await uciOk;
+      send("setoption name Hash value 32");
+      send("setoption name MultiPV value 3");
+      const readyOk = waitFor(l => l.includes("readyok"), 12000);
+      send("isready");
+      await readyOk;
+      readyModes.add("sf19");
+      activeMode = "sf19";
+      setStatus("sf19", "SF19 NNUE", `Running <strong>Stockfish 19 Lite NNUE</strong> locally (3,000+ Elo, 1.8 MB WASM, MultiPV 3) via Web Worker.`);
+      return true;
+    }
+
     async function initSf12() {
-      if (readyMode === "sf12" && worker) return true;
+      if (readyModes.has("sf12") && worker) return true;
       if (!hasWasmThreads()) {
         throw new Error("SharedArrayBuffer unavailable (COOP/COEP required)");
       }
       const wasmUrl = new URL("engine/stockfish.wasm", window.location.href).href;
       worker = new Worker(`engine/stockfish.js#${wasmUrl}`);
-      worker.onmessage = e => emit(typeof e.data === "string" ? e.data : String(e.data || ""));
-      worker.onerror = () => { readyMode = null; };
+      worker.onmessage = e => {
+        if (activeMode === "sf12") emit(typeof e.data === "string" ? e.data : String(e.data || ""));
+      };
+      worker.onerror = () => { readyModes.delete("sf12"); };
+      activeMode = "sf12";
       currentSend = cmd => worker && worker.postMessage(cmd);
 
       const uciOk = waitFor(l => l.includes("uciok"), 6000);
@@ -1062,14 +1116,14 @@
       const readyOk = waitFor(l => l.includes("readyok"), 6000);
       send("isready");
       await readyOk;
-      readyMode = "sf12";
+      readyModes.add("sf12");
       activeMode = "sf12";
       setStatus("sf12", "SF12 WASM", `Running <strong>Stockfish 12 WASM</strong> locally (classical eval, MultiPV 3) via Web Worker.`);
       return true;
     }
 
     async function initSf10() {
-      if (readyMode === "sf10" && sf10Inst) return true;
+      if (readyModes.has("sf10") && sf10Inst) return true;
       if (!hasWasmThreads()) {
         throw new Error("SharedArrayBuffer unavailable (COOP/COEP required)");
       }
@@ -1079,7 +1133,10 @@
       sf10Inst = await window.Stockfish({
         locateFile: file => base + file
       });
-      sf10Inst.addMessageListener(line => emit(typeof line === "string" ? line : String(line || "")));
+      sf10Inst.addMessageListener(line => {
+        if (activeMode === "sf10") emit(typeof line === "string" ? line : String(line || ""));
+      });
+      activeMode = "sf10";
       currentSend = cmd => sf10Inst && sf10Inst.postMessage(cmd);
 
       const uciOk = waitFor(l => l.includes("uciok"), 6000);
@@ -1092,43 +1149,59 @@
       const readyOk = waitFor(l => l.includes("readyok"), 6000);
       send("isready");
       await readyOk;
-      readyMode = "sf10";
+      readyModes.add("sf10");
       activeMode = "sf10";
       setStatus("sf10", "SF10 Lichess", `Running <strong>Stockfish 10 WASM (Lichess)</strong> — <code>stockfish.wasm@0.10.0</code> by niklasf.`);
       return true;
     }
 
     async function ensureEngine(mode = preferred) {
+      if (!["sf19", "sf12", "sf10", "js"].includes(mode)) mode = "sf19";
       preferred = mode;
       localStorage.setItem(STORAGE_KEY, mode);
       const sel = document.getElementById("engineSelect");
       if (sel && sel.value !== mode) sel.value = mode;
+      const setSel = document.getElementById("setEngine");
+      if (setSel && setSel.value !== mode) setSel.value = mode;
 
       if (mode === "js") {
         activeMode = "js";
-        setStatus("fallback", "JS Fallback", `Using built-in offline JS engine (depth 1 + quiescence). Switch to <strong>SF12</strong> or <strong>SF10 Lichess</strong> above for deep analysis.`);
+        setStatus("fallback", "JS Fallback", `Using built-in offline JS engine (depth 1 + quiescence). Switch to <strong>SF19 NNUE</strong>, <strong>SF12</strong>, or <strong>SF10 Lichess</strong> above for deep analysis.`);
         return "js";
       }
 
-      if (readyMode === mode) {
+      if (readyModes.has(mode)) {
         activeMode = mode;
-        currentSend = mode === "sf12"
-          ? cmd => worker && worker.postMessage(cmd)
-          : cmd => sf10Inst && sf10Inst.postMessage(cmd);
+        currentSend = mode === "sf19"
+          ? cmd => worker19 && worker19.postMessage(cmd)
+          : mode === "sf12"
+            ? cmd => worker && worker.postMessage(cmd)
+            : cmd => sf10Inst && sf10Inst.postMessage(cmd);
+        if (mode === "sf19") setStatus("sf19", "SF19 NNUE", `Running <strong>Stockfish 19 Lite NNUE</strong> locally (3,000+ Elo, 1.8 MB WASM, MultiPV 3) via Web Worker.`);
+        else if (mode === "sf12") setStatus("sf12", "SF12 WASM", `Running <strong>Stockfish 12 WASM</strong> locally (classical eval, MultiPV 3) via Web Worker.`);
+        else setStatus("sf10", "SF10 Lichess", `Running <strong>Stockfish 10 WASM (Lichess)</strong> — <code>stockfish.wasm@0.10.0</code> by niklasf.`);
         return mode;
       }
 
       try {
-        setStatus(null, mode === "sf10" ? "Loading SF10…" : "Loading SF12…", `Initializing ${mode === "sf10" ? "Stockfish 10 WASM (Lichess)" : "Stockfish 12 WASM"}…`);
-        if (mode === "sf10") await initSf10();
+        const loadTxt = mode === "sf19" ? "Loading SF19…" : mode === "sf10" ? "Loading SF10…" : "Loading SF12…";
+        const fullTxt = mode === "sf19" ? "Stockfish 19 Lite NNUE" : mode === "sf10" ? "Stockfish 10 WASM (Lichess)" : "Stockfish 12 WASM";
+        setStatus(null, loadTxt, `Initializing ${fullTxt}…`);
+        if (mode === "sf19") await initSf19();
+        else if (mode === "sf10") await initSf10();
         else await initSf12();
         return activeMode;
       } catch (err) {
+        if (mode === "sf19") {
+          // Graceful fallback to SF12 if SF19 ever fails to load
+          try { await initSf12(); return activeMode; } catch {}
+        }
         activeMode = "js";
-        const hint = !hasWasmThreads()
+        const fullTxt = mode === "sf19" ? "Stockfish 19 Lite NNUE" : mode === "sf10" ? "Stockfish 10 Lichess" : "SF12 WASM";
+        const hint = (mode !== "sf19" && !hasWasmThreads())
           ? `Run <code>node server.js</code> and open <code>http://localhost:8080</code> for WASM threads (<code>SharedArrayBuffer</code>).`
           : `(${err.message})`;
-        setStatus("fallback", "JS Fallback", `Could not start ${mode === "sf10" ? "SF10 Lichess" : "SF12 WASM"}. ${hint} Using offline JS fallback.`);
+        setStatus("fallback", "JS Fallback", `Could not start ${fullTxt}. ${hint} Using offline JS fallback.`);
         return "js";
       }
     }
@@ -1193,7 +1266,7 @@
     return {
       getPreferred: () => preferred,
       getActiveMode: () => activeMode,
-      isWasmReady: () => activeMode === "sf12" || activeMode === "sf10",
+      isWasmReady: () => activeMode === "sf19" || activeMode === "sf12" || activeMode === "sf10",
       ensureEngine,
       searchPosition,
       stopCurrent
@@ -1201,7 +1274,7 @@
   })();
 
   /* ══════════════════════════════════════════════════════════════
-     7. ANALYSIS PIPELINE (SF12 WASM · SF10 Lichess · JS Fallback)
+     7. ANALYSIS PIPELINE (SF19 Lite NNUE · SF12 · SF10 · JS Fallback)
      ══════════════════════════════════════════════════════════════ */
   let analysisToken = 0;
 
@@ -1211,13 +1284,15 @@
     const activeEngine = await EngineHub.ensureEngine(EngineHub.getPreferred());
     if (token !== analysisToken) return null;
 
-    const useWasm = activeEngine === "sf12" || activeEngine === "sf10";
+    const useWasm = activeEngine === "sf19" || activeEngine === "sf12" || activeEngine === "sf10";
     const sfDepth = Number(document.getElementById("depthSelect")?.value) || 10;
-    const engineLabel = activeEngine === "sf12"
-      ? `Stockfish 12 WASM (Depth ${sfDepth})`
-      : activeEngine === "sf10"
-        ? `Stockfish 10 Lichess (Depth ${sfDepth})`
-        : `offline (JS Fallback)`;
+    const engineLabel = activeEngine === "sf19"
+      ? `Stockfish 19 Lite NNUE (Depth ${sfDepth})`
+      : activeEngine === "sf12"
+        ? `Stockfish 12 WASM (Depth ${sfDepth})`
+        : activeEngine === "sf10"
+          ? `Stockfish 10 Lichess (Depth ${sfDepth})`
+          : `offline (JS Fallback)`;
 
     const { headers, moves, startState, startFen } = parsePgn(pgn);
     const sans = moves.map(m => m.san);
@@ -1377,6 +1452,7 @@
         : (legal.length >= 6 && playedEvalTurn <= worstEvalTurn + 5 && lossCp >= 160);
       const prevWasBlunder = i > 0 && ["blunder", "worst", "mistake"].includes(analyzed[i - 1].badge);
 
+      const moverIsMating = isMate && playedEvalTurn > 0;
       let badge = "good";
       if (legal.length === 1 && !m.san.endsWith("#")) {
         badge = "forced";
@@ -1384,7 +1460,7 @@
         badge = "book";
       } else if (!useWasm && preset && preset.overrides && preset.overrides[i]) {
         badge = preset.overrides[i];
-      } else if ((isSacOffer || moverMatDrop >= 180) && (playedEvalTurn >= 30 || isMate) && (isBest || lossCp <= 65) && (i >= 4 || m.san.includes("+") || capVal === 0 || movedVal > capVal)) {
+      } else if ((isSacOffer || moverMatDrop >= 180) && (playedEvalTurn >= 30 || moverIsMating) && (isBest || lossCp <= 65) && (i >= 4 || m.san.includes("+") || capVal === 0 || movedVal > capVal)) {
         badge = "brilliant";
       } else if (isBest && gapToSecond >= 160 && playedEvalTurn >= 80) {
         badge = "great";
@@ -1392,15 +1468,17 @@
         badge = "best";
       } else if (lossCp <= 20) {
         badge = "excellent";
-      } else if (lossCp <= 50) {
+      } else if (lossCp <= 35) {
         badge = "good";
+      } else if (lossCp <= 65) {
+        badge = "okay";
       } else if (lossCp >= 60 && lossCp <= 185 && (m.san.includes("+") || moverMatDrop >= 90) && playedEvalTurn >= -120) {
         badge = "tricky";
       } else if (isWorst) {
         badge = "worst";
       } else if (prevWasBlunder && lossCp >= 150) {
         badge = "miss";
-      } else if (lossCp <= 100) {
+      } else if (lossCp <= 105) {
         badge = "inaccuracy";
       } else if (lossCp <= 200) {
         badge = "mistake";
@@ -1996,7 +2074,7 @@
 
     // Did the player themselves just execute a fork?
     let didFork = null;
-    if (["brilliant", "great", "best", "excellent", "good"].includes(m.badge) && !isMate) {
+    if (["brilliant", "great", "best", "excellent", "good", "okay"].includes(m.badge) && !isMate) {
       const myAtkVal = VAL[m.piece.toLowerCase()] || 0;
       const mySqDefended = isSquareAttacked(m.nextState.board, m.tr, m.tc, m.color);
       const oppCanCaptureProfitably = oppReplies.some(rm =>
@@ -2048,7 +2126,7 @@
           : "";
 
     if (m.badge === "brilliant") {
-      why = mateIn
+      why = mateIn && evalForMover > 0
         ? `Sacrifices the ${sacPiece} to force unavoidable CHECKMATE in ${mateIn} (${ev})!`
         : isCheck
           ? `Sacrifices the ${sacPiece} with check on ${sq} to force a crushing tactical sequence (${ev}).`
@@ -2075,6 +2153,8 @@
       why = `Only ${lossPawns} pawns behind the #1 choice (${m.bestMoveSan})—keeps ${ev} intact.`;
     } else if (m.badge === "good") {
       why = `Modest ${lossPawns} pawn dip vs ${m.bestMoveSan}, still completely playable in the ${phase} (${ev}).`;
+    } else if (m.badge === "okay") {
+      why = `Playable, slightly passive move (${lossPawns} pawns below ${m.bestMoveSan}) — keeps ${ev} intact.`;
     } else if (m.badge === "tricky") {
       why = `Costs ${lossPawns} pawns objectively (${prevEv} → ${ev}), but ${isCheck ? "hits with check and" : "creates"} thorny threats that are tough to refute OTB.`;
     } else if (m.badge === "inaccuracy") {
@@ -2182,7 +2262,278 @@
       if (!blocked && ((m.color === "w" && m.tr <= 3) || (m.color === "b" && m.tr >= 4))) isPassedPawn = true;
     }
 
-    return { piece, sacPiece, sacShout, mateIn, oppFork, didFork, hangInfo, didEP, missedEpSan, allowedEpSan, isStalemate, isThreefold, isFiftyMove, oppCanCheck, threwWinToDraw, threatText, capName, sq, ev, prevEv, lossPawns, swing, isCheck, isMate, isCastleK, isCastleQ, isPromo, promoName, isSac, isHanging, isDev, isCenterPawn, phase, openingName, why, motifFile, doubledPawn, doubledRooks, rookOpenFile, rook7thRank, gotBishopPair, isPassedPawn };
+    // Extra Season 5.1 tactical & positional awareness detectors
+    let pinInfo = null;
+    if (["b", "r", "q"].includes(pKey)) {
+      const dirs = pKey === "b"
+        ? [[1,1],[1,-1],[-1,1],[-1,-1]]
+        : pKey === "r"
+          ? [[1,0],[-1,0],[0,1],[0,-1]]
+          : [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dr, dc] of dirs) {
+        let rr = m.tr + dr, cc = m.tc + dc;
+        let first = null;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+          const ch = m.nextState.board[rr][cc];
+          if (ch) {
+            const isEnemy = m.color === "w" ? ch === ch.toLowerCase() : ch === ch.toUpperCase();
+            if (!first) {
+              if (!isEnemy || ch.toLowerCase() === "k" || ch.toLowerCase() === "p") break;
+              first = ch.toLowerCase();
+            } else {
+              if (isEnemy && (ch.toLowerCase() === "k" || (ch.toLowerCase() === "q" && VAL[first] < 900))) {
+                pinInfo = { victim: PNAME[first] || "piece", behind: ch.toLowerCase() === "k" ? "king" : "queen" };
+              }
+              break;
+            }
+          }
+          rr += dr; cc += dc;
+        }
+        if (pinInfo) break;
+      }
+    }
+
+    let isOutpost = false;
+    if (pKey === "n" && m.tc >= 2 && m.tc <= 5 && ((m.color === "w" && m.tr >= 2 && m.tr <= 4) || (m.color === "b" && m.tr >= 3 && m.tr <= 5))) {
+      const oppP = enemyCol === "w" ? "P" : "p";
+      const aheadDir = m.color === "w" ? -1 : 1;
+      let attackedByPawn = false;
+      for (let rr = m.tr + aheadDir; rr >= 0 && rr < 8; rr += aheadDir) {
+        if ((m.tc > 0 && m.nextState.board[rr][m.tc - 1] === oppP) || (m.tc < 7 && m.nextState.board[rr][m.tc + 1] === oppP)) {
+          attackedByPawn = true; break;
+        }
+      }
+      if (!attackedByPawn) isOutpost = true;
+    }
+
+    let batteryType = null;
+    if (["q", "b", "r"].includes(pKey)) {
+      const myQ = m.color === "w" ? "Q" : "q";
+      const myB = m.color === "w" ? "B" : "b";
+      const myR = m.color === "w" ? "R" : "r";
+      const bDirs = pKey === "b"
+        ? [[1,1],[1,-1],[-1,1],[-1,-1]]
+        : pKey === "r"
+          ? [[1,0],[-1,0],[0,1],[0,-1]]
+          : [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dr, dc] of bDirs) {
+        let rr = m.tr + dr, cc = m.tc + dc;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+          const ch = m.nextState.board[rr][cc];
+          if (ch) {
+            const isDiag = dr !== 0 && dc !== 0;
+            if (isDiag && ((pKey === "b" && ch === myQ) || (pKey === "q" && ch === myB))) batteryType = "diagonal";
+            if (!isDiag && ((pKey === "r" && ch === myQ) || (pKey === "q" && ch === myR))) batteryType = "file";
+            break;
+          }
+          rr += dr; cc += dc;
+        }
+        if (batteryType) break;
+      }
+    }
+
+    let tradeKind = null;
+    if (m.captured && (VAL[m.captured.toLowerCase()] || 0) >= 300 && (VAL[m.captured.toLowerCase()] || 0) === (VAL[pKey] || 0)) {
+      const oppCanTakeBack = oppReplies.some(rm => rm.tr === m.tr && rm.tc === m.tc);
+      if (oppCanTakeBack) {
+        if (evalForMover >= 150) tradeKind = "ahead";
+        else if (evalForMover <= -150) tradeKind = "behind";
+      }
+    }
+
+    let exposedKing = false;
+    if (pKey === "p" && phase !== "endgame") {
+      const myK = m.color === "w" ? "K" : "k";
+      let kr = -1, kc = -1;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (m.nextState.board[r][c] === myK) { kr = r; kc = c; }
+      const kingOnBack = (m.color === "w" && kr === 7) || (m.color === "b" && kr === 0);
+      if (kingOnBack && (kc >= 5 || kc <= 2) && Math.abs(m.fc - kc) <= 1 && Math.abs(m.tr - kr) >= 2 && Math.abs(m.tr - kr) <= 3) {
+        exposedKing = true;
+      }
+    }
+
+    // ── Season 6 (v6.0.0): Strictly Major-Piece (Q/R Only!), King Activity & Pawn Structure Detectors ──
+    const isEnemyCh = ch => !!ch && (m.color === "w" ? ch === ch.toLowerCase() : ch === ch.toUpperCase());
+    const isFriendlyCh = ch => !!ch && (m.color === "w" ? ch === ch.toUpperCase() : ch === ch.toLowerCase());
+    const majorDirs = p => p === "r"
+      ? [[1,0],[-1,0],[0,1],[0,-1]]
+      : p === "q"
+        ? [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]]
+        : [];
+    const majorName = p => p === "q" ? "queen" : p === "r" ? "rook" : "major";
+
+    // 1. Major Skewer (Q/R attacks K or Q with another enemy piece lined up behind it)
+    let majorSkewer = null;
+    if (pKey === "q" || pKey === "r") {
+      for (const [dr, dc] of majorDirs(pKey)) {
+        let rr = m.tr + dr, cc = m.tc + dc;
+        let front = null;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+          const ch = m.nextState.board[rr][cc];
+          if (ch) {
+            if (!front) {
+              if (!isEnemyCh(ch) || !["k", "q"].includes(ch.toLowerCase())) break;
+              front = ch.toLowerCase();
+            } else {
+              if (isEnemyCh(ch) && (VAL[ch.toLowerCase()] || 0) >= 100) {
+                majorSkewer = { attacker: majorName(pKey), front: PNAME[front] || "king", behind: PNAME[ch.toLowerCase()] || "piece" };
+              }
+              break;
+            }
+          }
+          rr += dr; cc += dc;
+        }
+        if (majorSkewer) break;
+      }
+    }
+
+    // 2. Major Pin (Q/R strictly — no minor pieces! — pins enemy piece to K or Q)
+    let majorPin = null;
+    if (pKey === "q" || pKey === "r") {
+      for (const [dr, dc] of majorDirs(pKey)) {
+        let rr = m.tr + dr, cc = m.tc + dc;
+        let first = null;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+          const ch = m.nextState.board[rr][cc];
+          if (ch) {
+            if (!first) {
+              if (!isEnemyCh(ch) || ["k", "p"].includes(ch.toLowerCase())) break;
+              first = ch.toLowerCase();
+            } else {
+              if (isEnemyCh(ch) && (ch.toLowerCase() === "k" || (ch.toLowerCase() === "q" && (VAL[first] || 0) < 900))) {
+                majorPin = { attacker: majorName(pKey), victim: PNAME[first] || "piece", behind: ch.toLowerCase() === "k" ? "king" : "queen" };
+              }
+              break;
+            }
+          }
+          rr += dr; cc += dc;
+        }
+        if (majorPin) break;
+      }
+    }
+
+    // 3. Major or King Block (Q/R interposes to block check, or King steps into defensive pawn shelter)
+    let blockKind = null;
+    let blockPiece = null;
+    const wasInCheck = m.prevState ? inCheck(m.prevState.board, m.color) : false;
+    const nowInCheck = inCheck(m.nextState.board, m.color);
+    if (wasInCheck && !nowInCheck && !m.captured) {
+      if (pKey === "q" || pKey === "r") {
+        blockKind = "block";
+        blockPiece = majorName(pKey);
+      } else if (pKey === "k") {
+        const myP = m.color === "w" ? "P" : "p";
+        const fwd = m.color === "w" ? -1 : 1;
+        const nr = m.tr + fwd;
+        let shieldCount = 0;
+        if (nr >= 0 && nr < 8) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nc = m.tc + dc;
+            if (nc >= 0 && nc < 8 && m.nextState.board[nr][nc] === myP) shieldCount++;
+          }
+        }
+        if (shieldCount >= 1) blockKind = "shelter";
+      }
+    }
+
+    // 4. Major Discovered Attack / Check (moving a blocker — including a King step — uncovers Q/R attack)
+    let majorDisc = null;
+    {
+      const all8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for (const [dr, dc] of all8) {
+        const isDiag = dr !== 0 && dc !== 0;
+        // Look backwards from vacated (fr, fc) for friendly Q (or R on orthogonal)
+        let br = m.fr - dr, bc = m.fc - dc;
+        let atk = null;
+        while (br >= 0 && br < 8 && bc >= 0 && bc < 8) {
+          const ch = m.nextState.board[br][bc];
+          if (ch) {
+            const low = ch.toLowerCase();
+            if (isFriendlyCh(ch) && (low === "q" || (!isDiag && low === "r"))) atk = low;
+            break;
+          }
+          br -= dr; bc -= dc;
+        }
+        if (!atk) continue;
+        // Look forwards from (fr, fc) for enemy K, Q, or undefended piece
+        let fr = m.fr + dr, fc = m.fc + dc;
+        while (fr >= 0 && fr < 8 && fc >= 0 && fc < 8) {
+          if (fr === m.tr && fc === m.tc) break; // blocker stayed on the line
+          const ch = m.nextState.board[fr][fc];
+          if (ch) {
+            const low = ch.toLowerCase();
+            if (isEnemyCh(ch)) {
+              const isHigh = low === "k" || low === "q";
+              const undef = !isHigh && (VAL[low] || 0) >= 300 && !isSquareAttacked(m.nextState.board, fr, fc, enemyCol);
+              if (isHigh || undef) {
+                majorDisc = {
+                  attacker: majorName(atk),
+                  blocker: PNAME[pKey] || "piece",
+                  target: PNAME[low] || "piece",
+                  isCheck: low === "k",
+                  line: isDiag ? "diagonal" : (dr === 0 ? "rank" : "file")
+                };
+              }
+            }
+            break;
+          }
+          fr += dr; fc += dc;
+        }
+        if (majorDisc) break;
+      }
+    }
+
+    // 5. Active King Walk (endgame centre march) / Reckless Early Bongcloud-style King Walk
+    let kingWalkKind = null;
+    if (pKey === "k" && !isCastleK && !isCastleQ) {
+      if (phase === "endgame" && m.tc >= 2 && m.tc <= 5 && m.tr >= 2 && m.tr <= 5) {
+        kingWalkKind = "endgame";
+      } else if (phase !== "endgame" && !wasInCheck && ((m.color === "w" && m.tr <= 6 && m.fr === 7) || (m.color === "b" && m.tr >= 1 && m.fr === 0))) {
+        kingWalkKind = "reckless";
+      }
+    }
+
+    // 6. Pawn Kick (pawn advances to attack an enemy non-pawn piece)
+    let pawnKick = null;
+    if (pKey === "p") {
+      const atkDir = m.color === "w" ? -1 : 1;
+      const ar = m.tr + atkDir;
+      if (ar >= 0 && ar < 8) {
+        for (const ac of [m.tc - 1, m.tc + 1]) {
+          if (ac < 0 || ac > 7) continue;
+          const ch = m.nextState.board[ar][ac];
+          if (isEnemyCh(ch) && !["k", "p"].includes(ch.toLowerCase())) {
+            pawnKick = PNAME[ch.toLowerCase()] || "piece";
+            break;
+          }
+        }
+      }
+    }
+
+    // 7. Pawn Structure — Diagonal 3+ Pawn Chain, Isolated Pawn, or Doubled Pawn
+    let pawnStruct = null;
+    if (pKey === "p") {
+      const myP = m.color === "w" ? "P" : "p";
+      // Check 3+ diagonal pawn chain containing (m.tr, m.tc)
+      let maxChain = 1;
+      for (const [dr, dc] of [[1, 1], [1, -1]]) {
+        let len = 1;
+        let rr = m.tr + dr, cc = m.tc + dc;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && m.nextState.board[rr][cc] === myP) { len++; rr += dr; cc += dc; }
+        rr = m.tr - dr; cc = m.tc - dc;
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && m.nextState.board[rr][cc] === myP) { len++; rr -= dr; cc -= dc; }
+        if (len > maxChain) maxChain = len;
+      }
+      const leftPawns = m.tc > 0 ? countPawnsOnFile(m.nextState.board, m.tc - 1, m.color) : 0;
+      const rightPawns = m.tc < 7 ? countPawnsOnFile(m.nextState.board, m.tc + 1, m.color) : 0;
+      if (maxChain >= 3) pawnStruct = "chain";
+      else if (doubledPawn === "self") pawnStruct = "doubled";
+      else if (leftPawns === 0 && rightPawns === 0) pawnStruct = "isolated";
+    } else if (doubledPawn === "self") {
+      pawnStruct = "doubled";
+    }
+
+    return { piece, sacPiece, sacShout, mateIn, oppFork, didFork, hangInfo, didEP, missedEpSan, allowedEpSan, isStalemate, isThreefold, isFiftyMove, oppCanCheck, threwWinToDraw, threatText, capName, sq, ev, prevEv, lossPawns, swing, isCheck, isMate, isCastleK, isCastleQ, isPromo, promoName, isSac, isHanging, isDev, isCenterPawn, phase, openingName, why, motifFile, doubledPawn, doubledRooks, rookOpenFile, rook7thRank, gotBishopPair, isPassedPawn, pinInfo, isOutpost, batteryType, tradeKind, exposedKing, majorSkewer, majorPin, blockKind, blockPiece, majorDisc, kingWalkKind, pawnKick, pawnStruct };
   }
 
   function pickCoachLine(arr, m) {
@@ -2208,7 +2559,23 @@
     OPEN_FILE_LINES,
     PASSED_PAWN_LINES,
     SEVENTH_RANK_LINES,
-    SPECIAL_MOTIF_LINES
+    SPECIAL_MOTIF_LINES,
+    PIN_LINES,
+    CHECK_LINES,
+    PROMO_LINES,
+    CASTLE_SAFETY_LINES,
+    TRADE_LINES,
+    OUTPOST_LINES,
+    BATTERY_LINES,
+    EXPOSED_KING_LINES,
+    MAJOR_SKEWER_LINES,
+    MAJOR_PIN_LINES,
+    MAJOR_KING_BLOCK_LINES,
+    MAJOR_DISCOVERED_LINES,
+    KING_WALK_LINES,
+    PAWN_KICK_LINES,
+    CASTLE_SPLIT_LINES,
+    PAWN_STRUCTURE_LINES
   } = window.PaperChessLines;
 
   function detectSpecialMotifFromSans(cleanSans, lastMoveObj) {
@@ -2559,7 +2926,7 @@
     const isW = col === "w";
     const pLow = (move.piece || "").toLowerCase();
     const badBadge = ["inaccuracy", "mistake", "miss", "blunder", "worst"].includes(move.badge);
-    const goodBadge = ["book", "brilliant", "great", "best", "excellent", "good"].includes(move.badge);
+    const goodBadge = ["book", "brilliant", "great", "best", "excellent", "good", "okay"].includes(move.badge);
     const ply = move.ply || 1;
     const prevB = move.prevState.board;
     const nextB = move.nextState.board;
@@ -2731,7 +3098,7 @@
       if (specMotif && SPECIAL_MOTIF_LINES?.[specMotif]?.[c.id]) {
         pool = SPECIAL_MOTIF_LINES[specMotif][c.id].map(txt => () => txt);
       } else if (move.badge === "brilliant") {
-        if (ctx.mateIn && SAC_MATE_LINES[c.id]) pool = SAC_MATE_LINES[c.id];
+        if (ctx.mateIn && evalForMover > 0 && SAC_MATE_LINES[c.id]) pool = SAC_MATE_LINES[c.id];
         else if (SAC_PIECE_LINES[c.id] && ((move.ply + move.tr + move.tc) % 2 === 0 || ctx.sacPiece === "rook" || ctx.sacPiece === "queen")) pool = SAC_PIECE_LINES[c.id];
       } else if (ctx.isStalemate && prevEvalForMoverCheck(move) >= 150) {
         pool = DRAW_BLUNDER_LINES.stalemate[c.id];
@@ -2759,13 +3126,39 @@
       } else if (["great", "best"].includes(move.badge) && ctx.didFork && FORK_WIN_LINES[c.id]) {
         pool = FORK_WIN_LINES[c.id];
       } else if (!["blunder", "worst", "mistake"].includes(move.badge)) {
-        if (ctx.rook7thRank && SEVENTH_RANK_LINES?.[c.id]) pool = SEVENTH_RANK_LINES[c.id];
+        if (ctx.isPromo && PROMO_LINES?.[c.id]) pool = PROMO_LINES[c.id];
+        else if (ctx.isCastleK && CASTLE_SPLIT_LINES?.kingside?.[c.id]) pool = CASTLE_SPLIT_LINES.kingside[c.id];
+        else if (ctx.isCastleQ && CASTLE_SPLIT_LINES?.queenside?.[c.id]) pool = CASTLE_SPLIT_LINES.queenside[c.id];
+        else if (ctx.majorSkewer && MAJOR_SKEWER_LINES?.[c.id]) pool = MAJOR_SKEWER_LINES[c.id];
+        else if (ctx.majorDisc && MAJOR_DISCOVERED_LINES?.[c.id]) pool = MAJOR_DISCOVERED_LINES[c.id];
+        else if (ctx.majorPin && MAJOR_PIN_LINES?.[c.id]) pool = MAJOR_PIN_LINES[c.id];
+        else if (ctx.blockKind && MAJOR_KING_BLOCK_LINES?.[ctx.blockKind]?.[c.id]) pool = MAJOR_KING_BLOCK_LINES[ctx.blockKind][c.id];
+        else if (ctx.kingWalkKind && KING_WALK_LINES?.[ctx.kingWalkKind]?.[c.id]) pool = KING_WALK_LINES[ctx.kingWalkKind][c.id];
+        else if (ctx.pawnKick && PAWN_KICK_LINES?.[c.id]) pool = PAWN_KICK_LINES[c.id];
+        else if (ctx.pawnStruct && PAWN_STRUCTURE_LINES?.[ctx.pawnStruct]?.[c.id]) pool = PAWN_STRUCTURE_LINES[ctx.pawnStruct][c.id];
+        else if (ctx.pinInfo && PIN_LINES?.[c.id]) pool = PIN_LINES[c.id];
+        else if (ctx.isOutpost && OUTPOST_LINES?.[c.id]) pool = OUTPOST_LINES[c.id];
+        else if (ctx.batteryType && BATTERY_LINES?.[c.id]) pool = BATTERY_LINES[c.id];
+        else if (ctx.tradeKind && TRADE_LINES?.[ctx.tradeKind]?.[c.id]) pool = TRADE_LINES[ctx.tradeKind][c.id];
+        else if (ctx.exposedKing && move.badge === "okay" && EXPOSED_KING_LINES?.[c.id]) pool = EXPOSED_KING_LINES[c.id];
+        else if (ctx.rook7thRank && SEVENTH_RANK_LINES?.[c.id]) pool = SEVENTH_RANK_LINES[c.id];
         else if (ctx.gotBishopPair && BISHOP_PAIR_LINES?.[c.id]) pool = BISHOP_PAIR_LINES[c.id];
         else if (ctx.doubledRooks && DOUBLE_ROOK_LINES?.[c.id]) pool = DOUBLE_ROOK_LINES[c.id];
         else if (ctx.isPassedPawn && PASSED_PAWN_LINES?.[c.id]) pool = PASSED_PAWN_LINES[c.id];
         else if (ctx.doubledPawn === "enemy" && DOUBLE_PAWN_LINES?.enemy?.[c.id]) pool = DOUBLE_PAWN_LINES.enemy[c.id];
         else if (ctx.doubledPawn === "self" && DOUBLE_PAWN_LINES?.self?.[c.id]) pool = DOUBLE_PAWN_LINES.self[c.id];
         else if (ctx.rookOpenFile && OPEN_FILE_LINES?.[c.id]) pool = OPEN_FILE_LINES[c.id];
+        else if (ctx.isCheck && !ctx.isMate && CHECK_LINES?.[c.id] && (move.ply % 2 === 1)) pool = CHECK_LINES[c.id];
+      } else if (ctx.kingWalkKind === "reckless" && KING_WALK_LINES?.reckless?.[c.id]) {
+        pool = KING_WALK_LINES.reckless[c.id];
+      } else if (ctx.pawnStruct === "isolated" && PAWN_STRUCTURE_LINES?.isolated?.[c.id]) {
+        pool = PAWN_STRUCTURE_LINES.isolated[c.id];
+      } else if (ctx.pawnStruct === "doubled" && PAWN_STRUCTURE_LINES?.doubled?.[c.id]) {
+        pool = PAWN_STRUCTURE_LINES.doubled[c.id];
+      } else if (ctx.exposedKing && EXPOSED_KING_LINES?.[c.id]) {
+        pool = EXPOSED_KING_LINES[c.id];
+      } else if (ctx.tradeKind === "behind" && TRADE_LINES?.behind?.[c.id]) {
+        pool = TRADE_LINES.behind[c.id];
       } else if (ctx.doubledPawn === "self" && DOUBLE_PAWN_LINES?.self?.[c.id]) {
         pool = DOUBLE_PAWN_LINES.self[c.id];
       }
@@ -2829,7 +3222,7 @@
       lblEl.textContent = "Starting Position";
       sanEl.textContent = "";
       descEl.textContent = `${game.headers.White || "White"} vs. ${game.headers.Black || "Black"} — Step forward to inspect each move.`;
-      evalEl.textContent = "+0.2";
+      evalEl.textContent = formatEval(20, false, null);
       return;
     }
 
@@ -3031,7 +3424,7 @@
 
     syncPieces(state.board, animate);
     highlightSquares(move, state);
-    updateEvalBar(move ? move.evalWhite : 15, move?.isMate, move?.mateIn);
+    updateEvalBar(move ? move.evalWhite : 20, move?.isMate, move?.mateIn);
     updateCaptured(state.board);
     updateBanner(move);
     renderTopLines(move);
@@ -3151,8 +3544,26 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v5.0.0";
+  const NEWS_VER = "v6.0.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v6.0.0",
+      date: "Dec 28, 2026",
+      kind: "feature",
+      title: "Season 6: Home, Stockfish 19 Lite, Settings Overhaul & Board Scanner!",
+      items: [
+        "<strong>🚀 Stockfish 19 Lite NNUE WASM (New Default):</strong> Upgraded the default browser engine to local <strong>Stockfish 19 Lite NNUE</strong> (<code>v19.0.2</code>, <code>1.8 MB</code> WASM — zero cloud queues, automatic fallback to SF12).",
+        "<strong>🏠 Brand-New Home Dashboard &amp; Default Start Page:</strong> Added a full <strong>Home</strong> hub (right above <strong>Chess</strong> &amp; <strong>News</strong>) with a <strong>Play Online</strong> quick-start card (<code>10 min</code> / <code>5 min</code> / <code>15 + 10</code>), <strong>Blunder Shield</strong> badge, live mini-boards for <strong>Next Puzzle</strong>, <strong>Next Lesson</strong>, <strong>Featured Bot</strong>, <strong>Recommended Match</strong>, and <strong>Daily Puzzle</strong> — all live-synced to your board theme, texture, corner radius, and piece set! Includes <strong>1-click Chess.com &amp; Lichess Recent Games</strong> import into SF19 review plus a <strong>Default Start Page</strong> picker (<code>Home</code> / <code>Play</code> / <code>Analyse</code>).",
+        "<strong>⚙️ Two-Column Settings Overhaul:</strong> Live search + 7 categories (<strong>Board &amp; Pieces</strong>, <strong>Gameplay</strong>, <strong>Engine &amp; Coach</strong>, <strong>Move Labels</strong>, <strong>Social &amp; Privacy</strong>, <strong>Accessibility</strong>, <strong>Data &amp; Codes</strong>), live <code>3×3</code> preview board, <strong>24 board themes + Custom</strong>, <strong>10 full-app backgrounds</strong>, <strong>14 presets</strong> (incl. <strong>Maestro Walnut</strong>, <strong>Cardinal Club</strong>, <strong>Paper Approved</strong> &amp; <strong>Goblin Fever Dream</strong>), organic <strong>Board Textures</strong> (<em>Walnut Woodgrain</em>, <em>Classic Marble</em>, <em>Woven Canvas</em>, <em>Subtle Paper</em>), corner radius &amp; piece scale sliders, and <strong>Myopia / Distance Focus Mode</strong>.",
+        "<strong>♟ 4 Open-Source Piece Sets (Duck-Knight Safe!):</strong> Added <strong>48 local SVG pieces</strong> across <strong>Maestro</strong>, <strong>Cardinal</strong>, <strong>cburnett</strong>, and <strong>Kosal</strong> (proper attribution, zero Chessnut — and the <strong>Classic duck-knight</strong> stays forever).",
+        "<strong>🪵 Woodpecker Cycle Mode (Puzzles):</strong> Repeating cycles across all <strong>42 curated puzzles</strong> or your <strong>Blunder Shield</strong> mistakes with Cycle #, live elapsed timer, accuracy %, and Personal Best cycle time saved in <code>localStorage</code>.",
+        "<strong>📷 Offline Board Diagram / Screenshot Scanner:</strong> Upload, drag-and-drop, or <code>Ctrl+V</code> paste any chessboard screenshot in <strong>Analyse → Import</strong> or <strong>Pass &amp; Play → Custom</strong> to auto-detect the 8×8 grid, drag corners, verify pieces/FEN, and launch straight into <strong>Stockfish 19 Lite</strong> review — 100% client-side.",
+        "<strong>➖ New &ldquo;Okay&rdquo; Move Badge &amp; Brilliant Mate-Sign Fix:</strong> Added <strong>Okay</strong> (<code>~</code>, <code>36–65cp</code>) cleanly between <strong>Good</strong> and <strong>Inaccuracy</strong> (<em>Tricky</em> is still hiding somewhere), and fixed a bug where sacrificing a piece to <em>get</em> mated in 5 could mistakenly trigger <code>!! Brilliant</code>.",
+        "<strong>🗣 2,833 Total Coach Lines:</strong> Added <strong>368 new lines</strong> across Paper, Shrimp, Levy &amp; Maggy covering <code>Okay</code> moves, Pins, Checks, Promotions, Castling Safety, Trades, Outposts, Batteries, Exposed Kings, Major Skewers, Major Pins, Major/King Blocks &amp; Shelters, Major Discovered Attacks, Active &amp; Reckless King Walks, Pawn Kicks, Split Castling (<code>O-O</code> vs <code>O-O-O</code>), and Pawn Structure (Chains, Isolated &amp; Doubled Pawns).",
+        "<strong>📱 Full Responsive Pass &amp; Cleaner Left Rail:</strong> Full-height left rail (top bar retired on desktop), bottom-docked profile/utility dock (collapsed PFP + optional <strong>[OWI] Mode</strong> easter egg), always-visible icons, active-language spotlight picker, and tuned layouts across laptops, tablets, and phones (incl. single-column collapsing Settings &amp; Home).",
+        "<strong>🌍 Full 5-Language Support (Classic Uzbek Forever):</strong> Translated every new Season 6 label across <strong>English (UK)</strong>, <strong>Español (España)</strong>, <strong>Oʻzbekcha (UZ)</strong> (classic <code>sh</code>/<code>ch</code>/<code>oʻ</code>/<code>gʻ</code> forever!), <strong>Gaeilge (Éire)</strong>, and <strong>Gàidhlig (Alba)</strong>."
+      ]
+    },
     {
       ver: "v5.0.0",
       date: "Dec 28, 2026",
@@ -3397,6 +3808,7 @@
     document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === id));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${id}`));
     document.querySelectorAll("[data-msb-view]").forEach(b => b.classList.toggle("active", b.dataset.msbView === id));
+    if (id === "home") window.HomeApp?.render?.();
     if (id === "bots" && typeof BotsGame !== "undefined") BotsGame.ensureInit();
     if (id === "puzzles" && typeof PuzzlesApp !== "undefined") PuzzlesApp.ensureInit();
     if (id === "learn" && typeof LearnApp !== "undefined") LearnApp.ensureInit();
@@ -8308,6 +8720,226 @@
     let annots = null;
     let solvedMovesSan = [];
 
+    // ── Woodpecker Cycle Mode State (persisted in localStorage) ──
+    const WP_STORE = "paperchess_woodpecker_v1";
+    let wp = {
+      active: false,
+      pool: "curated", // "curated" | "mistakes"
+      cycle: 1,
+      idx: 0,
+      order: [],
+      firstTryOk: 0,
+      attempted: 0,
+      elapsedMs: 0,
+      pbMs: { curated: null, mistakes: null },
+      finished: false,
+      newPb: false
+    };
+    try {
+      const savedWp = JSON.parse(localStorage.getItem(WP_STORE) || "null");
+      if (savedWp && typeof savedWp === "object") {
+        wp = { ...wp, ...savedWp, pbMs: { curated: null, mistakes: null, ...(savedWp.pbMs || {}) } };
+      }
+    } catch {}
+    let wpTimerHandle = null;
+    let wpLastTick = 0;
+    let wpAdvanceTimer = null;
+
+    function saveWp() {
+      try { localStorage.setItem(WP_STORE, JSON.stringify(wp)); } catch {}
+    }
+    function fmtTime(ms) {
+      const sec = Math.max(0, Math.floor((ms || 0) / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = n => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+    function getMistakePuzzles() {
+      let raw = [];
+      try { raw = JSON.parse(localStorage.getItem("paperchess_mistakes_v1") || "[]") || []; } catch {}
+      return raw
+        .filter(x => x && x.fen && x.bestUci && x.bestUci.length >= 4)
+        .map((x, i) => ({
+          id: x.id || `ms_${i}`,
+          level: `M${i + 1}`,
+          n: x.gameTitle ? `Blunder Shield — ${x.gameTitle}` : `Saved Mistake #${i + 1}`,
+          t: "Blunder Shield",
+          r: x.cls === "blunder" ? 900 : x.cls === "mistake" ? 1150 : 1250,
+          fen: x.fen,
+          line: [x.bestUci],
+          isMistake: true
+        }));
+    }
+    function resolveWpPuzzle(entry) {
+      if (wp.pool === "mistakes") {
+        const list = getMistakePuzzles();
+        return list.find(x => x.id === entry) || null;
+      }
+      const lvl = Math.max(1, Math.min(CURATED_PUZZLES.length, Number(entry) || 1));
+      return getPuzzleByLevel(lvl);
+    }
+    function stopWpTimer() {
+      if (wpTimerHandle) { clearInterval(wpTimerHandle); wpTimerHandle = null; }
+      wpLastTick = 0;
+    }
+    function startWpTimer() {
+      if (wpTimerHandle) return;
+      wpLastTick = Date.now();
+      wpTimerHandle = setInterval(() => {
+        if (!wp.active || wp.finished || currentView !== "puzzles") {
+          wpLastTick = Date.now();
+          return;
+        }
+        const now = Date.now();
+        wp.elapsedMs += Math.max(0, now - (wpLastTick || now));
+        wpLastTick = now;
+        const el = document.getElementById("wpTimer");
+        if (el) el.textContent = fmtTime(wp.elapsedMs);
+        if (Math.floor(wp.elapsedMs / 1000) % 5 === 0) saveWp();
+      }, 1000);
+    }
+    function renderWpHud() {
+      const cNum = document.getElementById("wpCycleNum");
+      const tEl = document.getElementById("wpTimer");
+      const accEl = document.getElementById("wpAccuracy");
+      const pbEl = document.getElementById("wpBestTime");
+      const pLbl = document.getElementById("wpProgressLabel");
+      const sBadge = document.getElementById("wpStatusBadge");
+      const pBar = document.getElementById("wpProgressBar");
+      const startBtn = document.getElementById("btnWpStart");
+      const sumBox = document.getElementById("wpSummary");
+      const sumTitle = document.getElementById("wpSummaryTitle");
+      const sumStats = document.getElementById("wpSummaryStats");
+      const hintMsg = document.getElementById("wpHintMsg");
+      if (!cNum) return;
+
+      document.getElementById("wpPoolCurated")?.classList.toggle("active", wp.pool === "curated");
+      document.getElementById("wpPoolMistakes")?.classList.toggle("active", wp.pool === "mistakes");
+
+      const total = wp.order.length || (wp.pool === "curated" ? CURATED_PUZZLES.length : getMistakePuzzles().length);
+      const done = wp.finished ? total : Math.min(wp.idx, total);
+      const acc = wp.attempted > 0 ? Math.round((wp.firstTryOk / wp.attempted) * 100) : 100;
+      const pb = wp.pbMs?.[wp.pool];
+
+      cNum.textContent = `#${wp.cycle}`;
+      if (tEl) tEl.textContent = fmtTime(wp.elapsedMs);
+      if (accEl) accEl.textContent = `${acc}%`;
+      if (pbEl) pbEl.textContent = pb != null ? fmtTime(pb) : "—";
+      if (pLbl) pLbl.textContent = `${done} / ${total}`;
+      if (sBadge) sBadge.textContent = wp.finished ? "Done!" : wp.active ? "Running" : "Ready";
+      if (pBar) pBar.style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
+      if (startBtn) startBtn.textContent = wp.active && !wp.finished ? "Exit Cycle" : (wp.idx > 0 && !wp.finished ? "Resume Cycle" : "Start Cycle");
+
+      if (sumBox) {
+        if (wp.finished) {
+          sumBox.style.display = "";
+          if (sumTitle) sumTitle.textContent = wp.newPb ? `🏆 Cycle #${wp.cycle} Complete — NEW PB!` : `Cycle #${wp.cycle} Complete!`;
+          if (sumStats) {
+            sumStats.innerHTML = `Time: <strong>${fmtTime(wp.elapsedMs)}</strong> · Accuracy: <strong>${acc}%</strong><br/>First-try solves: <strong>${wp.firstTryOk} / ${total}</strong>${pb != null ? `<br/>Best Cycle: <strong>${fmtTime(pb)}</strong>` : ""}`;
+          }
+        } else {
+          sumBox.style.display = "none";
+        }
+      }
+      if (hintMsg) {
+        if (wp.pool === "mistakes") {
+          const cnt = getMistakePuzzles().length;
+          hintMsg.textContent = cnt ? `${cnt} Blunder Shield mistake${cnt === 1 ? "" : "s"} ready in your cycle.` : "No saved Blunder Shield mistakes yet — analyse a game in Analyse first!";
+        } else {
+          hintMsg.textContent = `Uses all ${CURATED_PUZZLES.length} verified curated puzzles. Beat your fastest cycle time!`;
+        }
+      }
+    }
+    function loadCurrentWpPuzzle() {
+      const entry = wp.order[wp.idx];
+      const pz = resolveWpPuzzle(entry);
+      if (!pz) {
+        finishWpCycle();
+        return;
+      }
+      loadPuzzleObj(pz);
+      const pill = document.getElementById("pzThemePill");
+      if (pill) pill.textContent = `🪵 Cycle #${wp.cycle} · ${wp.idx + 1}/${wp.order.length}`;
+      renderWpHud();
+    }
+    function startWpCycle(nextCycle = false) {
+      clearTimeout(wpAdvanceTimer);
+      if (!nextCycle && wp.active && !wp.finished) {
+        wp.active = false;
+        stopWpTimer();
+        saveWp();
+        renderWpHud();
+        return;
+      }
+      if (nextCycle || !wp.order.length || wp.finished || wp.idx >= wp.order.length) {
+        const poolItems = wp.pool === "mistakes"
+          ? getMistakePuzzles().map(x => x.id)
+          : CURATED_PUZZLES.map((_, i) => i + 1);
+        if (!poolItems.length) {
+          showGlobalToast("No Blunder Shield mistakes saved yet — analyse a game first!", "bad");
+          renderWpHud();
+          return;
+        }
+        wp.cycle = nextCycle ? wp.cycle + 1 : (wp.finished ? wp.cycle + 1 : wp.cycle);
+        wp.idx = 0;
+        wp.order = poolItems;
+        wp.firstTryOk = 0;
+        wp.attempted = 0;
+        wp.elapsedMs = 0;
+        wp.finished = false;
+        wp.newPb = false;
+      }
+      wp.active = true;
+      saveWp();
+      startWpTimer();
+      loadCurrentWpPuzzle();
+    }
+    function resetWpCycle() {
+      clearTimeout(wpAdvanceTimer);
+      stopWpTimer();
+      wp.active = false;
+      wp.cycle = 1;
+      wp.idx = 0;
+      wp.order = [];
+      wp.firstTryOk = 0;
+      wp.attempted = 0;
+      wp.elapsedMs = 0;
+      wp.finished = false;
+      wp.newPb = false;
+      saveWp();
+      renderWpHud();
+    }
+    function finishWpCycle() {
+      clearTimeout(wpAdvanceTimer);
+      stopWpTimer();
+      wp.active = false;
+      wp.finished = true;
+      const prevPb = wp.pbMs?.[wp.pool];
+      if (wp.elapsedMs > 0 && (prevPb == null || wp.elapsedMs < prevPb)) {
+        wp.pbMs[wp.pool] = wp.elapsedMs;
+        wp.newPb = true;
+      } else {
+        wp.newPb = false;
+      }
+      saveWp();
+      renderWpHud();
+      Sound.badge("brilliant");
+      document.querySelector('[data-pzside="woodpecker"]')?.click();
+    }
+    function advanceWp() {
+      clearTimeout(wpAdvanceTimer);
+      if (!wp.active || wp.finished) return;
+      wp.idx++;
+      if (wp.idx >= wp.order.length) {
+        finishWpCycle();
+      } else {
+        saveWp();
+        loadCurrentWpPuzzle();
+      }
+    }
+
     const gridEl = document.getElementById("pzBoardGrid");
     const piecesEl = document.getElementById("pzPiecesLayer");
     const fxEl = document.getElementById("pzFxLayer");
@@ -8468,10 +9100,10 @@
       document.getElementById("pzLineText").textContent = solvedMovesSan.length ? solvedMovesSan.join(" ") : "—";
     }
 
-    function loadPuzzle(levelNum) {
+    function loadPuzzleObj(pzObj) {
       clearFx();
       if (annots) { annots.clear(); annots.setHint(null); }
-      currentPuzzle = getPuzzleByLevel(Math.max(1, levelNum));
+      currentPuzzle = pzObj;
       state = fenToState(currentPuzzle.fen);
       stepIdx = 0;
       solved = false;
@@ -8486,14 +9118,18 @@
       const pill = document.getElementById("pzThemePill");
       pill.textContent = currentPuzzle.t;
       pill.className = "title-pill " + (currentPuzzle.t === "Mate in 1" ? "sgm" : currentPuzzle.t === "Mate in 2" ? "pm" : currentPuzzle.t === "Forks" ? "im" : "gm");
-      document.getElementById("pzIcon").textContent = currentPuzzle.endless ? "∞" : currentPuzzle.t.startsWith("Mate") ? "⚔️" : currentPuzzle.t === "Forks" ? "🔱" : "🎯";
-      document.getElementById("pzTitle").textContent = `Level ${currentPuzzle.level} — ${currentPuzzle.n}`;
+      document.getElementById("pzIcon").textContent = currentPuzzle.isMistake ? "🛡️" : currentPuzzle.endless ? "∞" : currentPuzzle.t.startsWith("Mate") ? "⚔️" : currentPuzzle.t === "Forks" ? "🔱" : "🎯";
+      document.getElementById("pzTitle").textContent = currentPuzzle.isMistake ? currentPuzzle.n : `Level ${currentPuzzle.level} — ${currentPuzzle.n}`;
       document.getElementById("pzRatingBadge").textContent = String(currentPuzzle.r);
       document.getElementById("pzTurnBadge").textContent = `${state.turn === "w" ? "White" : "Black"} to move · Find the best move`;
-      setFeedback("", `Level ${currentPuzzle.level} Ready`, `Find the winning tactic for ${state.turn === "w" ? "White" : "Black"}.`);
+      setFeedback("", currentPuzzle.isMistake ? "Blunder Shield" : `Level ${currentPuzzle.level} Ready`, `Find the winning tactic for ${state.turn === "w" ? "White" : "Black"}.`);
       renderStats();
       renderLevels();
       renderBoard();
+    }
+
+    function loadPuzzle(levelNum) {
+      loadPuzzleObj(getPuzzleByLevel(Math.max(1, levelNum)));
     }
 
     function loadNextByTheme() {
@@ -8625,7 +9261,7 @@
 
       if (stepIdx >= currentPuzzle.line.length || isInstantMate) {
         solved = true;
-        if (!stats.solved.includes(currentPuzzle.level)) stats.solved.push(currentPuzzle.level);
+        if (!currentPuzzle.isMistake && !stats.solved.includes(currentPuzzle.level)) stats.solved.push(currentPuzzle.level);
         if (!failedOnce) {
           stats.streak++;
           stats.best = Math.max(stats.best, stats.streak);
@@ -8636,7 +9272,17 @@
         renderLevels();
         Sound.badge("brilliant");
         playSpecialFx(mv.tr, mv.tc, currentPuzzle.line.length >= 3 ? "brilliant" : "great");
-        setFeedback("ok", `Solved! ${san}`, failedOnce ? "Nice recovery! Hit Next Level to keep going." : `Clean find! Streak: ${stats.streak} 🔥`);
+        if (wp.active && !wp.finished) {
+          wp.attempted++;
+          if (!failedOnce) wp.firstTryOk++;
+          saveWp();
+          renderWpHud();
+          setFeedback("ok", `Solved! ${san}`, wp.idx + 1 >= wp.order.length ? "Final puzzle done — finishing cycle!" : "Nice! Advancing Woodpecker cycle…");
+          clearTimeout(wpAdvanceTimer);
+          wpAdvanceTimer = setTimeout(advanceWp, 750);
+        } else {
+          setFeedback("ok", `Solved! ${san}`, failedOnce ? "Nice recovery! Hit Next Level to keep going." : `Clean find! Streak: ${stats.streak} 🔥`);
+        }
         renderBoard();
       } else {
         Sound.move();
@@ -8698,11 +9344,36 @@
       });
 
       document.getElementById("btnPzHint").addEventListener("click", showHint);
-      document.getElementById("btnPzRetry").addEventListener("click", () => loadPuzzle(currentPuzzle.level));
+      document.getElementById("btnPzRetry").addEventListener("click", () => {
+        if (wp.active && !wp.finished) loadCurrentWpPuzzle();
+        else loadPuzzle(currentPuzzle.level);
+      });
       document.getElementById("btnPzSolve").addEventListener("click", revealSolution);
       document.getElementById("btnPzFlip").addEventListener("click", () => { flipped = !flipped; updateCoords(); renderBoard(); if (annots) annots.render(); });
-      document.getElementById("btnPzNext").addEventListener("click", () => loadPuzzle((currentPuzzle?.level || 0) + 1));
-      document.getElementById("btnPzNextPanel").addEventListener("click", () => loadPuzzle((currentPuzzle?.level || 0) + 1));
+      document.getElementById("btnPzNext").addEventListener("click", () => {
+        if (wp.active && !wp.finished) advanceWp();
+        else loadPuzzle((currentPuzzle?.level || 0) + 1);
+      });
+      document.getElementById("btnPzNextPanel").addEventListener("click", () => {
+        if (wp.active && !wp.finished) advanceWp();
+        else loadPuzzle((currentPuzzle?.level || 0) + 1);
+      });
+
+      // Woodpecker Cycle Mode listeners
+      document.getElementById("wpPoolCurated")?.addEventListener("click", () => {
+        if (wp.pool === "curated") return;
+        stopWpTimer(); wp.active = false; wp.pool = "curated"; wp.idx = 0; wp.order = []; wp.elapsedMs = 0; wp.finished = false; wp.firstTryOk = 0; wp.attempted = 0;
+        saveWp(); renderWpHud();
+      });
+      document.getElementById("wpPoolMistakes")?.addEventListener("click", () => {
+        if (wp.pool === "mistakes") return;
+        stopWpTimer(); wp.active = false; wp.pool = "mistakes"; wp.idx = 0; wp.order = []; wp.elapsedMs = 0; wp.finished = false; wp.firstTryOk = 0; wp.attempted = 0;
+        saveWp(); renderWpHud();
+      });
+      document.getElementById("btnWpStart")?.addEventListener("click", () => startWpCycle(false));
+      document.getElementById("btnWpReset")?.addEventListener("click", resetWpCycle);
+      document.getElementById("btnWpNextCycle")?.addEventListener("click", () => startWpCycle(true));
+      renderWpHud();
       document.getElementById("btnPzDaily").addEventListener("click", () => {
         const d = new Date();
         const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -8723,7 +9394,10 @@
         if (currentView !== "puzzles") return;
         if (["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
         if (e.key.toLowerCase() === "h") showHint();
-        if (e.key === "ArrowRight" || e.key === "Enter") loadPuzzle((currentPuzzle?.level || 0) + 1);
+        if (e.key === "ArrowRight" || e.key === "Enter") {
+          if (wp.active && !wp.finished) advanceWp();
+          else loadPuzzle((currentPuzzle?.level || 0) + 1);
+        }
       });
 
       const firstUnsolved = CURATED_PUZZLES.findIndex((_, i) => !stats.solved.includes(i + 1));
@@ -9615,12 +10289,13 @@
       let badge = "good";
       if (legal.length === 1 && !entry.san.endsWith("#")) badge = "forced";
       else if (entry.san.endsWith("#")) badge = "best";
-      else if (isSac && (playedEvalTurn >= 30 || isMate) && (isBest || lossCp <= 65)) badge = "brilliant";
+      else if (isSac && (playedEvalTurn >= 30 || (isMate && playedEvalTurn > 0)) && (isBest || lossCp <= 65)) badge = "brilliant";
       else if (isBest && gap2 >= 160 && playedEvalTurn >= 80) badge = "great";
       else if (isBest || lossCp <= 5) badge = "best";
       else if (lossCp <= 20) badge = "excellent";
-      else if (lossCp <= 50) badge = "good";
-      else if (lossCp <= 100) badge = "inaccuracy";
+      else if (lossCp <= 35) badge = "good";
+      else if (lossCp <= 65) badge = "okay";
+      else if (lossCp <= 105) badge = "inaccuracy";
       else if (lossCp <= 200) badge = "mistake";
       else badge = "blunder";
 
@@ -11112,20 +11787,143 @@
      ══════════════════════════════════════════════════════════════ */
   const SETTINGS_KEY = "paperchess_settings_v1";
   const BOARD_THEMES = {
-    charcoal: { light: "#a8adb5", dark: "#4b5059", lastL: "#7fb07a", lastD: "#4a754c" },
-    emerald:  { light: "#b8ccb6", dark: "#3f6149", lastL: "#d4e07c", lastD: "#89a342" },
-    wood:     { light: "#e0c49a", dark: "#8f623d", lastL: "#e8cf6b", lastD: "#b5963e" },
-    ice:      { light: "#a6b8cf", dark: "#3a4c66", lastL: "#78c2ad", lastD: "#438a85" }
+    charcoal:   { name: "Charcoal",    light: "#a8adb5", dark: "#4b5059", lastL: "#7fb07a", lastD: "#4a754c" },
+    emerald:    { name: "Emerald",     light: "#b8ccb6", dark: "#3f6149", lastL: "#d4e07c", lastD: "#89a342" },
+    tournament: { name: "Tournament",  light: "#eeeed2", dark: "#769656", lastL: "#f6f669", lastD: "#baca2b" },
+    wood:       { name: "Wood",        light: "#e0c49a", dark: "#8f623d", lastL: "#e8cf6b", lastD: "#b5963e" },
+    walnut:     { name: "Walnut",      light: "#d4b48c", dark: "#6f472b", lastL: "#e0c259", lastD: "#9e7c2f" },
+    ice:        { name: "Ice",         light: "#a6b8cf", dark: "#3a4c66", lastL: "#78c2ad", lastD: "#438a85" },
+    ocean:      { name: "Ocean",       light: "#dee3e6", dark: "#4e7fa8", lastL: "#9ad1f5", lastD: "#5ca2cf" },
+    lapis:      { name: "Lapis (UZ)",  light: "#d9ecf2", dark: "#1d5b79", lastL: "#7ae5c5", lastD: "#2b9e84" },
+    sage:       { name: "Sage",        light: "#dbe2d0", dark: "#6b7d60", lastL: "#d8db78", lastD: "#989e47" },
+    forest:     { name: "Forest",      light: "#cde0cf", dark: "#2d5a3c", lastL: "#a7e87a", lastD: "#5a9c46" },
+    slate:      { name: "Slate",       light: "#cbd5e1", dark: "#475569", lastL: "#93c5fd", lastD: "#3b82f6" },
+    midnight:   { name: "Midnight",    light: "#7b8ba1", dark: "#253042", lastL: "#60a5fa", lastD: "#2563eb" },
+    purple:     { name: "Twilight",    light: "#e4daf0", dark: "#6d4c9c", lastL: "#d8b4fe", lastD: "#9333ea" },
+    sakura:     { name: "Sakura",      light: "#fde8ee", dark: "#c06c84", lastL: "#fcd34d", lastD: "#d97706" },
+    pink:       { name: "Bubblegum",   light: "#f8dce5", dark: "#b55d7a", lastL: "#fde047", lastD: "#ca8a04" },
+    coral:      { name: "Coral",       light: "#f7dfd4", dark: "#b85a4a", lastL: "#fde68a", lastD: "#d97706" },
+    crimson:    { name: "Crimson",     light: "#d6c5c5", dark: "#7f1d1d", lastL: "#fca5a5", lastD: "#b91c1c" },
+    sand:       { name: "Sandstone",   light: "#f0e1c6", dark: "#b89566", lastL: "#e8cf6b", lastD: "#b5963e" },
+    parchment:  { name: "Parchment",   light: "#f3ecd8", dark: "#8c7a5b", lastL: "#e5d36d", lastD: "#a69238" },
+    espresso:   { name: "Espresso",    light: "#c4a88f", dark: "#4a3222", lastL: "#c8a951", lastD: "#8a6d29" },
+    gold:       { name: "Royal Gold",  light: "#ede0c4", dark: "#8a6d3b", lastL: "#fde047", lastD: "#ca8a04" },
+    copper:     { name: "Copper",      light: "#e3c5b0", dark: "#8c4a2f", lastL: "#f5c451", lastD: "#b8861e" },
+    sky:        { name: "Sky Glass",   light: "#e6f2fa", dark: "#6992b0", lastL: "#bae6fd", lastD: "#38bdf8" },
+    monochrome: { name: "Mono",        light: "#e5e7eb", dark: "#374151", lastL: "#9ca3af", lastD: "#6b7280" }
   };
+
+  const PIECE_SET_LIST = [
+    { id: "classic",  name: "Classic" },
+    { id: "maestro",  name: "Maestro" },
+    { id: "cburnett", name: "cburnett" },
+    { id: "kosal",    name: "Kosal" },
+    { id: "cardinal", name: "Cardinal" },
+    { id: "neo",      name: "Neo" },
+    { id: "minimal",  name: "Minimal" },
+    { id: "alpha",    name: "Alpha Bold" },
+    { id: "neon",     name: "Cyber Neon" },
+    { id: "vintage",  name: "Vintage" }
+  ];
+
+  const APP_BACKGROUNDS = {
+    default:     { name: "Charcoal",      bg: "#0e1116" },
+    midnight:    { name: "Midnight Navy", bg: "#0a1020" },
+    emerald_bg:  { name: "Emerald Velvet",bg: "#091712" },
+    tashkent:    { name: "Tashkent Lapis",bg: "#081724" },
+    espresso_bg: { name: "Warm Espresso", bg: "#17110d" },
+    arctic:      { name: "Arctic Slate",  bg: "#111824" },
+    cyber:       { name: "Cyber Purple",  bg: "#140d21" },
+    cherry:      { name: "Cherry Dusk",   bg: "#1a0e14" },
+    forest_bg:   { name: "Forest Pine",   bg: "#0c140e" },
+    oled:        { name: "OLED Black",    bg: "#000000" }
+  };
+
+  const THEME_PRESETS = [
+    {
+      id: "p_maestro_walnut",
+      name: "Maestro Walnut",
+      sub: "Walnut Grain · Maestro",
+      theme: "walnut",
+      pieceSet: "maestro",
+      appBg: "espresso_bg",
+      woodGrain: true
+    },
+    {
+      id: "p_cardinal_walnut",
+      name: "Cardinal Club",
+      sub: "Walnut Grain · Cardinal",
+      theme: "walnut",
+      pieceSet: "cardinal",
+      appBg: "espresso_bg",
+      woodGrain: true
+    },
+    {
+      id: "p_paper_approved",
+      name: "Paper Approved",
+      sub: "Custom Wood · Arcade",
+      theme: "custom",
+      pieceSet: "classic",
+      appBg: "default",
+      woodGrain: true,
+      customBoard: { light: "#d6b495", dark: "#914e22", lastL: "#7fb07a", lastD: "#4a754c" },
+      arrows: { green: "#ffea00", red: "#04ff00", amber: "#7c0085", blue: "#0062ff" },
+      soundPack: "arcade"
+    },
+    {
+      id: "p_goblin",
+      name: "Goblin Fever Dream",
+      sub: "Lime/Purple · Neon",
+      theme: "custom",
+      pieceSet: "neon",
+      appBg: "cyber",
+      customBoard: { light: "#c4ff00", dark: "#581c87", lastL: "#ff4dd2", lastD: "#9d174d" },
+      arrows: { green: "#ff4dd2", red: "#00fff7", amber: "#ffe600", blue: "#ff6b00" },
+      soundPack: "arcade"
+    },
+    { id: "p_tourney",  name: "Tournament Classic", sub: "Green · Classic",   theme: "tournament", pieceSet: "classic", appBg: "default" },
+    { id: "p_paperpurr",name: "PaperPurr Emerald",  sub: "Emerald · Neo",     theme: "emerald",    pieceSet: "neo",     appBg: "emerald_bg" },
+    { id: "p_walnut",   name: "GM Walnut",          sub: "Walnut · Vintage",  theme: "walnut",     pieceSet: "vintage", appBg: "espresso_bg" },
+    { id: "p_uzbek",    name: "Tashkent Lapis",     sub: "Lapis · Neo",       theme: "lapis",      pieceSet: "neo",     appBg: "tashkent" },
+    { id: "p_celtic",   name: "Celtic Moss",        sub: "Forest · Classic",  theme: "forest",     pieceSet: "classic", appBg: "forest_bg" },
+    { id: "p_frost",    name: "Highland Frost",     sub: "Ice · Alpha",       theme: "ice",        pieceSet: "alpha",   appBg: "arctic" },
+    { id: "p_neon",     name: "Midnight Neon",      sub: "Midnight · Neon",   theme: "midnight",   pieceSet: "neon",    appBg: "midnight" },
+    { id: "p_sakura",   name: "Tokyo Sakura",       sub: "Sakura · Minimal",  theme: "sakura",     pieceSet: "minimal", appBg: "cherry" },
+    { id: "p_cyber",    name: "Cyberpunk 2099",     sub: "Twilight · Neon",   theme: "purple",     pieceSet: "neon",    appBg: "cyber" },
+    { id: "p_vintage",  name: "Vintage Newspaper",  sub: "Parchment · Vintage",theme: "parchment", pieceSet: "vintage", appBg: "espresso_bg" },
+    { id: "p_lava",     name: "Lava Arena",         sub: "Crimson · Alpha",   theme: "crimson",    pieceSet: "alpha",   appBg: "oled" },
+    { id: "p_oled",     name: "OLED Minimal",       sub: "Mono · Minimal",    theme: "monochrome", pieceSet: "minimal", appBg: "oled" }
+  ];
 
   const DEFAULT_PREFS = {
     theme: "charcoal",
     pieceSet: "classic",
+    appBg: "default",
     coords: true,
+    coordPos: "inside",
+    highlightLast: true,
+    woodGrain: false,
+    boardTexture: "flat",
+    boardRadius: 10,
+    pieceScale: 96,
+    boardBadges: true,
+    materialDiff: true,
+    showOpening: true,
+    confirmResign: true,
+    reduceMotion: false,
+    boldCoords: false,
+    myopiaMode: false,
+    autoQueen: false,
     anims: true,
     legal: true,
     sound: true,
+    soundVol: 100,
     soundPack: "default",
+    evalBar: true,
+    largeCoords: false,
+    highContrast: false,
+    cbBadges: false,
+    owiMode: false,
     streamerMode: false,
     desktopNotifs: false,
     ttsEnabled: false,
@@ -11453,6 +12251,102 @@
     if (smCheck) smCheck.checked = !!prefs.streamerMode;
     const dnCheck = document.getElementById("setDesktopNotifs");
     if (dnCheck) dnCheck.checked = !!prefs.desktopNotifs;
+    document.body.classList.toggle("owi-mode", !!prefs.owiMode);
+    const owiCheck = document.getElementById("setOwiMode");
+    if (owiCheck) owiCheck.checked = !!prefs.owiMode;
+
+    // Season 6 live visual & accessibility toggles
+    document.body.classList.toggle("hide-last-move", prefs.highlightLast === false);
+    const activeTex = prefs.boardTexture || (prefs.woodGrain ? "wood" : "flat");
+    document.body.classList.remove("wood-grain", "tex-wood", "tex-marble", "tex-canvas", "tex-paper");
+    if (activeTex === "wood") { document.body.classList.add("tex-wood"); document.body.classList.add("wood-grain"); }
+    else if (["marble", "canvas", "paper"].includes(activeTex)) document.body.classList.add(`tex-${activeTex}`);
+    const texEl = document.getElementById("setBoardTexture");
+    if (texEl) texEl.value = activeTex;
+    const wgEl = document.getElementById("setWoodGrain");
+    if (wgEl) wgEl.checked = activeTex === "wood";
+
+    const br = Number.isFinite(prefs.boardRadius) ? prefs.boardRadius : 10;
+    root.setProperty("--board-radius", `${br}px`);
+    const brEl = document.getElementById("setBoardRadius");
+    const brLbl = document.getElementById("setBoardRadiusLbl");
+    if (brEl) brEl.value = String(br);
+    if (brLbl) brLbl.textContent = `${br}px`;
+
+    const ps = Number.isFinite(prefs.pieceScale) ? prefs.pieceScale : 96;
+    root.setProperty("--piece-scale", String(ps / 100));
+    const psEl = document.getElementById("setPieceScale");
+    const psLbl = document.getElementById("setPieceScaleLbl");
+    if (psEl) psEl.value = String(ps);
+    if (psLbl) psLbl.textContent = `${ps}%`;
+
+    document.body.classList.toggle("hide-board-badges", prefs.boardBadges === false);
+    document.body.classList.toggle("hide-mat-diff", prefs.materialDiff === false);
+    document.body.classList.toggle("hide-opening-pill", prefs.showOpening === false);
+    document.body.classList.toggle("reduce-motion", !!prefs.reduceMotion);
+    document.body.classList.toggle("bold-coords", !!prefs.boldCoords);
+    document.body.classList.toggle("myopia-mode", !!prefs.myopiaMode);
+    const myEl = document.getElementById("setMyopiaMode"); if (myEl) myEl.checked = !!prefs.myopiaMode;
+    const bbEl = document.getElementById("setBoardBadges"); if (bbEl) bbEl.checked = prefs.boardBadges !== false;
+    const mdEl = document.getElementById("setMaterialDiff"); if (mdEl) mdEl.checked = prefs.materialDiff !== false;
+    const soEl = document.getElementById("setShowOpening"); if (soEl) soEl.checked = prefs.showOpening !== false;
+    const crEl = document.getElementById("setConfirmResign"); if (crEl) crEl.checked = prefs.confirmResign !== false;
+    const rmEl = document.getElementById("setReduceMotion"); if (rmEl) rmEl.checked = !!prefs.reduceMotion;
+    const bcEl = document.getElementById("setBoldCoords"); if (bcEl) bcEl.checked = !!prefs.boldCoords;
+    const cmpEl = document.getElementById("setCompactRail");
+    if (cmpEl) cmpEl.checked = document.body.classList.contains("rail-collapsed");
+    document.body.classList.toggle("coords-outside", prefs.coordPos === "outside");
+    document.body.classList.toggle("large-coords", !!prefs.largeCoords);
+    document.body.classList.toggle("high-contrast", !!prefs.highContrast);
+    document.body.classList.toggle("cb-badges", !!prefs.cbBadges);
+    document.body.classList.toggle("hide-eval-bar", prefs.evalBar === false);
+    const bgObj = APP_BACKGROUNDS[prefs.appBg] || APP_BACKGROUNDS.default;
+    const tintHex = (hex, add) => {
+      const m = String(hex || "#0e1116").match(/^#?([0-9a-f]{6})$/i);
+      if (!m) return hex;
+      const n = parseInt(m[1], 16);
+      const r = Math.min(255, Math.max(0, ((n >> 16) & 255) + add));
+      const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + add));
+      const b = Math.min(255, Math.max(0, (n & 255) + add));
+      return "#" + [r, g, b].map(x => x.toString(16).padStart(2, "0")).join("");
+    };
+    document.body.style.background = bgObj.bg;
+    root.setProperty("--bg", bgObj.bg);
+    if (!prefs.appBg || prefs.appBg === "default") {
+      root.setProperty("--bg-elev", "#131518");
+      root.setProperty("--panel", "#17191d");
+      root.setProperty("--panel-2", "#1e2126");
+      root.setProperty("--border", "#2a2d34");
+    } else if (prefs.appBg === "oled") {
+      root.setProperty("--bg-elev", "#050506");
+      root.setProperty("--panel", "#0a0a0c");
+      root.setProperty("--panel-2", "#121216");
+      root.setProperty("--border", "#24242b");
+    } else {
+      root.setProperty("--bg-elev", tintHex(bgObj.bg, 8));
+      root.setProperty("--panel", tintHex(bgObj.bg, 14));
+      root.setProperty("--panel-2", tintHex(bgObj.bg, 23));
+      root.setProperty("--border", tintHex(bgObj.bg, 38));
+    }
+
+    const hlEl = document.getElementById("setHighlightLast");
+    if (hlEl) hlEl.checked = prefs.highlightLast !== false;
+    document.querySelectorAll('input[name="coordPos"]').forEach(r => { r.checked = r.value === (prefs.coordPos || "inside"); });
+    const aqEl = document.getElementById("setAutoQueen");
+    if (aqEl) aqEl.checked = !!prefs.autoQueen;
+    const ebEl = document.getElementById("setEvalBar");
+    if (ebEl) ebEl.checked = prefs.evalBar !== false;
+    const lcEl = document.getElementById("setLargeCoords");
+    if (lcEl) lcEl.checked = !!prefs.largeCoords;
+    const hcEl = document.getElementById("setHighContrast");
+    if (hcEl) hcEl.checked = !!prefs.highContrast;
+    const cbEl = document.getElementById("setCbBadges");
+    if (cbEl) cbEl.checked = !!prefs.cbBadges;
+    const volEl = document.getElementById("setSoundVol");
+    const volLbl = document.getElementById("setSoundVolLbl");
+    if (volEl) volEl.value = String(prefs.soundVol ?? 100);
+    if (volLbl) volLbl.textContent = `${prefs.soundVol ?? 100}%`;
+
     if (typeof BotsGame !== "undefined" && BotsGame.refreshHeaders) BotsGame.refreshHeaders();
 
     if (Sound.isEnabled() !== prefs.sound) {
@@ -11460,16 +12354,10 @@
       document.getElementById("btnSound").classList.toggle("on", prefs.sound);
     }
 
-    document.querySelectorAll("#themeSwatches .swatch-btn").forEach(b => {
-      b.classList.toggle("active", b.dataset.theme === prefs.theme);
-    });
-    activePieceSet = ["classic", "neo", "minimal"].includes(prefs.pieceSet) ? prefs.pieceSet : "classic";
-    document.querySelectorAll("#pieceSetGrid .swatch-btn").forEach(b => {
-      b.classList.toggle("active", b.dataset.pieceset === activePieceSet);
-    });
-    document.querySelectorAll("[data-pset-icon]").forEach(el => {
-      if (!el.innerHTML) el.innerHTML = pieceSvg("N", el.dataset.psetIcon);
-    });
+    activePieceSet = ALL_PIECE_SETS.includes(prefs.pieceSet) ? prefs.pieceSet : "classic";
+    renderSettingsVisualGrids();
+    renderSettingsPreview();
+    window.HomeApp?.refreshBoards?.();
     document.getElementById("setSound").checked = prefs.sound;
     document.getElementById("setCoords").checked = prefs.coords;
     document.getElementById("setAnims").checked = prefs.anims;
@@ -11481,6 +12369,151 @@
     renderCustomLabelRows();
     const tcReadout = document.getElementById("themeCodeReadout");
     if (tcReadout) tcReadout.value = encodeThemeCode();
+  }
+
+  function refreshAllBoardsPieces() {
+    if (game) goToPly(currentPly, false, false, true);
+    if (typeof BotsGame !== "undefined" && currentView === "bots") BotsGame.refreshPieces?.();
+    if (typeof PuzzlesApp !== "undefined" && currentView === "puzzles") PuzzlesApp.refreshPieces?.();
+    if (typeof LearnApp !== "undefined" && currentView === "learn") LearnApp.refreshPieces?.();
+  }
+
+  function renderSettingsPreview() {
+    const box = document.getElementById("settingsLivePreview");
+    const lbl = document.getElementById("bpPreviewLabel");
+    if (!box) return;
+    const th = prefs.theme === "custom" ? prefs.customBoard : (BOARD_THEMES[prefs.theme] || BOARD_THEMES.charcoal);
+    const thName = prefs.theme === "custom" ? "Custom" : (BOARD_THEMES[prefs.theme]?.name || "Charcoal");
+    const psName = PIECE_SET_LIST.find(p => p.id === activePieceSet)?.name || "Classic";
+    if (lbl) lbl.textContent = `${thName} · ${psName}`;
+    const sample = ["b", "q", "p", "", "", "", "N", "K", "R"];
+    box.innerHTML = sample.map((p, idx) => {
+      const r = Math.floor(idx / 3), c = idx % 3;
+      const isLast = idx === 4 || idx === 7;
+      const bg = isLast && prefs.highlightLast !== false
+        ? ((r + c) % 2 === 0 ? th.lastL : th.lastD)
+        : ((r + c) % 2 === 0 ? th.light : th.dark);
+      const coord = prefs.coords && c === 0
+        ? `<span class="bp-prev-coord" style="color:${(r + c) % 2 === 0 ? th.dark : th.light}">${8 - r}</span>`
+        : "";
+      return `<div class="bp-prev-sq ${(r + c) % 2 === 0 ? "is-light" : "is-dark"}" style="background-color:${bg}">${coord}${p ? pieceSvg(p, activePieceSet) : ""}</div>`;
+    }).join("");
+  }
+
+  let _gridsBuilt = false;
+  function renderSettingsVisualGrids() {
+    const swWrap = document.getElementById("themeSwatches");
+    const psWrap = document.getElementById("pieceSetGrid");
+    const bgWrap = document.getElementById("appBgGrid");
+    const prWrap = document.getElementById("themePresetGrid");
+
+    if (swWrap && (!_gridsBuilt || !swWrap.children.length)) {
+      const entries = [...Object.entries(BOARD_THEMES), ["custom", { name: "Custom", ...prefs.customBoard }]];
+      swWrap.innerHTML = entries.map(([key, th]) => `
+        <button type="button" class="bp-swatch" data-theme="${key}" title="${th.name}">
+          <div class="bp-swatch-box"${key === "custom" ? ' id="customSwatchMini"' : ""}>
+            <div style="background:${th.light}"></div><div style="background:${th.dark}"></div>
+            <div style="background:${th.dark}"></div><div style="background:${th.light}"></div>
+          </div>
+          <span>${th.name}</span>
+        </button>
+      `).join("");
+      swWrap.querySelectorAll(".bp-swatch").forEach(btn => {
+        btn.addEventListener("click", () => {
+          prefs.theme = btn.dataset.theme;
+          savePrefs();
+          applyPrefs();
+          showSettingsToast(`Board: ${btn.querySelector("span").textContent}`);
+        });
+      });
+    }
+    if (swWrap) {
+      swWrap.querySelectorAll(".bp-swatch").forEach(b => b.classList.toggle("active", b.dataset.theme === prefs.theme));
+    }
+
+    if (psWrap && (!_gridsBuilt || !psWrap.children.length)) {
+      psWrap.innerHTML = PIECE_SET_LIST.map(ps => `
+        <button type="button" class="swatch-btn" data-pieceset="${ps.id}">
+          <div class="pset-preview">${pieceSvg("N", ps.id)}</div>
+          <span>${ps.name}</span>
+        </button>
+      `).join("");
+      psWrap.querySelectorAll("[data-pieceset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          prefs.pieceSet = btn.dataset.pieceset;
+          activePieceSet = prefs.pieceSet;
+          savePrefs();
+          applyPrefs();
+          refreshAllBoardsPieces();
+          showSettingsToast(`Piece set: ${btn.querySelector("span").textContent}`);
+        });
+      });
+    }
+    if (psWrap) {
+      psWrap.querySelectorAll("[data-pieceset]").forEach(b => b.classList.toggle("active", b.dataset.pieceset === activePieceSet));
+    }
+
+    if (bgWrap && (!_gridsBuilt || !bgWrap.children.length)) {
+      bgWrap.innerHTML = Object.entries(APP_BACKGROUNDS).map(([k, v]) => `
+        <button type="button" class="bp-bg-btn" data-appbg="${k}">
+          <span class="bp-bg-chip" style="background:${v.bg};"></span>
+          <span>${v.name}</span>
+        </button>
+      `).join("");
+      bgWrap.querySelectorAll("[data-appbg]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          prefs.appBg = btn.dataset.appbg;
+          savePrefs();
+          applyPrefs();
+          showSettingsToast(`Background: ${APP_BACKGROUNDS[prefs.appBg]?.name || prefs.appBg}`);
+        });
+      });
+    }
+    if (bgWrap) {
+      bgWrap.querySelectorAll("[data-appbg]").forEach(b => b.classList.toggle("active", b.dataset.appbg === (prefs.appBg || "default")));
+    }
+
+    if (prWrap && (!_gridsBuilt || !prWrap.children.length)) {
+      prWrap.innerHTML = THEME_PRESETS.map(p => {
+        const th = p.customBoard || BOARD_THEMES[p.theme] || BOARD_THEMES.charcoal;
+        return `
+          <button type="button" class="bp-preset-btn" data-preset="${p.id}">
+            <div class="bp-preset-mini">
+              <div style="background:${th.light}"></div><div style="background:${th.dark}"></div>
+              <div style="background:${th.dark}"></div><div style="background:${th.light}"></div>
+            </div>
+            <div class="bp-preset-meta"><strong>${p.name}</strong><small>${p.sub}</small></div>
+          </button>`;
+      }).join("");
+      prWrap.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = THEME_PRESETS.find(x => x.id === btn.dataset.preset);
+          if (!p) return;
+          prefs.theme = p.theme;
+          if (p.customBoard) prefs.customBoard = { ...p.customBoard };
+          if (p.arrows) prefs.arrows = { ...p.arrows };
+          if (p.soundPack) { prefs.soundPack = p.soundPack; Sound.setPack(p.soundPack); }
+          prefs.pieceSet = p.pieceSet;
+          prefs.appBg = p.appBg;
+          if (typeof p.woodGrain === "boolean") {
+            prefs.woodGrain = p.woodGrain;
+            prefs.boardTexture = p.woodGrain ? "wood" : "flat";
+          }
+          activePieceSet = p.pieceSet;
+          savePrefs();
+          applyPrefs();
+          refreshAllBoardsPieces();
+          showSettingsToast(`Preset applied: ${p.name}`);
+        });
+      });
+    }
+    if (prWrap) {
+      prWrap.querySelectorAll("[data-preset]").forEach(b => {
+        const p = THEME_PRESETS.find(x => x.id === b.dataset.preset);
+        b.classList.toggle("active", !!(p && p.theme === prefs.theme && p.pieceSet === activePieceSet && p.appBg === (prefs.appBg || "default")));
+      });
+    }
+    _gridsBuilt = true;
   }
 
   if (window.PaperChessI18n?.onChange) {
@@ -11541,7 +12574,7 @@
   function switchSettingsTab(tab) {
     document.querySelectorAll("#settingsTabs [data-settab]").forEach(b => b.classList.toggle("active", b.dataset.settab === tab));
     document.querySelectorAll("#settingsModal [data-setpane]").forEach(p => {
-      p.style.display = p.dataset.setpane === tab ? "flex" : "none";
+      p.style.display = p.dataset.setpane === tab ? "block" : "none";
     });
   }
   document.querySelectorAll("#settingsTabs [data-settab]").forEach(btn => {
@@ -11550,8 +12583,8 @@
   const openSettings = () => { applyPrefs(); settingsModal.classList.add("open"); };
   const closeSettings = () => settingsModal.classList.remove("open");
 
-  document.getElementById("btnSettings").addEventListener("click", openSettings);
-  document.getElementById("enginePill").addEventListener("click", openSettings);
+  document.getElementById("btnSettings")?.addEventListener("click", openSettings);
+  document.getElementById("enginePill")?.addEventListener("click", openSettings);
   document.getElementById("btnCloseSettings").addEventListener("click", closeSettings);
   settingsModal.addEventListener("click", e => { if (e.target === settingsModal) closeSettings(); });
   window.addEventListener("keydown", e => { if (e.key === "Escape" && settingsModal.classList.contains("open")) closeSettings(); });
@@ -11659,6 +12692,81 @@
     showSettingsToast("Theme applied!");
     showGlobalToast("Applied custom theme!", "ok");
   });
+  // Board & Pieces sub-tabs (Boards / Pieces / Background / Presets)
+  document.querySelectorAll("#bpSubTabs .bp-subtab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.bptab;
+      document.querySelectorAll("#bpSubTabs .bp-subtab").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".bp-panel").forEach(p => p.classList.toggle("active", p.dataset.bppane === target));
+    });
+  });
+
+  // Live Settings Search filter
+  document.getElementById("settingsSearch")?.addEventListener("input", e => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#settingsTabs [data-settab]").forEach(tabBtn => {
+      const pane = document.querySelector(`[data-setpane="${tabBtn.dataset.settab}"]`);
+      if (!q) { tabBtn.style.display = ""; return; }
+      const hit = tabBtn.textContent.toLowerCase().includes(q) || (pane && pane.textContent.toLowerCase().includes(q));
+      tabBtn.style.display = hit ? "" : "none";
+    });
+    if (q) {
+      const firstVis = Array.from(document.querySelectorAll("#settingsTabs [data-settab]")).find(b => b.style.display !== "none");
+      if (firstVis) firstVis.click();
+    }
+  });
+
+  // New Season 6 preference listeners
+  document.getElementById("setHighlightLast")?.addEventListener("change", e => { prefs.highlightLast = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setBoardTexture")?.addEventListener("change", e => {
+    prefs.boardTexture = e.target.value;
+    prefs.woodGrain = e.target.value === "wood";
+    savePrefs(); applyPrefs();
+    showSettingsToast(`Texture: ${e.target.options[e.target.selectedIndex].text}`);
+  });
+  document.getElementById("setWoodGrain")?.addEventListener("change", e => {
+    prefs.woodGrain = e.target.checked;
+    prefs.boardTexture = e.target.checked ? "wood" : "flat";
+    savePrefs(); applyPrefs();
+  });
+  document.getElementById("setBoardRadius")?.addEventListener("input", e => {
+    prefs.boardRadius = Number(e.target.value);
+    savePrefs(); applyPrefs();
+  });
+  document.getElementById("setPieceScale")?.addEventListener("input", e => {
+    prefs.pieceScale = Number(e.target.value);
+    savePrefs(); applyPrefs();
+  });
+  document.getElementById("setBoardBadges")?.addEventListener("change", e => { prefs.boardBadges = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setMaterialDiff")?.addEventListener("change", e => { prefs.materialDiff = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setShowOpening")?.addEventListener("change", e => { prefs.showOpening = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setConfirmResign")?.addEventListener("change", e => { prefs.confirmResign = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setReduceMotion")?.addEventListener("change", e => { prefs.reduceMotion = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setBoldCoords")?.addEventListener("change", e => { prefs.boldCoords = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setMyopiaMode")?.addEventListener("change", e => {
+    prefs.myopiaMode = e.target.checked;
+    savePrefs(); applyPrefs();
+    showSettingsToast(prefs.myopiaMode ? "Myopia Mode ON — crisp distance-friendly sizing!" : "Myopia Mode OFF.");
+  });
+  document.getElementById("setCompactRail")?.addEventListener("change", e => {
+    document.body.classList.toggle("rail-collapsed", e.target.checked);
+    try { localStorage.setItem("paperchess_rail_collapsed_v1", e.target.checked ? "1" : "0"); } catch {}
+  });
+  document.querySelectorAll('input[name="coordPos"]').forEach(r => {
+    r.addEventListener("change", e => { if (e.target.checked) { prefs.coordPos = e.target.value; savePrefs(); applyPrefs(); } });
+  });
+  document.getElementById("setAutoQueen")?.addEventListener("change", e => { prefs.autoQueen = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setEvalBar")?.addEventListener("change", e => { prefs.evalBar = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setLargeCoords")?.addEventListener("change", e => { prefs.largeCoords = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setHighContrast")?.addEventListener("change", e => { prefs.highContrast = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setCbBadges")?.addEventListener("change", e => { prefs.cbBadges = e.target.checked; savePrefs(); applyPrefs(); });
+  document.getElementById("setSoundVol")?.addEventListener("input", e => {
+    prefs.soundVol = Number(e.target.value);
+    const lbl = document.getElementById("setSoundVolLbl");
+    if (lbl) lbl.textContent = `${prefs.soundVol}%`;
+    savePrefs();
+  });
+
   document.getElementById("setCoords").addEventListener("change", e => { prefs.coords = e.target.checked; savePrefs(); applyPrefs(); });
   document.getElementById("setAnims").addEventListener("change", e => { prefs.anims = e.target.checked; savePrefs(); applyPrefs(); });
   document.getElementById("setLegal").addEventListener("change", e => { prefs.legal = e.target.checked; savePrefs(); applyPrefs(); });
@@ -11667,6 +12775,12 @@
     savePrefs();
     applyPrefs();
     showSettingsToast(prefs.streamerMode ? "Streamer Mode ON — chat hidden & names censored." : "Streamer Mode OFF.");
+  });
+  document.getElementById("setOwiMode")?.addEventListener("change", e => {
+    prefs.owiMode = e.target.checked;
+    savePrefs();
+    applyPrefs();
+    showSettingsToast(prefs.owiMode ? "[OWI] Mode ON — collapse the sidebar to witness greatness." : "[OWI] Mode OFF — back to clean PFP.");
   });
   document.getElementById("setDesktopNotifs")?.addEventListener("change", async e => {
     if (!e.target.checked) {
@@ -11934,10 +13048,12 @@
       if (!user) {
         btn.classList.remove("signed");
         btn.innerHTML = "👤 Sign In";
+        window.HomeApp?.render?.();
         return;
       }
       btn.classList.add("signed");
       btn.innerHTML = `${renderUserAvatarBadge(user.avatar, user.username, 20)}${ownerBadgeHtml(user)}${tagHtml(user.tag, user.tag_color)}<span>${escapeHtml(user.username)}${flairHtml(user.flair)}</span><span style="color:var(--green-bright);font-variant-numeric:tabular-nums;">${user.elo_rapid}</span>`;
+      window.HomeApp?.render?.();
     }
 
     function computeGameOutcomeBadge(g, ownerName) {
@@ -13697,7 +14813,8 @@
   const btnMenuOpen = document.getElementById("btnMenuOpen");
 
   function syncSidebarMeta() {
-    const eTxt = document.getElementById("enginePillText")?.textContent || "Engine";
+    const modeMap = { sf19: "SF19 NNUE", sf12: "SF12 WASM", sf10: "SF10 Lichess", js: "JS Fallback" };
+    const eTxt = document.getElementById("enginePillText")?.textContent || modeMap[EngineHub.getActiveMode()] || "Engine";
     const msbETxt = document.getElementById("msbEngineTxt");
     const msbEDot = document.getElementById("msbEngineDot");
     const ePill = document.getElementById("enginePill");
@@ -14230,6 +15347,485 @@
   let botAnnots = null;
   const analyzeAnnots = createBoardAnnotations(document.getElementById("boardWrap"), () => flipped);
   initBoardSquares();
+
+  // Wire Season 6 Board Diagram Scanner (100% client-side)
+  if (window.PaperChessScanner?.init) {
+    window.PaperChessScanner.init({
+      pieceSvg,
+      toast: showGlobalToast,
+      loadToBuilder: fen => {
+        document.querySelector('.nav-tab[data-view="bots"]')?.click();
+        setTimeout(() => {
+          document.querySelector('[data-playmode="pass"]')?.click();
+          document.querySelector('[data-passvar="custom"]')?.click();
+          const inp = document.getElementById("passFenInput");
+          if (inp) inp.value = fen;
+          document.getElementById("btnPassLoadFen")?.click();
+          showGlobalToast("Scanned diagram loaded into Position Builder!", "ok");
+        }, 60);
+      },
+      loadToAnalyze: async fen => {
+        document.querySelector('.nav-tab[data-view="analyze"]')?.click();
+        try {
+          const st = fenToState(fen);
+          const pgn = `[Event "Scanned Diagram"]\n[Site "PaperChess Scanner"]\n[SetUp "1"]\n[FEN "${fen}"]\n[Result "*"]\n\n*`;
+          const pgnEl = document.getElementById("pgnInput");
+          if (pgnEl) pgnEl.value = pgn;
+          const activeEng = await EngineHub.ensureEngine(EngineHub.getPreferred());
+          const sfDepth = Number(document.getElementById("depthSelect")?.value) || 10;
+          let evalWhite = 0, isMate = false, mateIn = null, topLines = [];
+          if (activeEng !== "js") {
+            const res = await EngineHub.searchPosition(fen, sfDepth, 3);
+            const pv0 = res?.pvs?.[0];
+            if (pv0) {
+              evalWhite = scoreFromWhite(pv0.scoreCp, st.turn);
+              isMate = pv0.isMate;
+              mateIn = pv0.mateIn;
+              topLines = res.pvs.slice(0, 3).map(pv => {
+                let cur = st;
+                const sans = [];
+                for (const u of (pv.pvMoves || [pv.moveUci]).slice(0, 6)) {
+                  const leg = generateLegalMoves(cur);
+                  const mv = uciToMove(leg, u);
+                  if (!mv) break;
+                  sans.push(moveToSan(cur, mv, leg));
+                  cur = applyMoveFast(cur, mv);
+                }
+                return { evalWhite: scoreFromWhite(pv.scoreCp, st.turn), isMate: pv.isMate, mateIn: pv.mateIn, firstUci: pv.moveUci, sans };
+              });
+            }
+          }
+          game = {
+            pgn,
+            headers: { Event: "Scanned Diagram", White: "White", Black: "Black", Result: "*" },
+            startState: st,
+            startFen: fen,
+            moves: [],
+            opening: { name: "Scanned Diagram", bookPlies: 0 },
+            accW: 100, accB: 100,
+            estEloW: 0, estEloB: 0,
+            countsW: {}, countsB: {},
+            topLines,
+            evalWhite,
+            isMate,
+            mateIn,
+            ending: null,
+            engineLabel: activeEng === "sf19" ? `Stockfish 19 Lite NNUE (Depth ${sfDepth})` : activeEng === "sf12" ? `Stockfish 12 WASM (Depth ${sfDepth})` : activeEng === "sf10" ? `Stockfish 10 Lichess (Depth ${sfDepth})` : "offline (JS Fallback)"
+          };
+          renderPlayers();
+          renderMoveList();
+          renderSummary();
+          goToPly(0, false, false);
+          updateEvalBar(evalWhite, isMate, mateIn);
+          showGlobalToast("Scanned position evaluated with " + game.engineLabel + "!", "ok");
+        } catch (err) {
+          showGlobalToast("Invalid FEN from scan: " + (err?.message || "check pieces"), "bad");
+        }
+      }
+    });
+  }
+  // ── Season 6: Default Start Page Setting & Home Dashboard ──
+  const START_PAGE_KEY = "paperchess_start_page_v1";
+  const VALID_START_PAGES = ["home", "bots", "analyze"];
+  function getSavedStartPage() {
+    try {
+      const v = localStorage.getItem(START_PAGE_KEY);
+      if (VALID_START_PAGES.includes(v)) return v;
+    } catch {}
+    return "analyze";
+  }
+  const startPageSel = document.getElementById("setStartPage");
+  if (startPageSel) {
+    startPageSel.value = getSavedStartPage();
+    startPageSel.addEventListener("change", e => {
+      const val = VALID_START_PAGES.includes(e.target.value) ? e.target.value : "analyze";
+      try { localStorage.setItem(START_PAGE_KEY, val); } catch {}
+      const lbl = val === "home" ? "Home" : (val === "bots" ? "Play" : "Analyse");
+      if (typeof showSettingsToast === "function") showSettingsToast(`Default start page set to ${lbl}!`);
+    });
+  }
+
+  const HomeApp = (() => {
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    let srcFilter = "all"; // "all" | "chesscom" | "lichess"
+    let selectedTc = "600+0";
+    let recDismissed = false;
+    let recBot = null;
+    let featBot = null;
+    const cache = { chesscom: null, lichess: null }; // { username, games, error }
+    const fetching = { chesscom: false, lichess: false };
+    let wired = false;
+
+    function getDailyPuzzle() {
+      if (!Array.isArray(CURATED_PUZZLES) || !CURATED_PUZZLES.length) return null;
+      const d = new Date();
+      const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      return { puzzle: CURATED_PUZZLES[seed % CURATED_PUZZLES.length], level: (seed % CURATED_PUZZLES.length) + 1 };
+    }
+
+    function renderMiniBoard(el, fen, flipped = false) {
+      if (!el) return;
+      let st;
+      try { st = fenToState(fen || START_FEN); } catch { st = createStartState(); }
+      const html = [];
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = flipped ? 7 - vr : vr;
+          const c = flipped ? 7 - vc : vc;
+          const isLight = (r + c) % 2 === 0;
+          const p = st.board[r]?.[c];
+          html.push(`<div class="home-mini-sq ${isLight ? "l" : "d"}">${p ? pieceSvg(p) : ""}</div>`);
+        }
+      }
+      el.innerHTML = html.join("");
+    }
+
+    function pickBotAvatarHtml(bot) {
+      if (!bot) return "🤖";
+      return (typeof BOT_AVATARS !== "undefined" && BOT_AVATARS[bot.id]) ? BOT_AVATARS[bot.id] : esc(bot.avatar || "🤖");
+    }
+
+    function pickFeaturedAndRecBots(user) {
+      const roster = Array.isArray(BOT_ROSTER) ? BOT_ROSTER.filter(b => !b.isCustom) : [];
+      if (!roster.length) return { feat: null, rec: null };
+      const feat = roster.find(b => b.id === "maggy") || roster.find(b => b.id === "hans_chessmann") || roster[0];
+      const userElo = Number(user?.elo_rapid || 1000);
+      const near = roster.slice().sort((a, b) => Math.abs((a.elo || 1000) - userElo) - Math.abs((b.elo || 1000) - userElo));
+      const rec = near.find(b => b.id !== feat.id && (b.elo || 0) <= 3200) || near[0] || feat;
+      return { feat, rec };
+    }
+
+    function launchBot(bot) {
+      switchView("bots");
+      document.querySelector('[data-playmode="bots"]')?.click();
+      if (bot?.id) {
+        setTimeout(() => {
+          document.querySelector(`.bot-card[data-bot-id="${bot.id}"]`)?.click();
+        }, 40);
+      }
+    }
+
+    function openConnectPrompt() {
+      const user = (typeof AuthApp !== "undefined" && AuthApp.getUser) ? AuthApp.getUser() : null;
+      document.getElementById("btnAccount")?.click();
+      if (typeof AuthApp !== "undefined" && AuthApp.openTab) {
+        AuthApp.openTab(user ? "profile" : "login");
+      }
+      if (user) {
+        setTimeout(() => {
+          document.getElementById("profChesscomInput")?.focus();
+        }, 80);
+      }
+    }
+
+    async function fetchSite(site, username, force = false) {
+      const clean = String(username || "").trim().replace(/^@/, "");
+      if (!clean) { cache[site] = null; return; }
+      if (!force && cache[site] && cache[site].username.toLowerCase() === clean.toLowerCase()) return;
+      if (fetching[site]) return;
+      fetching[site] = true;
+      try {
+        const res = await fetch(`/api/external/games?site=${encodeURIComponent(site)}&username=${encodeURIComponent(clean)}`, {
+          credentials: "same-origin"
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        cache[site] = { username: clean, games: Array.isArray(data.games) ? data.games : [], error: "" };
+      } catch (err) {
+        cache[site] = { username: clean, games: [], error: err?.message || "Failed to load games." };
+      } finally {
+        fetching[site] = false;
+        if (currentView === "home") renderExternalGames(false);
+      }
+    }
+
+    function renderExternalGames(force = false) {
+      const list = document.getElementById("homeExtGamesList");
+      if (!list) return;
+      const user = (typeof AuthApp !== "undefined" && AuthApp.getUser) ? AuthApp.getUser() : null;
+      const cc = String(user?.chesscom_user || "").trim();
+      const lc = String(user?.lichess_user || "").trim();
+
+      if (!user) {
+        list.innerHTML = `<div class="home-ext-empty"><div>Sign in to link your Chess.com or Lichess account and pull recent games in 1 click!</div><button type="button" class="btn accent" id="homeBtnConnectExt">Connect Chess.com / Lichess</button></div>`;
+        list.querySelector("#homeBtnConnectExt")?.addEventListener("click", openConnectPrompt);
+        return;
+      }
+
+      const wantCc = (srcFilter === "all" || srcFilter === "chesscom") && !!cc;
+      const wantLc = (srcFilter === "all" || srcFilter === "lichess") && !!lc;
+
+      if (!wantCc && !wantLc) {
+        const msg = srcFilter === "chesscom"
+          ? "Link your Chess.com username to pull recent games in 1 click!"
+          : (srcFilter === "lichess"
+            ? "Link your Lichess username to pull recent games in 1 click!"
+            : "Link your Chess.com or Lichess account to pull recent games in 1 click!");
+        list.innerHTML = `<div class="home-ext-empty"><div>${esc(msg)}</div><button type="button" class="btn accent" id="homeBtnConnectExt">Connect Chess.com / Lichess</button></div>`;
+        list.querySelector("#homeBtnConnectExt")?.addEventListener("click", openConnectPrompt);
+        return;
+      }
+
+      let kicked = false;
+      if (wantCc && (force || !cache.chesscom || cache.chesscom.username.toLowerCase() !== cc.toLowerCase())) {
+        fetchSite("chesscom", cc, force);
+        kicked = true;
+      }
+      if (wantLc && (force || !cache.lichess || cache.lichess.username.toLowerCase() !== lc.toLowerCase())) {
+        fetchSite("lichess", lc, force);
+        kicked = true;
+      }
+
+      const ccGames = wantCc && cache.chesscom && cache.chesscom.username.toLowerCase() === cc.toLowerCase() ? (cache.chesscom.games || []) : [];
+      const lcGames = wantLc && cache.lichess && cache.lichess.username.toLowerCase() === lc.toLowerCase() ? (cache.lichess.games || []) : [];
+      const combined = [];
+      const maxLen = Math.max(ccGames.length, lcGames.length);
+      for (let i = 0; i < maxLen && combined.length < 10; i++) {
+        if (ccGames[i]) combined.push(ccGames[i]);
+        if (combined.length < 10 && lcGames[i]) combined.push(lcGames[i]);
+      }
+
+      if (!combined.length) {
+        if (kicked || fetching.chesscom || fetching.lichess) {
+          list.innerHTML = `<div class="home-ext-empty"><div>Loading recent games…</div></div>`;
+          return;
+        }
+        const errs = [];
+        if (wantCc && cache.chesscom?.error) errs.push(`Chess.com: ${cache.chesscom.error}`);
+        if (wantLc && cache.lichess?.error) errs.push(`Lichess: ${cache.lichess.error}`);
+        list.innerHTML = `<div class="home-ext-empty"><div>${esc(errs.length ? errs.join(" · ") : "No recent games found yet.")}</div><button type="button" class="btn accent" id="homeBtnConnectExt">Connect Chess.com / Lichess</button></div>`;
+        list.querySelector("#homeBtnConnectExt")?.addEventListener("click", openConnectPrompt);
+        return;
+      }
+
+      list.innerHTML = combined.map((g, idx) => {
+        const pillCls = g.outcome === "win" ? "w" : (g.outcome === "loss" ? "l" : "d");
+        const pillTxt = g.outcome === "win" ? "WIN" : (g.outcome === "loss" ? "LOSS" : "DRAW");
+        const srcLbl = g.source === "chesscom" ? "Chess.com" : "Lichess";
+        const safeUrl = g.url && /^https:\/\//.test(g.url) ? g.url : "";
+        return `
+          <div class="home-ext-row">
+            <div class="home-ext-row-meta">
+              <div class="home-ext-row-title">
+                <span class="res-pill ${pillCls}">${pillTxt}</span>
+                <strong>vs. ${esc(g.opponent)}</strong>
+              </div>
+              <div class="home-ext-row-sub">${srcLbl} · ${esc(g.time_control)} · ${esc(g.result)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              ${safeUrl ? `<a class="btn" href="${esc(safeUrl)}" target="_blank" rel="noopener" title="Open on ${srcLbl}" style="padding:4px 7px;font-size:11px;text-decoration:none;">↗</a>` : ""}
+              <button type="button" class="btn accent" data-home-az="${idx}" style="padding:5px 10px;font-size:11.5px;">Analyse →</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-home-az]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const g = combined[Number(btn.dataset.homeAz)];
+          if (!g?.pgn) return;
+          switchView("analyze");
+          loadAndAnalyze(g.pgn, null);
+        });
+      });
+    }
+
+    function refreshBoards() {
+      let pzStats = { solved: [] };
+      try { const s = JSON.parse(localStorage.getItem("paperchess_puzzles_v1") || "null"); if (s) pzStats = s; } catch {}
+      const solvedArr = Array.isArray(pzStats.solved) ? pzStats.solved : [];
+      const nextPzIdx = Array.isArray(CURATED_PUZZLES) ? CURATED_PUZZLES.findIndex((_, i) => !solvedArr.includes(i + 1)) : -1;
+      const previewPz = Array.isArray(CURATED_PUZZLES) && CURATED_PUZZLES.length ? CURATED_PUZZLES[nextPzIdx >= 0 ? nextPzIdx : 0] : null;
+      const pzTurn = (previewPz?.fen || "").split(" ")[1];
+      renderMiniBoard(document.getElementById("homeBoardPuzzle"), previewPz?.fen || START_FEN, pzTurn === "b");
+
+      let doneLessons = [];
+      try { const d = JSON.parse(localStorage.getItem("paperchess_lessons_v1") || "[]"); if (Array.isArray(d)) doneLessons = d; } catch {}
+      const nextLesson = Array.isArray(LESSONS) ? (LESSONS.find(l => !doneLessons.includes(l.id)) || LESSONS[0]) : null;
+      renderMiniBoard(document.getElementById("homeBoardLesson"), nextLesson?.startFen || START_FEN, !!nextLesson?.flip);
+
+      renderMiniBoard(document.getElementById("homeBoardBot"), START_FEN, false);
+      renderMiniBoard(document.getElementById("homeBoardRec"), "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", false);
+
+      const daily = getDailyPuzzle();
+      const dTurn = (daily?.puzzle?.fen || "").split(" ")[1];
+      renderMiniBoard(document.getElementById("homeBoardDaily"), daily?.puzzle?.fen || START_FEN, dTurn === "b");
+    }
+
+    function wireOnce() {
+      if (wired) return;
+      wired = true;
+      const goDaily = () => {
+        switchView("puzzles");
+        document.querySelector('[data-pzside="play"]')?.click();
+        document.getElementById("btnPzDaily")?.click();
+      };
+      const goPuzzles = () => {
+        switchView("puzzles");
+        document.querySelector('[data-pzside="play"]')?.click();
+      };
+      const goLesson = () => {
+        switchView("learn");
+        document.querySelector('[data-lnside="lessons"]')?.click();
+      };
+      const goOnline = () => {
+        switchView("bots");
+        document.querySelector('[data-playmode="online"]')?.click();
+        const tcSel = document.getElementById("timeControlSelect");
+        if (tcSel) tcSel.value = selectedTc;
+      };
+
+      document.querySelectorAll("[data-hometc]").forEach(pill => {
+        pill.addEventListener("click", () => {
+          selectedTc = pill.dataset.hometc || "600+0";
+          document.querySelectorAll("[data-hometc]").forEach(p => p.classList.toggle("active", p === pill));
+        });
+      });
+
+      document.getElementById("homeBtnStartGame")?.addEventListener("click", () => {
+        goOnline();
+        setTimeout(() => document.getElementById("btnQuickMatch")?.click(), 60);
+      });
+      document.getElementById("homeBtnPlayOnline")?.addEventListener("click", goOnline);
+      document.getElementById("homeBtnFriend")?.addEventListener("click", () => {
+        goOnline();
+        setTimeout(() => document.getElementById("btnCreateRoom")?.scrollIntoView?.({ block: "nearest" }), 60);
+      });
+      document.getElementById("homeBtnCoach")?.addEventListener("click", () => {
+        switchView("learn");
+        document.querySelector('[data-lnside="vscoach"]')?.click();
+      });
+      document.getElementById("homeBtnBlunder")?.addEventListener("click", () => {
+        switchView("learn");
+        document.querySelector('[data-lnside="mistakes"]')?.click();
+      });
+
+      document.getElementById("homeBtnDaily")?.addEventListener("click", goDaily);
+      document.getElementById("homeBoardDaily")?.addEventListener("click", goDaily);
+      document.getElementById("homeBtnPuzzles")?.addEventListener("click", goPuzzles);
+      document.getElementById("homeBoardPuzzle")?.addEventListener("click", goPuzzles);
+      document.getElementById("homeBtnLesson")?.addEventListener("click", goLesson);
+      document.getElementById("homeBoardLesson")?.addEventListener("click", goLesson);
+      document.getElementById("homeBtnPlayBots")?.addEventListener("click", () => launchBot(featBot));
+      document.getElementById("homeBoardBot")?.addEventListener("click", () => launchBot(featBot));
+      document.getElementById("homeBtnChallenge")?.addEventListener("click", () => launchBot(recBot));
+      document.getElementById("homeRecClose")?.addEventListener("click", () => {
+        recDismissed = true;
+        const card = document.getElementById("homeRecCard");
+        if (card) card.style.display = "none";
+      });
+
+      document.getElementById("homeBtnReview")?.addEventListener("click", () => {
+        switchView("analyze");
+        document.querySelector('.side-tab[data-side="import"]')?.click();
+      });
+      document.getElementById("homeBtnConnectExt")?.addEventListener("click", openConnectPrompt);
+      document.getElementById("homeBtnRefreshGames")?.addEventListener("click", () => renderExternalGames(true));
+      document.querySelectorAll("[data-homesrc]").forEach(chip => {
+        chip.addEventListener("click", () => {
+          srcFilter = chip.dataset.homesrc || "all";
+          document.querySelectorAll("[data-homesrc]").forEach(c => c.classList.toggle("active", c === chip));
+          renderExternalGames(false);
+        });
+      });
+    }
+
+    function render() {
+      wireOnce();
+      const user = (typeof AuthApp !== "undefined" && AuthApp.getUser) ? AuthApp.getUser() : null;
+      const avEl = document.getElementById("homeAvatar");
+      const grEl = document.getElementById("homeGreeting");
+      const flEl = document.getElementById("homeFlag");
+      const flairEl = document.getElementById("homeFlair");
+      if (avEl) avEl.innerHTML = user ? renderUserAvatarBadge(user.avatar, user.username, 32) : "♟";
+      if (grEl) grEl.textContent = user ? user.username : "Welcome back!";
+      if (flEl) flEl.innerHTML = (user?.country && window.PaperChessFlags?.getFlagSvg) ? window.PaperChessFlags.getFlagSvg(user.country, 20) : "";
+      if (flairEl) flairEl.textContent = user?.flair || "";
+
+      let pzStats = { rating: 1000, streak: 0, solved: [] };
+      try {
+        const s = JSON.parse(localStorage.getItem("paperchess_puzzles_v1") || "null");
+        if (s && typeof s === "object") pzStats = { ...pzStats, ...s };
+      } catch {}
+      const streak = Number(pzStats.streak || 0);
+      const solvedCount = Array.isArray(pzStats.solved) ? pzStats.solved.length : 0;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+      setTxt("homeStreakNum", streak);
+      setTxt("homeStreak", `${streak} Day Streak`);
+      setTxt("homePzRating", user?.elo_puzzle ?? pzStats.rating ?? 1000);
+      setTxt("homePzStreak", `🔥 ${streak}`);
+      const pzFill = document.getElementById("homePzBarFill");
+      if (pzFill) pzFill.style.width = `${Math.min(100, Math.max(8, Math.round((solvedCount / Math.max(1, CURATED_PUZZLES.length)) * 100)))}%`;
+
+      // Highlight today in weekday strip (M T W T F S S)
+      const wk = document.getElementById("homeWeekRow");
+      if (wk) {
+        const jsDay = new Date().getDay(); // 0=Sun..6=Sat
+        const monIdx = (jsDay + 6) % 7;
+        Array.from(wk.children).forEach((sp, i) => sp.classList.toggle("today", i === monIdx));
+      }
+
+      setTxt("homeEloRapid", user?.elo_rapid ?? 1000);
+      setTxt("homeEloBlitz", user?.elo_blitz ?? 1000);
+      setTxt("homeEloBullet", user?.elo_bullet ?? 1000);
+      setTxt("homeEloPuzzle", user?.elo_puzzle ?? pzStats.rating ?? 1000);
+
+      let unsolved = 0;
+      try {
+        const ms = JSON.parse(localStorage.getItem("paperchess_mistakes_v1") || "[]");
+        if (Array.isArray(ms)) unsolved = ms.filter(m => !m?.solved).length;
+      } catch {}
+      setTxt("homeMistakeCount", `${unsolved} Unsolved Mistakes`);
+      const badge = document.getElementById("homeMistakeBadge");
+      if (badge) {
+        badge.textContent = String(unsolved);
+        badge.classList.toggle("zero", unsolved === 0);
+      }
+
+      let doneLessons = [];
+      try {
+        const d = JSON.parse(localStorage.getItem("paperchess_lessons_v1") || "[]");
+        if (Array.isArray(d)) doneLessons = d;
+      } catch {}
+      const totalLessons = Array.isArray(LESSONS) ? LESSONS.length : 0;
+      const nextLesson = Array.isArray(LESSONS) ? LESSONS.find(l => !doneLessons.includes(l.id)) : null;
+      setTxt("homeNextLessonName", nextLesson ? nextLesson.title : (totalLessons ? `All ${totalLessons} lessons completed!` : "Playable lessons"));
+      const lnIco = document.getElementById("homeLessonIco");
+      if (lnIco) lnIco.textContent = nextLesson?.icon || "🎓";
+
+      const daily = getDailyPuzzle();
+      if (daily?.puzzle) {
+        setTxt("homeDailyTitle", daily.puzzle.n || "Daily Tactic");
+        setTxt("homeDailySub", `${daily.puzzle.t || "Tactic"} · Est. ${daily.puzzle.r || 1000}`);
+      }
+
+      const picks = pickFeaturedAndRecBots(user);
+      featBot = picks.feat;
+      recBot = picks.rec;
+      if (featBot) {
+        const av = document.getElementById("homeFeatBotAvatar");
+        if (av) av.innerHTML = pickBotAvatarHtml(featBot);
+        setTxt("homeFeatBotMeta", `${featBot.name} (${featBot.eloDisplay || featBot.elo})`);
+      }
+      const recCard = document.getElementById("homeRecCard");
+      if (recCard && !recDismissed && recBot) {
+        recCard.style.display = "";
+        const rav = document.getElementById("homeRecAvatar");
+        if (rav) rav.innerHTML = pickBotAvatarHtml(recBot);
+        setTxt("homeRecName", recBot.name);
+        setTxt("homeRecSub", `${recBot.tier || "Bot"} · Est. ${recBot.eloDisplay || recBot.elo}`);
+      }
+
+      refreshBoards();
+      renderExternalGames(false);
+    }
+
+    return { render, refreshBoards, refreshGames: () => renderExternalGames(true) };
+  })();
+  window.HomeApp = HomeApp;
+
   (async () => {
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");
@@ -14239,6 +15835,10 @@
       const ok = await SavedAnalyses.loadById(sharedId);
       if (ok) return;
     }
+    const startPage = getSavedStartPage();
+    if (!joinCode && !profParam && startPage !== "analyze") {
+      switchView(startPage);
+    }
     await loadAndAnalyze(PRESETS[0].pgn, PRESETS[0]);
     goToPly(0, false, false);
     if (joinCode && typeof BotsGame !== "undefined") {
@@ -14246,5 +15846,6 @@
     } else if (profParam && typeof AuthApp !== "undefined") {
       AuthApp.openPublicProfile(profParam);
     }
+    HomeApp.render();
   })();
 })();

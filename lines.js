@@ -3552,6 +3552,647 @@
   };
 
 
+  /* ───── Season 5.1: "Okay" Badge Lines + 8 New Board-Awareness Motif Banks (+160 Lines!) ───── */
+  COACHES.paper.lines.okay = [
+    (m, x) => `Completely fine move — <b>${m.san}</b> sits neatly between Good and Inaccuracy (${x.ev}).`,
+    (m, x) => `Not quite the sharpest punch, but <b>${m.san}</b> keeps things steady on ${x.sq}.`,
+    (m, x) => `Very playable! <b>${m.bestMoveSan}</b> had a tiny edge, yet no real harm done.`,
+    (m, x) => `Fair enough move in the ${x.phase}. Solid, slightly cautious (${x.ev}).`,
+    (m, x) => `Shrug-approved! You stayed well inside the playable lane with <b>${m.san}</b>.`,
+    (m, x) => `Okay move on ${x.sq} — slips just ${x.lossPawns} pawns, totally recoverable.`,
+    (m, x) => `Nothing dramatic, nothing broken. <b>${m.san}</b> keeps the game rolling!`,
+    (m, x) => `Respectably safe — maybe look closer at <b>${m.bestMoveSan}</b> next time.`
+  ];
+  COACHES.shrimp.lines.okay = [
+    (m, x) => `Meh-okay paw tap on ${x.sq}! Didn't knock the mug off the desk!`,
+    (m, x) => `Mild purr for <b>${m.san}</b> — not gourmet salmon, still solid kibble.`,
+    (m, x) => `Slightly sleepy ${x.piece} move, zero tuna lost though (${x.ev}).`,
+    (m, x) => `Shrimp gives that one single ear twitch. Totally playable!`,
+    (m, x) => `Safe loaf on ${x.sq}. <b>${m.bestMoveSan}</b> had extra zoomies, though!`,
+    (m, x) => `Pretty chill! Only ${x.lossPawns} crumbs off the counter.`,
+    (m, x) => `Could be spicier, still passes the whisker vibe check!`,
+    (m, x) => `Okay, hooman! Not claw-sharpening brilliant, not cucumber-scary either.`
+  ];
+  COACHES.levy.lines.okay = [
+    (m, x) => `<b>${m.san}</b> is like room-temperature toast — totally fine, nobody's cheering (${x.ev}).`,
+    (m, x) => `Okay! A bit passive compared to <b>${m.bestMoveSan}</b>, still playable!`,
+    (m, x) => `Not an inaccuracy, not amazing — classic practical ${x.phase} move.`,
+    (m, x) => `You gave back ${x.lossPawns} pawns of initiative, nothing catastrophic.`,
+    (m, x) => `My thumbnail won't feature <b>${m.san}</b>, and that's completely fine!`,
+    (m, x) => `Could've hit harder on ${x.sq}, yet you kept the position intact.`,
+    (m, x) => `Fine, fine, <b>${m.san}</b> works! Just don't fall asleep next move.`,
+    (m, x) => `Strictly "okay" — even GMs play these when the clock ticks down.`
+  ];
+  COACHES.maggy.lines.okay = [
+    (m, x) => `<b>${m.san}</b> is playable, though a touch passive (${x.ev}).`,
+    (m, x) => `Modest dip of ${x.lossPawns}. <b>${m.bestMoveSan}</b> kept stronger pressure.`,
+    (m, x) => `Adequate. I'd ask slightly harder questions in the ${x.phase}.`,
+    (m, x) => `Harmless enough on ${x.sq}, just don't make a habit of drifting.`,
+    (m, x) => `Fine pragmatically — keeps control without burning energy.`,
+    (m, x) => `Workmanlike ${x.piece} move. Still plenty of game left.`,
+    (m, x) => `A hair soft, yet objectively safe (${x.ev}).`,
+    (m, x) => `Acceptable. Tighter precision on ${x.sq} gets you from okay to crushing.`
+  ];
+
+  const PIN_LINES = {
+    paper: [
+      (m, x) => `Nice pin! <b>${m.san}</b> freezes their ${x.pinInfo?.victim || "piece"} against the ${x.pinInfo?.behind || "king"}!`,
+      (m, x) => `Classic alignment on ${x.sq} — that ${x.pinInfo?.victim || "piece"} isn't moving anywhere!`,
+      (m, x) => `Textbook pin! Pile up more pressure on the pinned ${x.pinInfo?.victim || "piece"}!`,
+      (m, x) => `Sneaky line-up via <b>${m.san}</b> — total tactical glue (${x.ev}).`
+    ],
+    shrimp: [
+      (m, x) => `Caught 'em in a laser pointer!! Their ${x.pinInfo?.victim || "piece"} is frozen to the ${x.pinInfo?.behind || "king"}!`,
+      (m, x) => `Paw locked on ${x.sq}! That ${x.pinInfo?.victim || "piece"} can't wiggle an inch!`,
+      (m, x) => `Meow! Pinned flat like a rug — now pounce on it!`,
+      (m, x) => `Sticky pin! <b>${m.san}</b> glued their pieces together!`
+    ],
+    levy: [
+      (m, x) => `OH YES, THE PIN!! Their ${x.pinInfo?.victim || "piece"} is absolutely paralysed against the ${x.pinInfo?.behind || "king"}!!`,
+      (m, x) => `PP on the PP — put pressure on the pinned ${x.pinInfo?.victim || "piece"}!`,
+      (m, x) => `Love <b>${m.san}</b>! Instant tactical headache down the line!`,
+      (m, x) => `Now they're stuck defending a statue on ${x.sq}!`
+    ],
+    maggy: [
+      (m, x) => `Clean pin. Freezing the ${x.pinInfo?.victim || "piece"} against the ${x.pinInfo?.behind || "king"} creates lasting discomfort.`,
+      (m, x) => `Good geometry with <b>${m.san}</b>. Let the tension do the work.`,
+      (m, x) => `Uncomfortable pin — pile up slowly and don't rush the capture.`,
+      (m, x) => `Classic positional bind via ${x.sq}.`
+    ]
+  };
+
+  const CHECK_LINES = {
+    paper: [
+      (m, x) => `Sharp check on ${x.sq}! Forces the enemy king to answer right away (${x.ev}).`,
+      (m, x) => `Check! <b>${m.san}</b> keeps the initiative firmly on your side.`,
+      (m, x) => `Tempo-winning check — always nice when it actually improves your position!`,
+      (m, x) => `Makes their king uncomfortable without losing your grip (${x.ev}).`
+    ],
+    shrimp: [
+      (m, x) => `Boop the king!! <b>${m.san}</b> keeps 'em running around the board!`,
+      (m, x) => `Hiss! Check on ${x.sq}! No cozy naps for their king!`,
+      (m, x) => `Little surprise paw-slap with check! (${x.ev})`,
+      (m, x) => `Keep chasing that crown around with <b>${m.san}</b>!`
+    ],
+    levy: [
+      (m, x) => `Check! Remember, not every check is good — but <b>${m.san}</b> actually cooks!`,
+      (m, x) => `Always check the forcing moves! Nice check on ${x.sq} (${x.ev}).`,
+      (m, x) => `Making their king sweat! Keep the tempo rolling!`,
+      (m, x) => `Boom, check! Now follow it up with the knockout!`
+    ],
+    maggy: [
+      (m, x) => `Accurate check on ${x.sq}. Keeps the initiative cleanly.`,
+      (m, x) => `Forcing and purposeful — <b>${m.san}</b> nudges the king off balance.`,
+      (m, x) => `Useful check, denying them time to consolidate.`,
+      (m, x) => `Practical tempo gain (${x.ev}).`
+    ]
+  };
+
+  const PROMO_LINES = {
+    paper: [
+      (m, x) => `Promotion!! From humble pawn to brand-new ${x.promoName || "queen"} on ${x.sq}!`,
+      (m, x) => `All that endgame grinding paid off — <b>${m.san}</b> crowns a ${x.promoName || "queen"}!`,
+      (m, x) => `Touchdown on the back rank! Hello, ${x.promoName || "queen"}!`,
+      (m, x) => `That passed pawn just achieved its final form (${x.ev})!`
+    ],
+    shrimp: [
+      (m, x) => `THE LITTLE KITTEN GREW INTO A LION!! ${x.promoName?.toUpperCase() || "QUEEN"} TIME!!`,
+      (m, x) => `Ding ding! Level-up evolved on ${x.sq} with <b>${m.san}</b>!`,
+      (m, x) => `Tiny pawn strutted all the way across the rug for a crown!`,
+      (m, x) => `BIG ${x.promoName?.toUpperCase() || "QUEEN"} ON ${x.sq}! Treats for everyone!`
+    ],
+    levy: [
+      (m, x) => `PROMOTION!! Give that pawn a raise — fresh ${x.promoName || "queen"} on ${x.sq}!!`,
+      (m, x) => `From zero to hero! <b>${m.san}</b> slams down the new ${x.promoName || "queen"}!`,
+      (m, x) => `That pawn walked through the valley of the shadow and came back a ${x.promoName || "queen"}!`,
+      (m, x) => `Game-changing promotion! Wrap it up cleanly!`
+    ],
+    maggy: [
+      (m, x) => `Clinical conversion — promoting to a ${x.promoName || "queen"} on ${x.sq}.`,
+      (m, x) => `Textbook endgame result. Finish smoothly from here.`,
+      (m, x) => `Well earned promotion with <b>${m.san}</b>.`,
+      (m, x) => `The passed pawn decides the game, as expected (${x.ev}).`
+    ]
+  };
+
+  const CASTLE_SAFETY_LINES = {
+    paper: [
+      (m, x) => `${x.isCastleQ ? "Queenside" : "Kingside"} castling! King tucked away and rook activated — textbook!`,
+      (m, x) => `Smart safety check: <b>${m.san}</b> gets your king out of the central crossfire.`,
+      (m, x) => `Castle early, castle often! Clean ${x.isCastleQ ? "O-O-O" : "O-O"}!`,
+      (m, x) => `Rooks nearly connected and king sheltered — great fundamentals (${x.ev}).`
+    ],
+    shrimp: [
+      (m, x) => `King crawled right into the warm cardboard box! Cozy <b>${m.san}</b>!`,
+      (m, x) => `Safe & snug behind the pawn blanket — smart meow!`,
+      (m, x) => `${x.isCastleQ ? "Big long castle jump!" : "Quick cozy castle tuck!"} Rook joins the party!`,
+      (m, x) => `Zero drafts on that king now. Purr-fect safety!`
+    ],
+    levy: [
+      (m, x) => `Always castle! <b>${m.san}</b> gets your king out of the blender and connects the rooks!`,
+      (m, x) => `${x.isCastleQ ? "Opposite/queenside castling?! Somebody wants fireworks!" : "Classic kingside shelter — mature chess!"}`,
+      (m, x) => `Thank you for NOT leaving your king stranded on e1/e8!`,
+      (m, x) => `Textbook opening habit with <b>${m.san}</b> (${x.ev}).`
+    ],
+    maggy: [
+      (m, x) => `Sound castling. King safety comes before clever tricks.`,
+      (m, x) => `Practical ${x.isCastleQ ? "queenside" : "kingside"} castling — harmonising the rooks.`,
+      (m, x) => `Healthy structure with <b>${m.san}</b>. Ready for the middlegame.`,
+      (m, x) => `No need to be heroic with an uncastled king. Good move.`
+    ]
+  };
+
+  const TRADE_LINES = {
+    ahead: {
+      paper: [
+        (m, x) => `Smart simplification! Trading down while ahead (${x.ev}) cuts their counterplay cleanly.`,
+        (m, x) => `Up material? Swap pieces! <b>${m.san}</b> brings the winning endgame closer.`,
+        (m, x) => `Textbook conversion — fewer pieces on the board means fewer tricks for them!`,
+        (m, x) => `Clean trade on ${x.sq} keeping your advantage rock-solid.`
+      ],
+      shrimp: [
+        (m, x) => `Chomp! Fewer enemy toys left to trip over while we're winning!`,
+        (m, x) => `Trading down like a smooth senior cat — easy nap ahead (${x.ev}).`,
+        (m, x) => `Sweeping pieces off the table while ahead! Smart paws!`,
+        (m, x) => `One less piece biting back after <b>${m.san}</b>!`
+      ],
+      levy: [
+        (m, x) => `WHEN YOU'RE UP MATERIAL, TRADE!! Textbook simplification on ${x.sq}!`,
+        (m, x) => `Zero counterplay allowed — clean exchange with <b>${m.san}</b>!`,
+        (m, x) => `That's how you convert a win without throwing it in time trouble!`,
+        (m, x) => `Shrink the board, cash the cheque (${x.ev})!`
+      ],
+      maggy: [
+        (m, x) => `Pragmatic trade. Simplifying when ahead removes unnecessary risk.`,
+        (m, x) => `Good technique on ${x.sq} — edging toward a clean endgame.`,
+        (m, x) => `Reduces their dynamic chances nicely.`,
+        (m, x) => `Sensible conversion move (${x.ev}).`
+      ]
+    },
+    behind: {
+      paper: [
+        (m, x) => `Careful trading down while behind — fewer pieces makes saving the game harder!`,
+        (m, x) => `When down material, try keeping tension on the board instead of swapping.`,
+        (m, x) => `That trade simplifies toward their better endgame — look for active play!`,
+        (m, x) => `Keep pieces alive when chasing! Swaps usually help the side ahead.`
+      ],
+      shrimp: [
+        (m, x) => `Careful! Trading toys while behind gives them an easier nap!`,
+        (m, x) => `Wait — keep the chaos alive when down material!`,
+        (m, x) => `Less clutter helps the big cat winning on points (${x.ev}).`,
+        (m, x) => `Don't help them clean up the board too fast!`
+      ],
+      levy: [
+        (m, x) => `Rule of thumb: down material? Keep pieces on the board!`,
+        (m, x) => `Simplifying into a worse endgame makes their job SO easy!`,
+        (m, x) => `Don't gift them a free trade on ${x.sq} — create problems instead!`,
+        (m, x) => `You want complications here, not a tidy swap!`
+      ],
+      maggy: [
+        (m, x) => `Be cautious simplifying when worse — you're removing your own counterplay.`,
+        (m, x) => `Trading generally favours the side with the edge.`,
+        (m, x) => `Keep tension alive rather than easing their conversion.`,
+        (m, x) => `Too accommodating on ${x.sq} given the evaluation (${x.ev}).`
+      ]
+    }
+  };
+
+  const OUTPOST_LINES = {
+    paper: [
+      (m, x) => `What a knight outpost on ${x.sq}! No enemy pawns can kick it away!`,
+      (m, x) => `Gorgeous central perch — that knight radiates power across the whole board!`,
+      (m, x) => `Textbook knight placement with <b>${m.san}</b>! Pure positional joy.`,
+      (m, x) => `Planted like a skyscraper on ${x.sq} (${x.ev})!`
+    ],
+    shrimp: [
+      (m, x) => `Horsey claimed the top shelf on ${x.sq}! Untouchable perch!`,
+      (m, x) => `Cozy fortress square for the knight — no enemy paws can shoo it off!`,
+      (m, x) => `Big jump, permanent rent-free stay on ${x.sq}!`,
+      (m, x) => `That knight owns the whole living room after <b>${m.san}</b>!`
+    ],
+    levy: [
+      (m, x) => `MONSTER KNIGHT OUTPOST ON ${x.sq}!! Frame that square and hang it in the Louvre!`,
+      (m, x) => `Living rent-free in their camp! Zero pawns can kick <b>${m.san}</b>!`,
+      (m, x) => `That knight is worth a rook right now — gorgeous positional chess!`,
+      (m, x) => `Text-book octopus knight on ${x.sq}!`
+    ],
+    maggy: [
+      (m, x) => `Ideal knight outpost on ${x.sq}. Permanent positional advantage.`,
+      (m, x) => `Well-anchored horse — hard for them to ever challenge cleanly.`,
+      (m, x) => `Strong positional sense finding ${x.sq}.`,
+      (m, x) => `A classic dream square for a knight (${x.ev}).`
+    ]
+  };
+
+  const BATTERY_LINES = {
+    paper: [
+      (m, x) => `Battery locked and loaded! <b>${m.san}</b> lines up double firepower down the ${x.batteryType || "line"}!`,
+      (m, x) => `Love that coordination — stacked pieces on the ${x.batteryType || "line"} spell danger!`,
+      (m, x) => `Piece teamwork at its finest! Keep building pressure through ${x.sq}.`,
+      (m, x) => `Now that's a serious battery aimed straight at their camp!`
+    ],
+    shrimp: [
+      (m, x) => `Double-stacked laser beam down the ${x.batteryType || "line"}! PEW PEW!`,
+      (m, x) => `Two big cats crouched in a row behind ${x.sq}!`,
+      (m, x) => `Teamwork makes the king-hunt work! Stacked & ready!`,
+      (m, x) => `Ooh scary battery line-up after <b>${m.san}</b>!`
+    ],
+    levy: [
+      (m, x) => `THE BATTERY!! Double firepower pointing straight through ${x.sq}!!`,
+      (m, x) => `Look at that coordination down the ${x.batteryType || "line"} — textbook attacking chess!`,
+      (m, x) => `Queen + helper lined up like a sniper rifle!`,
+      (m, x) => `Danger! Danger! High voltage battery with <b>${m.san}</b>!`
+    ],
+    maggy: [
+      (m, x) => `Harmonious battery along the ${x.batteryType || "line"}. Nice build-up.`,
+      (m, x) => `Effective piece coordination via ${x.sq}.`,
+      (m, x) => `Quietly piling up pressure — very sensible attacking play.`,
+      (m, x) => `Strong alignment keeping them tied down.`
+    ]
+  };
+
+  const EXPOSED_KING_LINES = {
+    paper: [
+      (m, x) => `Heads up! Pushing that pawn opens drafts around your own king — watch the diagonals!`,
+      (m, x) => `Careful weakening the pawn shield in front of your castled king with <b>${m.san}</b>.`,
+      (m, x) => `Slightly airy king shelter now — make sure they can't swing pieces toward your king!`,
+      (m, x) => `Bold pawn push on ${x.sq}, just keep an eye on king safety!`
+    ],
+    shrimp: [
+      (m, x) => `Brrr! You just opened a window right next to your king's bed!`,
+      (m, x) => `Careful poking holes in your own cardboard shield with <b>${m.san}</b>!`,
+      (m, x) => `King's blanket just got thinner — watch out for sneaky checks!`,
+      (m, x) => `Bold paw-push, tiny draft on the royal whiskers!`
+    ],
+    levy: [
+      (m, x) => `Whoa, don't push the pawns in front of your castled king unless you MEAN it!`,
+      (m, x) => `Opening the king like a tin of sardines with <b>${m.san}</b>! Stay alert!`,
+      (m, x) => `Every pawn move near your king leaves a permanent weakness — check their counterplay!`,
+      (m, x) => `A bit spicy on the king shield (${x.ev}) — watch those light/dark squares!`
+    ],
+    maggy: [
+      (m, x) => `Slightly loosens your king shelter. Verify they lack immediate tactical targets.`,
+      (m, x) => `Permanent pawn commitment near the king — play precisely from here.`,
+      (m, x) => `Be mindful of the new holes around your king after <b>${m.san}</b>.`,
+      (m, x) => `A touch weakening defensively (${x.ev}).`
+    ]
+  };
+
+  /* ───── Season 6 (v6.0.0): Major-Piece (Q/R Only!), King Activity & Pawn Structure Banks (English-Only) ───── */
+  const MAJOR_SKEWER_LINES = {
+    paper: [
+      (m, x) => `Brutal ${x.majorSkewer?.attacker || "major"} skewer! Move the ${x.majorSkewer?.front || "king"} and the ${x.majorSkewer?.behind || "piece"} behind it falls!`,
+      (m, x) => `X-ray precision on ${x.sq}! Classic ${x.majorSkewer?.attacker || "major"} skewer lining up the ${x.majorSkewer?.front || "king"} and ${x.majorSkewer?.behind || "piece"}!`,
+      (m, x) => `Right through the front door — ${m.san} skewers their ${x.majorSkewer?.front || "king"} straight into the ${x.majorSkewer?.behind || "piece"}!`,
+      (m, x) => `Big-gun skewer with the ${x.majorSkewer?.attacker || "major"}! Nowhere for both pieces to hide (${x.ev}).`
+    ],
+    shrimp: [
+      (m, x) => `SHISH KEBAB!! Your ${x.majorSkewer?.attacker || "major"} skewered their ${x.majorSkewer?.front || "king"} and ${x.majorSkewer?.behind || "piece"} on one stick!`,
+      (m, x) => `Step aside, big boss — Shrimp's grabbing that tasty ${x.majorSkewer?.behind || "piece"} right behind you!`,
+      (m, x) => `Pounce on ${x.sq}! Two treats lined up for one ${x.majorSkewer?.attacker || "major"} swipe!`,
+      (m, x) => `Laser eyes straight through the ${x.majorSkewer?.front || "king"}! Meow!`
+    ],
+    levy: [
+      (m, x) => `OH! THE ${String(x.majorSkewer?.attacker || "MAJOR").toUpperCase()} SKEWER!! Move the ${x.majorSkewer?.front || "king"}, lose the ${x.majorSkewer?.behind || "piece"}!!`,
+      (m, x) => `Heavy artillery firing straight down the line with <b>${m.san}</b>! Pure kebab chess!`,
+      (m, x) => `Reverse pin, maximum pain — that ${x.majorSkewer?.attacker || "major"} on ${x.sq} is DISGUSTING!`,
+      (m, x) => `Look at the X-ray! Their ${x.majorSkewer?.front || "king"} just threw the ${x.majorSkewer?.behind || "piece"} under the bus!`
+    ],
+    maggy: [
+      (m, x) => `Clean ${x.majorSkewer?.attacker || "major"} skewer. The ${x.majorSkewer?.behind || "piece"} behind the ${x.majorSkewer?.front || "king"} is simply lost.`,
+      (m, x) => `Textbook alignment on ${x.sq}. Heavy pieces love open lines.`,
+      (m, x) => `Unpleasant skewer with <b>${m.san}</b> — easy material harvest (${x.ev}).`,
+      (m, x) => `Clinical X-ray geometry.`
+    ]
+  };
+
+  const MAJOR_PIN_LINES = {
+    paper: [
+      (m, x) => `Heavy-piece pin! Your ${x.majorPin?.attacker || "major"} freezes their ${x.majorPin?.victim || "piece"} against the ${x.majorPin?.behind || "king"}!`,
+      (m, x) => `No minor pieces needed — ${m.san} drops a rock-solid ${x.majorPin?.attacker || "major"} pin on ${x.sq}!`,
+      (m, x) => `That ${x.majorPin?.victim || "piece"} is chained straight to the ${x.majorPin?.behind || "king"} by your ${x.majorPin?.attacker || "major"}!`,
+      (m, x) => `Text-book major-piece bind! Keep piling pressure on the pinned ${x.majorPin?.victim || "piece"} (${x.ev}).`
+    ],
+    shrimp: [
+      (m, x) => `Big ${x.majorPin?.attacker || "major"} sat RIGHT on the line — their ${x.majorPin?.victim || "piece"} is glued to the ${x.majorPin?.behind || "king"}!`,
+      (m, x) => `No wriggling free from a ${x.majorPin?.attacker || "major"} paw-pin on ${x.sq}!`,
+      (m, x) => `Hiss! That ${x.majorPin?.victim || "piece"} can't move a single whisker without exposing the ${x.majorPin?.behind || "king"}!`,
+      (m, x) => `Heavyweight cardboard-box trap via <b>${m.san}</b>!`
+    ],
+    levy: [
+      (m, x) => `MAJOR-PIECE PIN!! Your ${x.majorPin?.attacker || "major"} just turned their ${x.majorPin?.victim || "piece"} into concrete!`,
+      (m, x) => `Forget bishops — Queen and Rook pins hit like freight trains! Love <b>${m.san}</b>!`,
+      (m, x) => `Pinned directly to the ${x.majorPin?.behind || "king"}! Now add one more attacker!`,
+      (m, x) => `Their ${x.majorPin?.victim || "piece"} is staring helplessly at ${x.sq} (${x.ev})!`
+    ],
+    maggy: [
+      (m, x) => `Strong ${x.majorPin?.attacker || "major"} pin. The ${x.majorPin?.victim || "piece"} is completely paralysed.`,
+      (m, x) => `Crisp heavy-piece alignment on ${x.sq} — let the pressure speak.`,
+      (m, x) => `Absolute headache for them defending along that line.`,
+      (m, x) => `Clean bind with <b>${m.san}</b>.`
+    ]
+  };
+
+  const MAJOR_KING_BLOCK_LINES = {
+    block: {
+      paper: [
+        (m, x) => `Emergency interposition! Your ${x.blockPiece || "major"} steps right into the firing line on ${x.sq}!`,
+        (m, x) => `Solid defensive block with <b>${m.san}</b> — shuts down the check immediately.`,
+        (m, x) => `Bodyguard duty! The ${x.blockPiece || "major"} absorbs the check and keeps the king safe.`,
+        (m, x) => `Calm block on ${x.sq} — now check if you can hit back (${x.ev})!`
+      ],
+      shrimp: [
+        (m, x) => `Get down, Mr. President!! Your ${x.blockPiece || "major"} jumped right in front of the check!`,
+        (m, x) => `Fluffy shield wall activated on ${x.sq} with <b>${m.san}</b>!`,
+        (m, x) => `Big ${x.blockPiece || "major"} said "not today, hooman!" and blocked the lane!`,
+        (m, x) => `Safe block! Royal whiskers still intact!`
+      ],
+      levy: [
+        (m, x) => `BLOCK!! The ${x.blockPiece || "major"} slams the door shut on ${x.sq}!`,
+        (m, x) => `Sometimes you just gotta step in front of the bus — clean block with <b>${m.san}</b>!`,
+        (m, x) => `Check neutralised! Just double-check that ${x.blockPiece || "major"} isn't pinned!`,
+        (m, x) => `Crisis averted with the ${x.blockPiece || "major"} interposition (${x.ev})!`
+      ],
+      maggy: [
+        (m, x) => `Pragmatic interposition with the ${x.blockPiece || "major"} on ${x.sq}.`,
+        (m, x) => `Quietly neutralises the check without disrupting coordination.`,
+        (m, x) => `Practical block — stabilises the king position.`,
+        (m, x) => `Composed defensive resource with <b>${m.san}</b>.`
+      ]
+    },
+    shelter: {
+      paper: [
+        (m, x) => `Smart king sidestep! Tucks snugly behind the pawn shelter on ${x.sq}.`,
+        (m, x) => `Out of check and straight into cover — nice survival move with <b>${m.san}</b>!`,
+        (m, x) => `Right into the bunker on ${x.sq}! Good defensive instinct.`,
+        (m, x) => `Slips away from the check into the safest corner available (${x.ev}).`
+      ],
+      shrimp: [
+        (m, x) => `Scuttled right back under the warm pawn blanket on ${x.sq}!`,
+        (m, x) => `Safe royal loaf! Zero drafts after <b>${m.san}</b>!`,
+        (m, x) => `Quick paw-hop out of check into the cozy corner!`,
+        (m, x) => `Hidden cat mode activated on ${x.sq}!`
+      ],
+      levy: [
+        (m, x) => `Tuck the king, stop the checks! Nice defensive step to ${x.sq}!`,
+        (m, x) => `Out of the danger zone with <b>${m.san}</b> — shelter secured!`,
+        (m, x) => `Smart dodge! Let the pawns soak up the rain.`,
+        (m, x) => `Clean survival step to ${x.sq} (${x.ev}).`
+      ],
+      maggy: [
+        (m, x) => `Sensible step into pawn cover on ${x.sq}.`,
+        (m, x) => `Eliminates further checks cleanly.`,
+        (m, x) => `Practical king shelter — keeps the position calm.`,
+        (m, x) => `Safe regrouping with <b>${m.san}</b>.`
+      ]
+    }
+  };
+
+  const MAJOR_DISCOVERED_LINES = {
+    paper: [
+      (m, x) => `Discovered ${x.majorDisc?.isCheck ? "CHECK" : "ATTACK"}! Moving <b>${m.san}</b> unleashes the ${x.majorDisc?.attacker || "major"} straight onto their ${x.majorDisc?.target || "piece"}!`,
+      (m, x) => `Peak peekaboo tactics! Step aside and BOOM — hidden ${x.majorDisc?.attacker || "major"} line unlocked!`,
+      (m, x) => `Even ${m.piece === "K" || x.majorDisc?.blocker === "king" ? "a king step" : "that blocker"} fires a cannon behind it! What a discovered shot!`,
+      (m, x) => `Uncovered pure heavy-piece thunder down the ${x.majorDisc?.line || "line"} (${x.ev})!`
+    ],
+    shrimp: [
+      (m, x) => `SURPRISE!! Moved the curtain and a giant ${x.majorDisc?.attacker || "major"} jumped right out at their ${x.majorDisc?.target || "piece"}!`,
+      (m, x) => `PEEKABOO ${x.majorDisc?.isCheck ? "CHECK" : "POUNCE"}!! Didn't even see that ${x.majorDisc?.attacker || "major"} hiding behind <b>${m.san}</b>!`,
+      (m, x) => `Double-trouble ambush! Shrimp loves sneaky discovered shots!`,
+      (m, x) => `WHOOSH! Uncorked the ${x.majorDisc?.attacker || "major"} laser straight onto their ${x.majorDisc?.target || "piece"}!`
+    ],
+    levy: [
+      (m, x) => `DISCOVERED ${x.majorDisc?.isCheck ? "CHECK!!" : "ATTACK!!"} Moving <b>${m.san}</b> just revealed a MONSTER ${x.majorDisc?.attacker || "major"} on their ${x.majorDisc?.target || "piece"}!!`,
+      (m, x) => `Call an ambulance — that hidden ${x.majorDisc?.attacker || "major"} line is BRUTAL!`,
+      (m, x) => `Pull the pin, unleash the ${x.majorDisc?.attacker || "major"}! Absolute chaos (${x.ev})!`,
+      (m, x) => `Nobody ever sees the discovered ${x.majorDisc?.attacker || "major"} coming — gorgeous!`
+    ],
+    maggy: [
+      (m, x) => `Sharp discovered ${x.majorDisc?.isCheck ? "check" : "attack"}. Uncovering the ${x.majorDisc?.attacker || "major"} hits their ${x.majorDisc?.target || "piece"} cleanly.`,
+      (m, x) => `Nice tactical reveal via <b>${m.san}</b>.`,
+      (m, x) => `Textbook line-clearance unlocking the heavy piece behind.`,
+      (m, x) => `Dangerous discovered threat (${x.ev}).`
+    ]
+  };
+
+  const KING_WALK_LINES = {
+    endgame: {
+      paper: [
+        (m, x) => `Active endgame king! <b>${m.san}</b> marches straight into the centre like a real fighter!`,
+        (m, x) => `In the endgame, your king becomes a monster attacking piece — love ${x.sq}!`,
+        (m, x) => `Centralising the king on ${x.sq}! Textbook endgame energy (${x.ev}).`,
+        (m, x) => `Off the back rank and into the action! Go get those enemy pawns!`
+      ],
+      shrimp: [
+        (m, x) => `Big boss cat strolling right into the centre of the living room with <b>${m.san}</b>!`,
+        (m, x) => `Endgame king zoomies! Nobody scares the crown anymore!`,
+        (m, x) => `Royal paws marching onto ${x.sq} to gobble pawns!`,
+        (m, x) => `King left the box and became the alpha hunter (${x.ev})!`
+      ],
+      levy: [
+        (m, x) => `ACTIVATE THE KING!! In the endgame, the king is worth 4 points — march to ${x.sq}!`,
+        (m, x) => `Textbook endgame hustle with <b>${m.san}</b>! Go eat some pawns!`,
+        (m, x) => `That's a Grandmaster king walk right there (${x.ev})!`,
+        (m, x) => `Don't let the king sleep in the corner — centralise and conquer!`
+      ],
+      maggy: [
+        (m, x) => `Active king play. Centralising toward ${x.sq} is fundamental endgame technique.`,
+        (m, x) => `Good king march with <b>${m.san}</b> — controlling key central squares.`,
+        (m, x) => `Exactly how the endgame should be handled.`,
+        (m, x) => `Strong king activity (${x.ev}).`
+      ]
+    },
+    reckless: {
+      paper: [
+        (m, x) => `Wait a second — Bongcloud energy?! Walking your king out in the ${x.phase} is wildly bold!`,
+        (m, x) => `Bold <b>${m.san}</b>! Your king just forfeited castling to go sightseeing on ${x.sq}.`,
+        (m, x) => `Brave (or slightly unhinged) early king walk — watch out for fast attacks!`,
+        (m, x) => `Who needs a pawn shield when you have pure vibes on ${x.sq}?`
+      ],
+      shrimp: [
+        (m, x) => `MEOW?! Why is the king wandering outside in the middle of a storm?!`,
+        (m, x) => `Certified Bongcloud zoomies! <b>${m.san}</b> gave me tiny fur chills!`,
+        (m, x) => `King stepped off the porch with zero umbrella on ${x.sq}!`,
+        (m, x) => `Chaotic king energy! Hope your whiskers are fast!`
+      ],
+      levy: [
+        (m, x) => `STOP EVERYTHING — BONGCLOUD ALERT!! <b>${m.san}</b> in the ${x.phase}?!`,
+        (m, x) => `Please tell me that was a mouse-slip and not a voluntary king stroll to ${x.sq}!`,
+        (m, x) => `Maximum disrespect, minimum king safety! Classic meme chess!`,
+        (m, x) => `Your king just walked into the mosh pit with zero backup!`
+      ],
+      maggy: [
+        (m, x) => `Eccentric king walk in the ${x.phase}. Certainly brave.`,
+        (m, x) => `Loses castling rights for... adventure on ${x.sq}.`,
+        (m, x) => `Only plays well if you're filming a stream.`,
+        (m, x) => `Questionable king placement, though undeniably memorable.`
+      ]
+    }
+  };
+
+  const PAWN_KICK_LINES = {
+    paper: [
+      (m, x) => `Classic pawn kick! <b>${m.san}</b> bullies their ${x.pawnKick || "piece"} right off its comfy square!`,
+      (m, x) => `Tempo push! Sending a humble pawn to chase down their ${x.pawnKick || "piece"}!`,
+      (m, x) => `Gaining space AND forcing their ${x.pawnKick || "piece"} to retreat — lovely move!`,
+      (m, x) => `Scram! ${m.san} kicks the ${x.pawnKick || "piece"} with maximum efficiency (${x.ev}).`
+    ],
+    shrimp: [
+      (m, x) => `Little kitten pawn hissed at a giant ${x.pawnKick || "piece"} and sent it running!`,
+      (m, x) => `Shoo! Go find another square, ${x.pawnKick || "piece"}! <b>${m.san}</b> owns ${x.sq}!`,
+      (m, x) => `Boop with tempo! Tiny pawn boss move!`,
+      (m, x) => `Get off the couch, ${x.pawnKick || "piece"} — pawn coming through!`
+    ],
+    levy: [
+      (m, x) => `KICK THE ${String(x.pawnKick || "PIECE").toUpperCase()}!! Free tempo AND space with <b>${m.san}</b>!`,
+      (m, x) => `A pawn attacks a ${x.pawnKick || "piece"} — the oldest bargain in chess!`,
+      (m, x) => `Get outta here! <b>${m.san}</b> shoves their ${x.pawnKick || "piece"} back home!`,
+      (m, x) => `Tempo, space, disrespect — textbook pawn kick (${x.ev})!`
+    ],
+    maggy: [
+      (m, x) => `Efficient pawn kick gaining space against the ${x.pawnKick || "piece"}.`,
+      (m, x) => `Forces their ${x.pawnKick || "piece"} to lose a tempo.`,
+      (m, x) => `Clean spatial gain with <b>${m.san}</b>.`,
+      (m, x) => `Healthy initiative grab on ${x.sq}.`
+    ]
+  };
+
+  const CASTLE_SPLIT_LINES = {
+    kingside: {
+      paper: [
+        (m, x) => `Clean kingside castling (O-O)! King sheltered, rook woken up — textbook!`,
+        (m, x) => `Classic short castle! Tucking away early keeps your position calm and safe.`,
+        (m, x) => `O-O done right — now your rook can join the central fight!`,
+        (m, x) => `Solid kingside fortress built in one move (${x.ev}).`
+      ],
+      shrimp: [
+        (m, x) => `Quick short castle tuck! King's curled up safely on the kingside!`,
+        (m, x) => `Cozy O-O behind the three-pawn blanket — purr-fect!`,
+        (m, x) => `Boom, little hop right into the warm box! Rook wakes up too!`,
+        (m, x) => `Safe & speedy kingside nap achieved!`
+      ],
+      levy: [
+        (m, x) => `Classic O-O! King out of the centre, rook ready to rumble!`,
+        (m, x) => `Short castle, long lifespan! Thank you for castling kingside!`,
+        (m, x) => `Mature chess right there — safe king before starting fireworks!`,
+        (m, x) => `Textbook O-O! Now connect those rooks!`
+      ],
+      maggy: [
+        (m, x) => `Sound kingside castling. Sensible priority on king safety.`,
+        (m, x) => `O-O keeps things tidy and activates the rook.`,
+        (m, x) => `Reliable development finishing touch.`,
+        (m, x) => `Good structure and shelter (${x.ev}).`
+      ]
+    },
+    queenside: {
+      paper: [
+        (m, x) => `Queenside castling (O-O-O)! Rook lands straight on the central d-file — spicy!`,
+        (m, x) => `Bold long castle! Sets up massive attacking energy down the centre!`,
+        (m, x) => `O-O-O activates the rook with a vengeance — watch both flanks!`,
+        (m, x) => `Dramatic queenside castling! Race for the initiative is officially ON (${x.ev}).`
+      ],
+      shrimp: [
+        (m, x) => `BIIIIG long castle jump (O-O-O)! Rook slid straight into the middle!`,
+        (m, x) => `Spicy queenside hop! Somebody's ready for pawn-storm chaos!`,
+        (m, x) => `King slid way across the rug with <b>O-O-O</b>! Zoomies!`,
+        (m, x) => `Double-action castle! Watch out for diagonal laser beams!`
+      ],
+      levy: [
+        (m, x) => `QUEENSIDE CASTLING!! O-O-O means we are NOT here for a quiet draw!`,
+        (m, x) => `Rook straight onto the d-file! That's fighting chess right there!`,
+        (m, x) => `Long castle energy! Keep an eye on the c-file and a-pawn!`,
+        (m, x) => `O-O-O?! Buckle up, pawn storms incoming (${x.ev})!`
+      ],
+      maggy: [
+        (m, x) => `Ambitious queenside castling. Brings the rook actively to the d-file.`,
+        (m, x) => `O-O-O sharpens the position nicely — play dynamically.`,
+        (m, x) => `Good central pressure from the castled rook.`,
+        (m, x) => `Just stay alert to queenside tactics after the long castle.`
+      ]
+    }
+  };
+
+  const PAWN_STRUCTURE_LINES = {
+    chain: {
+      paper: [
+        (m, x) => `Gorgeous pawn chain! Three+ pawns linked diagonally locking down space!`,
+        (m, x) => `Solid diagonal wall with <b>${m.san}</b> — remember, protect the base of the chain!`,
+        (m, x) => `Textbook pawn chain! Every pawn guards the next like clockwork.`,
+        (m, x) => `Strong structural backbone across ${x.sq} (${x.ev}).`
+      ],
+      shrimp: [
+        (m, x) => `Tiny pawns holding paws in a diagonal ladder! So sturdy!`,
+        (m, x) => `Staircase fortress built with <b>${m.san}</b> — hard to climb!`,
+        (m, x) => `Three-in-a-row pawn squad linked up! Guard the bottom one!`,
+        (m, x) => `Purr-fect diagonal wall protecting the whole yard!`
+      ],
+      levy: [
+        (m, x) => `LOOK AT THAT PAWN CHAIN!! Diagonal concrete wall through ${x.sq}!`,
+        (m, x) => `Philidor would shed a tear at <b>${m.san}</b>! Just defend the base!`,
+        (m, x) => `Each pawn guarding its buddy — gorgeous positional structure!`,
+        (m, x) => `Huge space advantage built into one clean chain (${x.ev})!`
+      ],
+      maggy: [
+        (m, x) => `Harmonious pawn chain. Gives clear plans and lasting space.`,
+        (m, x) => `Well-linked pawns via <b>${m.san}</b> — mind the base.`,
+        (m, x) => `Sound structure clamping down on their mobility.`,
+        (m, x) => `Solid strategic foundation (${x.ev}).`
+      ]
+    },
+    isolated: {
+      paper: [
+        (m, x) => `Heads up — <b>${m.san}</b> creates an isolated pawn on ${x.sq} (no pawn buddies on nearby files).`,
+        (m, x) => `Lone-wolf pawn on ${x.sq}! Gives active piece play, just needs piece protection.`,
+        (m, x) => `Isolated pawn structure! Great for attacking middlegames, trickier in endgames.`,
+        (m, x) => `No neighbouring pawns left for ${x.sq} — keep it defended or push it forward!`
+      ],
+      shrimp: [
+        (m, x) => `Aww, lonely little pawn island on ${x.sq}! No neighbour cats beside it!`,
+        (m, x) => `Solo pawn out on ${x.sq} — make sure bigger pieces guard it!`,
+        (m, x) => `Isolated paw-print! Strong in a scrap, delicate if the game slows down.`,
+        (m, x) => `Watch that solo pawn on ${x.sq} so it doesn't get nibbled!`
+      ],
+      levy: [
+        (m, x) => `Isolated pawn alert on ${x.sq}! Double-edged sword — attack before the endgame!`,
+        (m, x) => `No pawn friends on the adjacent files for <b>${m.san}</b>! Use the open files instead!`,
+        (m, x) => `Classic IQP vibes on ${x.sq} — dynamic now, target later!`,
+        (m, x) => `Lone soldier on ${x.sq}! Don't let them blockade it for free!`
+      ],
+      maggy: [
+        (m, x) => `Creates an isolated pawn on ${x.sq}. Compensate with active piece play.`,
+        (m, x) => `A permanent structural commitment — dynamic now, weaker in the endgame.`,
+        (m, x) => `Keep the pieces active to offset the isolated pawn.`,
+        (m, x) => `Slightly exposed target on ${x.sq} (${x.ev}).`
+      ]
+    },
+    doubled: {
+      paper: [
+        (m, x) => `Doubled pawns stacked on the ${x.motifFile}-file! Extra central control, slightly stiff mobility.`,
+        (m, x) => `Twin pawns piled on the ${x.motifFile}-file after <b>${m.san}</b> — use the new open file wisely!`,
+        (m, x) => `Stacked pawns! Not always bad if they guard key squares or open a rook file.`,
+        (m, x) => `Double-decker pawns on the ${x.motifFile}-file (${x.ev}) — keep an eye on the endgame.`
+      ],
+      shrimp: [
+        (m, x) => `Pawn totem pole on the ${x.motifFile}-file! One perched right on top of the other!`,
+        (m, x) => `Double-stacked kibble on the ${x.motifFile}-file with <b>${m.san}</b>!`,
+        (m, x) => `Two pawns sharing one lane — cute, just a tiny bit clumsy!`,
+        (m, x) => `Traffic jam on the ${x.motifFile}-file! Check that open neighbour file!`
+      ],
+      levy: [
+        (m, x) => `Doubled pawns on the ${x.motifFile}-file! Great if you got an open file, awkward otherwise!`,
+        (m, x) => `Stacked 'em like pancakes on the ${x.motifFile}-file with <b>${m.san}</b>!`,
+        (m, x) => `Don't panic over doubled pawns — control the centre and swing the rooks!`,
+        (m, x) => `Classic trade-off structure on the ${x.motifFile}-file (${x.ev}).`
+      ],
+      maggy: [
+        (m, x) => `Doubled pawns on the ${x.motifFile}-file. Mixed blessing depending on piece activity.`,
+        (m, x) => `Static weakness, yet often compensated by open files and central grip.`,
+        (m, x) => `Structure tightened slightly on the ${x.motifFile}-file.`,
+        (m, x) => `Balanced evaluation of the doubled structure (${x.ev}).`
+      ]
+    }
+  };
+
   window.PaperChessLines = {
     COACHES,
     SAC_MATE_LINES,
@@ -3575,6 +4216,22 @@
     SEVENTH_RANK_LINES,
     POST_GAME_LINES,
     SPECIAL_MOTIF_LINES,
+    PIN_LINES,
+    CHECK_LINES,
+    PROMO_LINES,
+    CASTLE_SAFETY_LINES,
+    TRADE_LINES,
+    OUTPOST_LINES,
+    BATTERY_LINES,
+    EXPOSED_KING_LINES,
+    MAJOR_SKEWER_LINES,
+    MAJOR_PIN_LINES,
+    MAJOR_KING_BLOCK_LINES,
+    MAJOR_DISCOVERED_LINES,
+    KING_WALK_LINES,
+    PAWN_KICK_LINES,
+    CASTLE_SPLIT_LINES,
+    PAWN_STRUCTURE_LINES,
     COACH_QUOTES
   };
 })();
