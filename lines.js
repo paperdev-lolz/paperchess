@@ -3216,6 +3216,142 @@
   };
 
 
+  /* ───── Positional & Strategic Motif Lines (Doubled Pawns, Doubled Rooks, Bishop Pair, Open File, Passed Pawn, 7th Rank) ───── */
+  const DOUBLE_PAWN_LINES = {
+    self: {
+      paper: [
+        (m, x) => `Capturing with <b>${m.san}</b> doubles your pawns on the <b>${x.motifFile}-file</b> — usually weaker long-term, so make sure the open line is worth it!`,
+        (m, x) => `Note the doubled pawns on the <b>${x.motifFile}-file</b> after <b>${m.san}</b>. Trade carefully so endgames don't turn clunky.`
+      ],
+      shrimp: [
+        (m, x) => `Mrow! <b>${m.san}</b> stacked two pawns on the <b>${x.motifFile}-file</b> like clumsy cats in a shoebox!`,
+        (m, x) => `Doubled pawns on the <b>${x.motifFile}-file</b>! Cute pile, slightly hard to defend!`
+      ],
+      levy: [
+        (m, x) => `<b>${m.san}</b> gives you doubled pawns on the <b>${x.motifFile}-file</b>! Better hope that open file compensates!`,
+        (m, x) => `Doubled pawns on the <b>${x.motifFile}-file</b> — structure slightly ruined, attack better be spicy!`
+      ],
+      maggy: [
+        (m, x) => `<b>${m.san}</b> compromises your structure with doubled pawns on the <b>${x.motifFile}-file</b>.`,
+        (m, x) => `Doubled pawns on the <b>${x.motifFile}-file</b>. Long-term endgame weakness if you don't create activity.`
+      ]
+    },
+    enemy: {
+      paper: [
+        (m, x) => `Nice structural hit! <b>${m.san}</b> damages their pawn structure with doubled pawns on the <b>${x.motifFile}-file</b>.`,
+        (m, x) => `<b>${m.san}</b> hands them awkward doubled pawns on the <b>${x.motifFile}-file</b> — great long-term target!`
+      ],
+      shrimp: [
+        (m, x) => `Heehee! <b>${m.san}</b> tangled their pawns on the <b>${x.motifFile}-file</b>! Purr-fect sabotage!`,
+        (m, x) => `Claw swipe! Doubled pawns for them on the <b>${x.motifFile}-file</b>!`
+      ],
+      levy: [
+        (m, x) => `Look at that pawn structure damage! <b>${m.san}</b> ruins their <b>${x.motifFile}-file</b> pawns!`,
+        (m, x) => `Textbook! <b>${m.san}</b> saddles them with ugly doubled pawns on the <b>${x.motifFile}-file</b>!`
+      ],
+      maggy: [
+        (m, x) => `Clean. <b>${m.san}</b> ruins their structure on the <b>${x.motifFile}-file</b>. Easy endgame target.`,
+        (m, x) => `Doubled pawns on the <b>${x.motifFile}-file</b>. I'd torture them for 60 moves from here.`
+      ]
+    }
+  };
+
+  const DOUBLE_ROOK_LINES = {
+    paper: [
+      (m, x) => `<b>${m.san}</b> doubles the rooks on the <b>${x.motifFile}-file</b> — heavy artillery locked and loaded!`,
+      (m) => `Classic battery! <b>${m.san}</b> connects and doubles your rooks for serious pressure.`
+    ],
+    shrimp: [
+      (m, x) => `CHOO-CHOO! Two rooks stacked on the <b>${x.motifFile}-file</b> after <b>${m.san}</b>!`,
+      (m) => `Big tower energy! Doubled rooks ready to knock everything off the table!`
+    ],
+    levy: [
+      (m, x) => `HEAVY ARTILLERY!! <b>${m.san}</b> doubles the rooks on the <b>${x.motifFile}-file</b>!`,
+      (m) => `OH YEAH — DOUBLED ROOKS! That's serious Grandmaster pressure right there!`
+    ],
+    maggy: [
+      (m, x) => `<b>${m.san}</b> doubles rooks on the <b>${x.motifFile}-file</b>. Textbook domination.`,
+      (m) => `Clean battery. The rook lift looks effortless.`
+    ]
+  };
+
+  const BISHOP_PAIR_LINES = {
+    paper: [
+      (m) => `<b>${m.san}</b> secures the <b>Bishop Pair</b>! Two long-range snipers dominate open positions.`,
+      (m) => `Bishop Pair unlocked after <b>${m.san}</b> — try opening the position so both diagonals shine.`
+    ],
+    shrimp: [
+      (m) => `BOTH laser bishops still standing after <b>${m.san}</b>! Double pew-pew!`,
+      (m) => `Bishop Pair acquired! Your opponent only has one diagonal kitty left!`
+    ],
+    levy: [
+      (m) => `<b>${m.san}</b> locks in the <b>BISHOP PAIR</b>! Open the board and watch those snipers eat!`,
+      (m) => `Textbook advantage — you kept the Bishop Pair and they didn't!`
+    ],
+    maggy: [
+      (m) => `<b>${m.san}</b> wins the Bishop Pair. I love squeezing endgames with this advantage.`,
+      (m) => `The Bishop Pair is yours. Play patiently and open both flanks.`
+    ]
+  };
+
+  const OPEN_FILE_LINES = {
+    paper: [
+      (m, x) => `<b>${m.san}</b> puts a rook on the completely open <b>${x.motifFile}-file</b> — rooks belong on open files!`,
+      (m, x) => `Great positional move: claiming the open <b>${x.motifFile}-file</b> with <b>${m.san}</b>.`
+    ],
+    shrimp: [
+      (m, x) => `Clear runway on the <b>${x.motifFile}-file</b>! Zoomies incoming after <b>${m.san}</b>!`,
+      (m, x) => `Rooks love empty hallways — nice claim on the <b>${x.motifFile}-file</b>!`
+    ],
+    levy: [
+      (m, x) => `Look at that rook sliding right onto the open <b>${x.motifFile}-file</b>! Textbook!`,
+      (m, x) => `<b>${m.san}</b> owns the <b>${x.motifFile}-file</b>! Next stop: the 7th rank!`
+    ],
+    maggy: [
+      (m, x) => `<b>${m.san}</b> claims the open <b>${x.motifFile}-file</b>. Simple, principled chess.`,
+      (m, x) => `Strong file control on the <b>${x.motifFile}-file</b>.`
+    ]
+  };
+
+  const PASSED_PAWN_LINES = {
+    paper: [
+      (m) => `<b>${m.san}</b> creates or pushes a <b>passed pawn</b>! Passed pawns must be pushed!`,
+      (m) => `Huge endgame asset — zero enemy pawns can stop your passed pawn after <b>${m.san}</b>.`
+    ],
+    shrimp: [
+      (m) => `RUN LITTLE PAWN, RUN!! Passed pawn loose after <b>${m.san}</b>!`,
+      (m) => `No enemy paws left in front! <b>${m.san}</b> is marching for a crown!`
+    ],
+    levy: [
+      (m) => `PASSED PAWN!! <b>${m.san}</b> creates a monster that has to be babysat!`,
+      (m) => `A runner!! That passed pawn after <b>${m.san}</b> is pure endgame gold!`
+    ],
+    maggy: [
+      (m) => `<b>${m.san}</b> creates a dangerous passed pawn. The rest is technique.`,
+      (m) => `Passed pawns are criminals — they must be kept under lock and key.`
+    ]
+  };
+
+  const SEVENTH_RANK_LINES = {
+    paper: [
+      (m) => `<b>${m.san}</b> invades the <b>7th rank</b>! Cutting off the king and eating pawns left and right.`,
+      (m) => `Rook on the 7th! <b>${m.san}</b> paralyzes the opponent's back rank and targets base pawns.`
+    ],
+    shrimp: [
+      (m) => `OINK OINK! Pig on the 7th rank after <b>${m.san}</b> — time to eat all their pawns!`,
+      (m) => `Rook sneaked into their kitchen on the 7th rank! Chomp chomp!`
+    ],
+    levy: [
+      (m) => `ROOK ON THE 7TH!! <b>${m.san}</b> is gobbling up everything in sight!`,
+      (m) => `ABSOLUTE PIG ON THE 7TH! That rook after <b>${m.san}</b> is a menace!`
+    ],
+    maggy: [
+      (m) => `<b>${m.san}</b> infiltrates the 7th rank. Usually worth a pawn — or the game.`,
+      (m) => `Classic rook invasion on the 7th. Very uncomfortable to defend.`
+    ]
+  };
+
+
   window.PaperChessLines = {
     COACHES,
     SAC_MATE_LINES,
@@ -3231,6 +3367,12 @@
     EXTRA_BOT_QUOTES,
     VS_COACH_LINES,
     MISTAKE_LINES,
+    DOUBLE_PAWN_LINES,
+    DOUBLE_ROOK_LINES,
+    BISHOP_PAIR_LINES,
+    OPEN_FILE_LINES,
+    PASSED_PAWN_LINES,
+    SEVENTH_RANK_LINES,
     COACH_QUOTES
   };
 })();

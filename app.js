@@ -2005,7 +2005,59 @@
     }
     if (epNote && !why.toLowerCase().includes("en passant")) why += epNote;
 
-    return { piece, sacPiece, sacShout, mateIn, oppFork, didFork, hangInfo, didEP, missedEpSan, allowedEpSan, isStalemate, isThreefold, isFiftyMove, oppCanCheck, threwWinToDraw, threatText, capName, sq, ev, prevEv, lossPawns, swing, isCheck, isMate, isCastleK, isCastleQ, isPromo, promoName, isSac, isHanging, isDev, isCenterPawn, phase, openingName, why };
+    // Positional motif detection: Doubled Pawns, Doubled Rooks, Bishop Pair, Open File, Passed Pawn, 7th Rank
+    const countPawnsOnFile = (b, file, col) => {
+      const ch = col === "w" ? "P" : "p";
+      let n = 0;
+      for (let r = 0; r < 8; r++) if (b[r][file] === ch) n++;
+      return n;
+    };
+    const countPiecesOf = (b, ch) => {
+      let n = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === ch) n++;
+      return n;
+    };
+    const motifFile = FILES[m.tc];
+    let doubledPawn = null; // "self" | "enemy"
+    if (m.captured && pKey === "p" && m.fc !== m.tc) {
+      if (countPawnsOnFile(m.nextState.board, m.tc, m.color) >= 2 && countPawnsOnFile(m.prevState.board, m.tc, m.color) < 2) doubledPawn = "self";
+    }
+    if (!doubledPawn && m.captured && countPawnsOnFile(m.nextState.board, m.tc, enemyCol) >= 2 && countPawnsOnFile(m.prevState.board, m.tc, enemyCol) < 2) {
+      doubledPawn = "enemy";
+    }
+    let doubledRooks = false;
+    let rookOpenFile = false;
+    let rook7thRank = false;
+    if (pKey === "r") {
+      let sameFileRooks = 0;
+      const myR = m.color === "w" ? "R" : "r";
+      for (let r = 0; r < 8; r++) if (m.nextState.board[r][m.tc] === myR) sameFileRooks++;
+      if (sameFileRooks >= 2) doubledRooks = true;
+      if (countPawnsOnFile(m.nextState.board, m.tc, "w") === 0 && countPawnsOnFile(m.nextState.board, m.tc, "b") === 0) rookOpenFile = true;
+      if ((m.color === "w" && m.tr === 1) || (m.color === "b" && m.tr === 6)) rook7thRank = true;
+    }
+    let gotBishopPair = false;
+    if (m.captured && m.captured.toLowerCase() === "b") {
+      const myB = countPiecesOf(m.nextState.board, m.color === "w" ? "B" : "b");
+      const oppB = countPiecesOf(m.nextState.board, enemyCol === "w" ? "B" : "b");
+      const oppBPrev = countPiecesOf(m.prevState.board, enemyCol === "w" ? "B" : "b");
+      if (myB === 2 && oppBPrev === 2 && oppB === 1) gotBishopPair = true;
+    }
+    let isPassedPawn = false;
+    if (pKey === "p") {
+      const dir = m.color === "w" ? -1 : 1;
+      const oppP = enemyCol === "w" ? "P" : "p";
+      let blocked = false;
+      for (let rr = m.tr + dir; rr >= 0 && rr < 8; rr += dir) {
+        for (let cc = Math.max(0, m.tc - 1); cc <= Math.min(7, m.tc + 1); cc++) {
+          if (m.nextState.board[rr][cc] === oppP) { blocked = true; break; }
+        }
+        if (blocked) break;
+      }
+      if (!blocked && ((m.color === "w" && m.tr <= 3) || (m.color === "b" && m.tr >= 4))) isPassedPawn = true;
+    }
+
+    return { piece, sacPiece, sacShout, mateIn, oppFork, didFork, hangInfo, didEP, missedEpSan, allowedEpSan, isStalemate, isThreefold, isFiftyMove, oppCanCheck, threwWinToDraw, threatText, capName, sq, ev, prevEv, lossPawns, swing, isCheck, isMate, isCastleK, isCastleQ, isPromo, promoName, isSac, isHanging, isDev, isCenterPawn, phase, openingName, why, motifFile, doubledPawn, doubledRooks, rookOpenFile, rook7thRank, gotBishopPair, isPassedPawn };
   }
 
   function pickCoachLine(arr, m) {
@@ -2024,7 +2076,13 @@
     MATE_BLUNDER_LINES,
     MATE_WIN_LINES,
     DRAW_BLUNDER_LINES,
-    GREAT_THREAT_LINES
+    GREAT_THREAT_LINES,
+    DOUBLE_PAWN_LINES,
+    DOUBLE_ROOK_LINES,
+    BISHOP_PAIR_LINES,
+    OPEN_FILE_LINES,
+    PASSED_PAWN_LINES,
+    SEVENTH_RANK_LINES
   } = window.PaperChessLines;
   let activeCoachId = localStorage.getItem(COACH_KEY) || "paper";
   if (!COACHES[activeCoachId]) activeCoachId = "paper";
@@ -2430,6 +2488,16 @@
         else if (ctx.hangInfo && HANG_BLUNDER_LINES[c.id]) pool = HANG_BLUNDER_LINES[c.id];
       } else if (["great", "best"].includes(move.badge) && ctx.didFork && FORK_WIN_LINES[c.id]) {
         pool = FORK_WIN_LINES[c.id];
+      } else if (!["blunder", "worst", "mistake"].includes(move.badge)) {
+        if (ctx.rook7thRank && SEVENTH_RANK_LINES?.[c.id]) pool = SEVENTH_RANK_LINES[c.id];
+        else if (ctx.gotBishopPair && BISHOP_PAIR_LINES?.[c.id]) pool = BISHOP_PAIR_LINES[c.id];
+        else if (ctx.doubledRooks && DOUBLE_ROOK_LINES?.[c.id]) pool = DOUBLE_ROOK_LINES[c.id];
+        else if (ctx.isPassedPawn && PASSED_PAWN_LINES?.[c.id]) pool = PASSED_PAWN_LINES[c.id];
+        else if (ctx.doubledPawn === "enemy" && DOUBLE_PAWN_LINES?.enemy?.[c.id]) pool = DOUBLE_PAWN_LINES.enemy[c.id];
+        else if (ctx.doubledPawn === "self" && DOUBLE_PAWN_LINES?.self?.[c.id]) pool = DOUBLE_PAWN_LINES.self[c.id];
+        else if (ctx.rookOpenFile && OPEN_FILE_LINES?.[c.id]) pool = OPEN_FILE_LINES[c.id];
+      } else if (ctx.doubledPawn === "self" && DOUBLE_PAWN_LINES?.self?.[c.id]) {
+        pool = DOUBLE_PAWN_LINES.self[c.id];
       }
       const lineFn = pickCoachLine(pool, move);
       let html = lineFn(move, ctx);
