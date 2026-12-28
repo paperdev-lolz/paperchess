@@ -2918,6 +2918,7 @@
 
     async function speak(htmlOrText, coachId, avatarEl, force = false) {
       if (!enabled && !force) return;
+      if (!force && currentView !== "analyze" && currentView !== "learn") return;
       const text = stripHtml(htmlOrText);
       if (!text) return;
       stop();
@@ -3997,6 +3998,7 @@
 
   window.switchView = function (id, opts = {}) {
     if (!VIEW_TO_PATH[id]) return;
+    if (currentView !== id && typeof CoachTTS !== "undefined") CoachTTS.stop?.();
     currentView = id;
     document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === id));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${id}`));
@@ -10681,6 +10683,10 @@
       b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
       b.innerHTML = html;
       const av = document.getElementById("lnCoachAvatar");
+      if (currentView !== "learn") {
+        lastCoachDone = Promise.resolve();
+        return lastCoachDone;
+      }
       triggerCoachTalk(av, String(html || "").replace(/<[^>]+>/g, "").length);
       lastCoachDone = Promise.resolve(CoachTTS.speak(html, activeCoachId, av, false));
       return lastCoachDone;
@@ -16779,6 +16785,7 @@
         if (rav) rav.innerHTML = pickBotAvatarHtml(recBot);
         setTxt("homeRecName", recBot.name);
         setTxt("homeRecSub", `${recBot.tier || "Bot"} · Est. ${recBot.eloDisplay || recBot.elo}`);
+        setTxt("homeRecQuote", `“${recBot.bio || "Ready for a match!"}”`);
       }
 
       refreshBoards();
@@ -17011,9 +17018,51 @@
       renderColStats();
     }
 
-    // 3. Knight's Tour
+    // 3. Knight's Tour (+ Full Board-Parity Right-Click Arrows & Highlights!)
     const KNIGHT_DIRS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-    let kt = { path: [[4, 4]] };
+    let kt = { path: [[4, 4]], arrows: new Map(), highlights: new Map(), drag: null };
+    function buildKtArrowSvg(fr, fc, tr, tc, colorKey, isPreview = false) {
+      const cVal = (ANNOT_COLORS[colorKey] || ANNOT_COLORS.green).arrow;
+      const op = isPreview ? ` opacity="0.72"` : "";
+      const dr = tr - fr, dc = tc - fc;
+      const isKnight = (Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2);
+      const shaftW = 19, headLen = 36, headHalfW = 25, startOffset = 28, tipBack = 8;
+      const sx = fc * 100 + 50, sy = fr * 100 + 50;
+      const tx = tc * 100 + 50, ty = tr * 100 + 50;
+      if (isKnight) {
+        const er = Math.abs(dr) === 2 ? tr : fr;
+        const ec = Math.abs(dc) === 2 ? tc : fc;
+        const ex = ec * 100 + 50, ey = er * 100 + 50;
+        const u1x = Math.sign(ex - sx), u1y = Math.sign(ey - sy);
+        const p1x = sx + u1x * startOffset, p1y = sy + u1y * startOffset;
+        const u2x = Math.sign(tx - ex), u2y = Math.sign(ty - ey);
+        const tipX = tx - u2x * tipBack, tipY = ty - u2y * tipBack;
+        const baseX = tipX - u2x * headLen, baseY = tipY - u2y * headLen;
+        const px = -u2y, py = u2x;
+        return `<g${op}><polyline points="${p1x},${p1y} ${ex},${ey} ${baseX},${baseY}" fill="none" stroke="${cVal}" stroke-width="${shaftW}" stroke-linejoin="round" stroke-linecap="butt"/><polygon points="${tipX},${tipY} ${baseX + px * headHalfW},${baseY + py * headHalfW} ${baseX - px * headHalfW},${baseY - py * headHalfW}" fill="${cVal}"/></g>`;
+      }
+      const dx = tx - sx, dy = ty - sy;
+      const len = Math.hypot(dx, dy);
+      if (len < 10) return "";
+      const ux = dx / len, uy = dy / len;
+      const p1x = sx + ux * startOffset, p1y = sy + uy * startOffset;
+      const tipX = tx - ux * tipBack, tipY = ty - uy * tipBack;
+      const baseX = tipX - ux * headLen, baseY = tipY - uy * headLen;
+      const px = -uy, py = ux;
+      return `<g${op}><line x1="${p1x}" y1="${p1y}" x2="${baseX}" y2="${baseY}" stroke="${cVal}" stroke-width="${shaftW}" stroke-linecap="butt"/><polygon points="${tipX},${tipY} ${baseX + px * headHalfW},${baseY + py * headHalfW} ${baseX - px * headHalfW},${baseY - py * headHalfW}" fill="${cVal}"/></g>`;
+    }
+    function renderKtArrows() {
+      const svg = document.getElementById("mgKtArrowSvg");
+      if (!svg) return;
+      const items = [];
+      for (const { fr, fc, tr, tc, color } of kt.arrows.values()) {
+        items.push(buildKtArrowSvg(fr, fc, tr, tc, color || "green", false));
+      }
+      if (kt.drag && (kt.drag.fr !== kt.drag.tr || kt.drag.fc !== kt.drag.tc)) {
+        items.push(buildKtArrowSvg(kt.drag.fr, kt.drag.fc, kt.drag.tr, kt.drag.tc, kt.drag.color, true));
+      }
+      svg.innerHTML = `<defs><filter id="mgKtArrShadow" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#000" flood-opacity="0.45"/></filter></defs><g filter="url(#mgKtArrShadow)">${items.join("")}</g>`;
+    }
     function ktLegal(r, c) {
       const visited = new Set(kt.path.map(([pr, pc]) => `${pr},${pc}`));
       return KNIGHT_DIRS.map(([dr, dc]) => [r + dr, c + dc])
@@ -17032,11 +17081,13 @@
         const vNum = visitMap.get(key);
         const isCur = r === cr && c === cc;
         const isLeg = legalSet.has(key);
+        const hlColor = kt.highlights.get(key);
+        const hlStyle = hlColor ? ` style="box-shadow:inset 0 0 0 999px ${(ANNOT_COLORS[hlColor] || ANNOT_COLORS.amber).hl}"` : "";
         let inner = "";
         if (isCur) inner = pieceSvg("N");
         else if (isLeg) inner = `<span class="mg-dot"></span>`;
         const numBadge = vNum ? `<span class="mg-sq-num">${vNum}</span>` : "";
-        html.push(`<div class="home-mini-sq ${isLightSq(r, c) ? "l" : "d"}${vNum && !isCur ? " mg-sq-visited" : ""}" data-mgkr="${r}" data-mgkc="${c}">${numBadge}${inner}</div>`);
+        html.push(`<div class="home-mini-sq ${isLightSq(r, c) ? "l" : "d"}${vNum && !isCur ? " mg-sq-visited" : ""}" data-mgkr="${r}" data-mgkc="${c}"${hlStyle}>${numBadge}${inner}</div>`);
       }
       el.innerHTML = html.join("");
       const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
@@ -17047,11 +17098,44 @@
       if (msg) {
         if (kt.path.length === 64) { msg.className = "mg-feedback ok"; msg.textContent = "👑 FULL 64-SQUARE KNIGHT'S TOUR!! LEGENDARY!"; }
         else if (!legal.length) { msg.className = "mg-feedback bad"; msg.textContent = `No jumps left at ${kt.path.length} squares — hit Undo or New Tour!`; }
-        else { msg.className = "mg-feedback"; msg.textContent = "Tap any green dot to jump!"; }
+        else { msg.className = "mg-feedback"; msg.textContent = "Tap a green dot to jump · Right-click drag to draw arrows!"; }
       }
       el.querySelectorAll("[data-mgkr]").forEach(sq => {
+        const r = Number(sq.dataset.mgkr), c = Number(sq.dataset.mgkc);
+        sq.addEventListener("contextmenu", e => e.preventDefault());
+        sq.addEventListener("mousedown", e => {
+          if (e.button === 2) {
+            kt.drag = { fr: r, fc: c, tr: r, tc: c, color: getAnnotColor(e) };
+            renderKtArrows();
+          }
+        });
+        sq.addEventListener("mouseenter", e => {
+          if (kt.drag && (e.buttons & 2)) {
+            kt.drag.tr = r;
+            kt.drag.tc = c;
+            kt.drag.color = getAnnotColor(e);
+            renderKtArrows();
+          }
+        });
+        sq.addEventListener("mouseup", e => {
+          if (e.button !== 2 || !kt.drag) return;
+          const { fr, fc } = kt.drag;
+          const color = getAnnotColor(e);
+          kt.drag = null;
+          if (fr === r && fc === c) {
+            const k = `${r},${c}`;
+            if (kt.highlights.get(k) === color) kt.highlights.delete(k);
+            else kt.highlights.set(k, color);
+            renderKnightBoard();
+          } else {
+            const k = `${fr},${fc}-${r},${c}`;
+            const prev = kt.arrows.get(k);
+            if (prev && prev.color === color) kt.arrows.delete(k);
+            else kt.arrows.set(k, { fr, fc, tr: r, tc: c, color });
+            renderKtArrows();
+          }
+        });
         sq.addEventListener("click", () => {
-          const r = Number(sq.dataset.mgkr), c = Number(sq.dataset.mgkc);
           if (!legalSet.has(`${r},${c}`)) return;
           kt.path.push([r, c]);
           if (kt.path.length > best.knight) { best.knight = kt.path.length; saveBest(); }
@@ -17059,6 +17143,7 @@
           renderKnightBoard();
         });
       });
+      renderKtArrows();
     }
 
     // 4. Piece Catch (Kids' Mode!)
@@ -17172,7 +17257,7 @@
       });
       document.getElementById("mgColLight")?.addEventListener("click", () => guessCol(true));
       document.getElementById("mgColDark")?.addEventListener("click", () => guessCol(false));
-      document.getElementById("mgKtNew")?.addEventListener("click", () => { kt.path = [randSq()]; renderKnightBoard(); });
+      document.getElementById("mgKtNew")?.addEventListener("click", () => { kt.path = [randSq()]; kt.arrows.clear(); kt.highlights.clear(); renderKnightBoard(); });
       document.getElementById("mgKtUndo")?.addEventListener("click", () => { if (kt.path.length > 1) { kt.path.pop(); renderKnightBoard(); } });
       document.querySelectorAll("#mgCatchPieces [data-mcp]").forEach(btn => {
         btn.addEventListener("click", () => {

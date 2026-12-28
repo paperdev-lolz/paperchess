@@ -2313,8 +2313,9 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .nav-tab.active {
-  background: linear-gradient(180deg, rgba(34, 197, 94, 0.22), rgba(34, 197, 94, 0.12));
-  box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.42), 0 2px 10px rgba(34, 197, 94, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  box-shadow: none;
 }
 
 /* Hairline inner elevation across surfaces */
@@ -4646,9 +4647,10 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   color: var(--text);
 }
 .pc-left-rail .nav-tab.active {
-  background: rgba(74, 222, 128, 0.12);
-  color: var(--green-bright);
-  border-left-color: var(--green-bright);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-left-color: transparent;
+  box-shadow: none;
 }
 .fomo-ad {
   position: relative;
@@ -5616,6 +5618,22 @@ body.myopia-mode .piece svg, body.myopia-mode .piece .piece-img { transform: sca
   background: rgba(74, 222, 128, 0.16);
   color: var(--green-bright);
   border: 1px solid rgba(74, 222, 128, 0.35);
+}
+.home-rec-quote {
+  flex: 1 1 200px;
+  margin-left: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-left: 3px solid #81b64c;
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+@media (max-width: 720px) {
+  .home-rec-quote { margin-left: 0; width: 100%; }
 }
 
 /* Daily Puzzle & Streak sidebar */
@@ -7040,6 +7058,71 @@ body.rail-collapsed .rail-sep { margin: 6px 6px; }
 .exp-w { background: #f1f5f9; }
 .exp-d { background: #64748b; }
 .exp-b { background: #1e2228; }
+
+/* ───── Knight's Tour Right-Click Arrow Overlay ───── */
+.mg-kt-wrap { position: relative; }
+.mg-arrow-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+.mg-sq-hl { box-shadow: inset 0 0 0 30px rgba(251, 191, 36, 0.36) !important; }
+
+/* ───── Crisp Monochrome SVG Icons on Left Rail (replaces emojis!) ───── */
+.pc-left-rail .nav-tab::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  font-size: 0 !important;
+}
+.pc-left-rail .nav-tab[data-view="bots"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><polygon points='6 4 20 12 6 20 6 4'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><polygon points='6 4 20 12 6 20 6 4'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="analyze"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3v18h18'/><path d='M7 15l4-4 4 3 5-6'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3v18h18'/><path d='M7 15l4-4 4 3 5-6'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="puzzles"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19.4 13a2 2 0 1 1 0 4H18v2a2 2 0 0 1-2 2h-2v-1.4a2 2 0 1 0-4 0V21H8a2 2 0 0 1-2-2v-2H4.6a2 2 0 1 1 0-4H6v-2a2 2 0 0 1 2-2h2V7.6a2 2 0 1 1 4 0V9h2a2 2 0 0 1 2 2v2h1.4Z'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19.4 13a2 2 0 1 1 0 4H18v2a2 2 0 0 1-2 2h-2v-1.4a2 2 0 1 0-4 0V21H8a2 2 0 0 1-2-2v-2H4.6a2 2 0 1 1 0-4H6v-2a2 2 0 0 1 2-2h2V7.6a2 2 0 1 1 4 0V9h2a2 2 0 0 1 2 2v2h1.4Z'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="learn"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 10L12 5 2 10l10 5 10-5z'/><path d='M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 10L12 5 2 10l10 5 10-5z'/><path d='M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="minigames"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='6' width='20' height='12' rx='4'/><path d='M6 12h4M8 10v4'/><circle cx='15.5' cy='11' r='1'/><circle cx='18' cy='13.5' r='1'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='6' width='20' height='12' rx='4'/><path d='M6 12h4M8 10v4'/><circle cx='15.5' cy='11' r='1'/><circle cx='18' cy='13.5' r='1'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="home"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5L12 3l9 7.5'/><path d='M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5L12 3l9 7.5'/><path d='M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="chess"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 20h14'/><path d='M7 20l2-7h6l2 7'/><path d='M8 13l-1-6h2v2h2V7h2v2h2V7h2l-1 6z'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 20h14'/><path d='M7 20l2-7h6l2 7'/><path d='M8 13l-1-6h2v2h2V7h2v2h2V7h2l-1 6z'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="news"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5z'/><path d='M17 9h3v10a2 2 0 0 1-2 2'/><path d='M8 9h5M8 13h5M8 17h3'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5z'/><path d='M17 9h3v10a2 2 0 0 1-2 2'/><path d='M8 9h5M8 13h5M8 17h3'/></svg>");
+}
+.pc-left-rail .nav-tab[data-view="download"]::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v12'/><path d='M7 10l5 5 5-5'/><path d='M5 20h14'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v12'/><path d='M7 10l5 5 5-5'/><path d='M5 20h14'/></svg>");
+}
 
 /* ───── Season 6.1: Offline Mode Banner & Locked Online Controls ───── */
 .offline-banner {
