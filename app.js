@@ -100,22 +100,38 @@
     return {
       isEnabled: () => enabled,
       toggle: () => { enabled = !enabled; return enabled; },
-      setPack: p => { pack = ["default", "arcade", "crisp", "soft"].includes(p) ? p : "default"; },
+      setPack: p => { pack = ["default", "mechanical", "retro", "meme", "arcade", "crisp", "soft"].includes(p) ? p : "default"; },
       getPack: () => pack,
       setCustomSounds: m => { customSounds = m && typeof m === "object" ? { ...m } : {}; },
       move() {
+        if (pack === "mechanical") { tone(1350, 0.032, "square", 0.06, 210); noise(0.025, 0.075, 2800); return; }
+        if (pack === "retro") { tone(440, 0.06, "square", 0.055, 620); return; }
+        if (pack === "meme") { tone(260, 0.11, "triangle", 0.11, 740); return; }
         const wave = pack === "arcade" ? "square" : (pack === "soft" ? "sine" : "triangle");
         const vol = pack === "soft" ? 0.055 : (pack === "crisp" ? 0.11 : 0.09);
         tone(pack === "arcade" ? 260 : 190, pack === "crisp" ? 0.045 : 0.06, wave, vol, pack === "arcade" ? 130 : 95);
         if (pack !== "soft") noise(0.03, pack === "crisp" ? 0.05 : 0.035, 1100);
       },
       capture() {
+        if (pack === "mechanical") { tone(1650, 0.045, "square", 0.08, 160); noise(0.05, 0.11, 3200); return; }
+        if (pack === "retro") { tone(520, 0.05, "sawtooth", 0.065, 180); tone(310, 0.07, "square", 0.06, 120, 0.04); return; }
+        if (pack === "meme") { tone(190, 0.16, "sawtooth", 0.1, 980); return; }
         const wave = pack === "arcade" ? "square" : (pack === "soft" ? "sine" : "triangle");
         tone(pack === "arcade" ? 320 : 240, 0.08, wave, pack === "soft" ? 0.07 : 0.11, 75);
         noise(0.06, pack === "soft" ? 0.03 : 0.07, 1900);
       },
-      castle() { tone(185, 0.055, "triangle", 0.08, 95, 0); tone(210, 0.055, "triangle", 0.08, 105, 0.09); },
-      check() { tone(pack === "arcade" ? 660 : 520, 0.12, pack === "arcade" ? "square" : "triangle", 0.075, 440); tone(780, 0.15, "sine", 0.055, 700, 0.03); },
+      castle() {
+        if (pack === "mechanical") { tone(1200, 0.03, "square", 0.06, 200, 0); tone(1450, 0.03, "square", 0.065, 220, 0.07); return; }
+        if (pack === "retro") { tone(330, 0.05, "square", 0.055, 440, 0); tone(440, 0.06, "square", 0.055, 660, 0.06); return; }
+        if (pack === "meme") { tone(300, 0.09, "triangle", 0.1, 520, 0); tone(420, 0.12, "triangle", 0.11, 880, 0.08); return; }
+        tone(185, 0.055, "triangle", 0.08, 95, 0); tone(210, 0.055, "triangle", 0.08, 105, 0.09);
+      },
+      check() {
+        if (pack === "mechanical") { tone(1900, 0.05, "square", 0.07, 420, 0); tone(2100, 0.07, "square", 0.06, 520, 0.05); return; }
+        if (pack === "retro") { tone(880, 0.08, "square", 0.06, 587, 0); tone(1174, 0.1, "square", 0.055, 880, 0.05); return; }
+        if (pack === "meme") { tone(760, 0.1, "sawtooth", 0.09, 260, 0); tone(920, 0.14, "triangle", 0.1, 180, 0.06); return; }
+        tone(pack === "arcade" ? 660 : 520, 0.12, pack === "arcade" ? "square" : "triangle", 0.075, 440); tone(780, 0.15, "sine", 0.055, 700, 0.03);
+      },
       badge(type) {
         if (playDataUrl(customSounds[type])) return;
         const w = pack === "arcade" ? "square" : (pack === "crisp" ? "triangle" : "sine");
@@ -199,8 +215,13 @@
   } catch {}
 
   function pieceSvg(code, overrideSet) {
-    const set = overrideSet || activePieceSet || "classic";
     const isW = code === code.toUpperCase();
+    const t = code.toLowerCase();
+    const slot = `${isW ? "w" : "b"}${t.toUpperCase()}`;
+    if (window.__pcCustomPieces && window.__pcCustomPieces[slot]) {
+      return `<img class="piece-img" src="${window.__pcCustomPieces[slot]}" alt="" draggable="false" />`;
+    }
+    const set = overrideSet || activePieceSet || "classic";
     const fill = set === "alpha"
       ? (isW ? "#ffffff" : "#0b0d12")
       : set === "neon"
@@ -220,7 +241,6 @@
       : set === "vintage"
         ? (isW ? "#cbb089" : "#6b4423")
         : (isW ? "#cbd5e1" : "#3a404a");
-    const t = code.toLowerCase();
 
     if (EXTERNAL_PIECE_SETS.includes(set)) {
       return `<img class="piece-img" src="pieces/${set}/${isW ? "w" : "b"}${t.toUpperCase()}.svg" alt="" draggable="false" />`;
@@ -4245,13 +4265,28 @@
     if (game && EngineHub.isWasmReady()) loadAndAnalyze(game.pgn, null);
   });
 
-  document.getElementById("evalSpark").addEventListener("click", e => {
-    if (!game) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    stopAutoPlay();
-    goToPly(Math.round(frac * game.moves.length), true);
-  });
+  (() => {
+    const svg = document.getElementById("evalSpark");
+    if (!svg) return;
+    let scrubbing = false;
+    const scrubTo = clientX => {
+      if (!game || !game.moves?.length) return;
+      const rect = svg.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      stopAutoPlay();
+      goToPly(Math.round(frac * game.moves.length), true);
+    };
+    svg.addEventListener("pointerdown", e => {
+      if (!game) return;
+      scrubbing = true;
+      try { svg.setPointerCapture(e.pointerId); } catch {}
+      scrubTo(e.clientX);
+    });
+    svg.addEventListener("pointermove", e => { if (scrubbing) scrubTo(e.clientX); });
+    const stopScrub = () => { scrubbing = false; };
+    svg.addEventListener("pointerup", stopScrub);
+    svg.addEventListener("pointercancel", stopScrub);
+  })();
 
   // Populate Sample Preset buttons
   const presetGrid = document.getElementById("presetGrid");
@@ -18051,15 +18086,25 @@
         const mine = (await mineRes.json()).clan;
         const all = (await allRes.json()).clans || [];
         if (mine) {
-          const membersHtml = (mine.members || []).map(m =>
-            `<div class="comm-row"><span>${m.online ? "🟢" : "⚪"} <strong>${escHtml(m.username)}</strong> <span style="font-size:10.5px;color:var(--text-muted);">(${m.role})</span></span><span>${m.elo_rapid} Elo</span></div>`
-          ).join("");
+          const isBoss = ["leader", "officer"].includes(mine.myRole);
+          const isLeader = mine.myRole === "leader";
+          const membersHtml = (mine.members || []).map(m => {
+            const canAct = isBoss && m.role !== "leader" && !(mine.myRole === "officer" && m.role === "officer");
+            const acts = canAct
+              ? ` <button type="button" class="btn" data-clan-kick="${m.id}" title="Kick" style="padding:2px 6px;font-size:10px;">✕</button>` +
+                (isLeader ? ` <button type="button" class="btn" data-clan-role="${m.id}" data-new-role="${m.role === "officer" ? "member" : "officer"}" style="padding:2px 6px;font-size:10px;">${m.role === "officer" ? "↓" : "↑"}</button>` : "")
+              : "";
+            return `<div class="comm-row"><span>${m.online ? "🟢" : "⚪"} <strong>${escHtml(m.username)}</strong> <span style="font-size:10.5px;color:var(--text-muted);">(${m.role})</span></span><span style="display:flex;align-items:center;gap:4px;">${m.elo_rapid} Elo${acts}</span></div>`;
+          }).join("");
           myBody.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
               <div><span style="font-size:20px;">${escHtml(mine.icon)}</span> <strong>${escHtml(mine.name)}</strong> <span class="utag" style="border-color:${escHtml(mine.colour)};">[${escHtml(mine.tag)}]</span></div>
-              <button type="button" class="btn" id="btnLeaveClan" style="padding:4px 9px;font-size:11px;">Leave</button>
+              <div style="display:flex;gap:5px;">
+                ${isBoss ? `<button type="button" class="btn" id="btnRegenClanCode" style="padding:4px 8px;font-size:10.5px;">↻ Code</button>` : ""}
+                <button type="button" class="btn" id="btnLeaveClan" style="padding:4px 9px;font-size:11px;">Leave</button>
+              </div>
             </div>
-            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">${escHtml(mine.description || "No description.")} · Avg Elo: <strong>${mine.avg_elo}</strong> · Code: <code>${escHtml(mine.invite_code)}</code></div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">${escHtml(mine.description || "No description.")} · Avg Elo: <strong>${mine.avg_elo}</strong> · Code: <code id="clanInviteCodeTxt">${escHtml(mine.invite_code)}</code></div>
             <div style="display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto;margin-bottom:8px;">${membersHtml}</div>
             <div id="clanChatLog" style="max-height:130px;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px;margin-bottom:6px;font-size:11.5px;"></div>
             <form id="clanChatForm" style="display:flex;gap:6px;">
@@ -18067,6 +18112,19 @@
               <button type="submit" class="btn accent" style="padding:6px 10px;font-size:11.5px;">Send</button>
             </form>
           `;
+          document.getElementById("btnRegenClanCode")?.addEventListener("click", async () => {
+            const r = await fetch(`/api/clans/${mine.id}/regen-code`, { method: "POST" });
+            const d = await r.json();
+            if (r.ok) { const el = document.getElementById("clanInviteCodeTxt"); if (el) el.textContent = d.invite_code; }
+          });
+          myBody.querySelectorAll("[data-clan-kick]").forEach(b => b.addEventListener("click", async () => {
+            await fetch(`/api/clans/${mine.id}/kick`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: Number(b.dataset.clanKick) }) });
+            loadClans();
+          }));
+          myBody.querySelectorAll("[data-clan-role]").forEach(b => b.addEventListener("click", async () => {
+            await fetch(`/api/clans/${mine.id}/role`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: Number(b.dataset.clanRole), role: b.dataset.newRole }) });
+            loadClans();
+          }));
           document.getElementById("btnLeaveClan")?.addEventListener("click", async () => {
             await fetch(`/api/clans/${mine.id}/leave`, { method: "POST" });
             loadClans();
@@ -18130,7 +18188,39 @@
       }
     }
 
-    // 6. Community: Tournaments
+    // 6. Community: Tournaments (+ live Lobby / Leaderboard / Start)
+    async function openTournamentLobby(code) {
+      const card = document.getElementById("trnLobbyCard");
+      if (!card) return;
+      try {
+        const r = await fetch(`/api/tournaments/${encodeURIComponent(code)}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        const t = d.tournament;
+        const me = typeof AuthApp !== "undefined" ? AuthApp.getUser?.() : null;
+        const isHost = me && me.id === t.created_by;
+        const playersHtml = (d.players || []).map((p, i) =>
+          `<div class="comm-row"><span><strong>#${i + 1} ${escHtml(p.username)}</strong></span><span>${p.score} pts (${p.wins}W/${p.draws}D/${p.losses}L)</span></div>`
+        ).join("") || `<div style="color:var(--text-muted);">No players yet.</div>`;
+        card.style.display = "block";
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div><strong>🏆 ${escHtml(t.name)}</strong> <span class="utag" style="font-size:9.5px;">${t.mode.toUpperCase()}</span> <span class="utag green" style="font-size:9.5px;">${escHtml(t.status)}</span> <code>${escHtml(t.code)}</code></div>
+            <div style="display:flex;gap:6px;">
+              ${isHost && t.status === "open" ? `<button type="button" class="btn accent" id="btnStartTrnLive" style="padding:4px 10px;font-size:11px;">▶ Start Tournament</button>` : ""}
+              <button type="button" class="btn" id="btnCloseTrnLobby" style="padding:4px 9px;font-size:11px;">Close</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;">${playersHtml}</div>
+        `;
+        document.getElementById("btnCloseTrnLobby")?.addEventListener("click", () => { card.style.display = "none"; });
+        document.getElementById("btnStartTrnLive")?.addEventListener("click", async () => {
+          await fetch(`/api/tournaments/${encodeURIComponent(t.code)}/start`, { method: "POST" });
+          openTournamentLobby(t.code);
+          loadTournaments();
+        });
+      } catch {}
+    }
     async function loadTournaments() {
       const box = document.getElementById("trnListBody");
       if (!box) return;
@@ -18141,13 +18231,18 @@
         box.innerHTML = list.length ? list.map(t => `
           <div class="comm-row">
             <div><strong>${escHtml(t.name)}</strong> <span class="utag" style="font-size:9.5px;">${t.mode.toUpperCase()}</span> <span style="font-size:11px;color:var(--text-muted);">${escHtml(t.tc)} · ${t.player_count} players · <code>${escHtml(t.code)}</code></span></div>
-            <button type="button" class="btn accent" data-trn-join="${escHtml(t.code)}" style="padding:4px 9px;font-size:11px;">Join</button>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="btn" data-trn-view="${escHtml(t.code)}" style="padding:4px 9px;font-size:11px;">Lobby</button>
+              <button type="button" class="btn accent" data-trn-join="${escHtml(t.code)}" style="padding:4px 9px;font-size:11px;">Join</button>
+            </div>
           </div>
         `).join("") : `<div style="color:var(--text-muted);">No tournaments yet — create one!</div>`;
+        box.querySelectorAll("[data-trn-view]").forEach(btn => btn.addEventListener("click", () => openTournamentLobby(btn.dataset.trnView)));
         box.querySelectorAll("[data-trn-join]").forEach(btn => {
           btn.addEventListener("click", async () => {
             await fetch(`/api/tournaments/${btn.dataset.trnJoin}/join`, { method: "POST" });
             loadTournaments();
+            openTournamentLobby(btn.dataset.trnJoin);
           });
         });
       } catch {
@@ -18283,7 +18378,53 @@
     function initTrapTrainer() {
       const listEl = document.getElementById("trapList");
       const badge = document.getElementById("trapProgressBadge");
+      const mini = document.getElementById("trapMiniBoard");
       if (!listEl) return;
+      let curTrap = null, trSel = null, trState = null;
+      const drawTrapBoard = () => {
+        if (!mini || !trState) return;
+        const html = [];
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const p = trState.board[r][c];
+          const isSel = trSel && trSel[0] === r && trSel[1] === c;
+          html.push(`<div class="home-mini-sq ${(r + c) % 2 === 0 ? "l" : "d"}" data-trr="${r}" data-trc="${c}" style="${isSel ? "box-shadow:inset 0 0 0 3px #facc15;" : ""}">${p ? pieceSvg(p) : ""}</div>`);
+        }
+        mini.innerHTML = html.join("");
+        mini.querySelectorAll("[data-trr]").forEach(sq => sq.addEventListener("click", () => {
+          if (!curTrap || !trState) return;
+          const r = Number(sq.dataset.trr), c = Number(sq.dataset.trc);
+          const fb = document.getElementById("trapFeedback");
+          if (!trSel) {
+            if (trState.board[r][c]) { trSel = [r, c]; drawTrapBoard(); }
+            return;
+          }
+          const [fr, fc] = trSel; trSel = null;
+          const uci = `${"abcdefgh"[fc]}${8 - fr}${"abcdefgh"[c]}${8 - r}`;
+          if (uci === curTrap.uci) {
+            const mv = uciToMove(generateLegalMoves(trState), uci);
+            if (mv) trState = makeMove(trState, mv);
+            try { Sound.badge("brilliant"); } catch {}
+            if (fb) { fb.style.color = "var(--green-bright)"; fb.textContent = `✓ Nailed it! (${uci.slice(0,2)}→${uci.slice(2,4)})`; }
+            trapDone.add(curTrap.id);
+            try { localStorage.setItem(TRAPS_DONE_KEY, JSON.stringify([...trapDone])); } catch {}
+            render();
+          } else {
+            try { Sound.badge("blunder"); } catch {}
+            if (fb) { fb.style.color = "#f87171"; fb.textContent = `✗ Not quite — try again! (Hint: ${curTrap.uci.slice(0,2)})`; }
+          }
+          drawTrapBoard();
+        }));
+      };
+      const loadTrap = tr => {
+        curTrap = tr; trSel = null; trState = fenToState(tr.fen);
+        const box = document.getElementById("trapActiveBox");
+        if (box) box.style.display = "block";
+        document.getElementById("trapActiveTitle").textContent = tr.title;
+        document.getElementById("trapActivePrompt").textContent = tr.prompt;
+        const fb = document.getElementById("trapFeedback");
+        if (fb) { fb.style.color = "var(--text-dim)"; fb.textContent = "Click a piece, then its destination square!"; }
+        drawTrapBoard();
+      };
       const render = () => {
         if (badge) badge.textContent = `${trapDone.size}/${TRAPS.length}`;
         listEl.innerHTML = TRAPS.map(t => `
@@ -18292,42 +18433,44 @@
             <div class="bot-card-info"><div class="bot-card-top"><span class="bot-card-name">${escHtml(t.title)}</span></div><div class="bot-card-bio">${escHtml(t.prompt)}</div></div>
           </button>
         `).join("");
-        listEl.querySelectorAll("[data-trap-id]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const tr = TRAPS.find(x => x.id === btn.dataset.trapId);
-            if (!tr) return;
-            const box = document.getElementById("trapActiveBox");
-            if (box) box.style.display = "block";
-            document.getElementById("trapActiveTitle").textContent = tr.title;
-            document.getElementById("trapActivePrompt").textContent = tr.prompt;
-            const fb = document.getElementById("trapFeedback");
-            if (fb) fb.textContent = `Key move: ${tr.uci.slice(0, 2)} → ${tr.uci.slice(2, 4)}`;
-            trapDone.add(tr.id);
-            try { localStorage.setItem(TRAPS_DONE_KEY, JSON.stringify([...trapDone])); } catch {}
-            render();
-          });
-        });
+        listEl.querySelectorAll("[data-trap-id]").forEach(btn => btn.addEventListener("click", () => {
+          const tr = TRAPS.find(x => x.id === btn.dataset.trapId);
+          if (tr) loadTrap(tr);
+        }));
       };
       render();
-      document.getElementById("btnTrapRetry")?.addEventListener("click", () => {
-        const fb = document.getElementById("trapFeedback"); if (fb) fb.textContent = "Ready — try again!";
-      });
+      document.getElementById("btnTrapRetry")?.addEventListener("click", () => { if (curTrap) loadTrap(curTrap); });
       document.getElementById("btnTrapNext")?.addEventListener("click", () => {
         const next = TRAPS.find(t => !trapDone.has(t.id)) || TRAPS[0];
-        listEl.querySelector(`[data-trap-id="${next.id}"]`)?.click();
+        loadTrap(next);
       });
     }
 
-    // 9. PGN Batch Import
+    // 9. PGN Batch Import (+ drag & drop .pgn file + live preview count)
     function initBatchPgn() {
       const btn = document.getElementById("btnBatchPgnImport");
       const inp = document.getElementById("batchPgnInput");
       const msg = document.getElementById("batchPgnMsg");
       if (!btn || !inp) return;
+      const splitPgns = raw => String(raw || "").trim().split(/\n(?=\[Event\s)/g).map(s => s.trim()).filter(Boolean);
+      const updatePreview = () => {
+        const parts = splitPgns(inp.value);
+        if (msg) msg.textContent = parts.length ? `Preview: ${parts.length} game(s) detected.` : "";
+      };
+      inp.addEventListener("input", updatePreview);
+      inp.addEventListener("dragover", e => { e.preventDefault(); });
+      inp.addEventListener("drop", e => {
+        const f = e.dataTransfer?.files?.[0];
+        if (!f || !/\.pgn$/i.test(f.name)) return;
+        e.preventDefault();
+        const r = new FileReader();
+        r.onload = () => { inp.value = String(r.result || ""); updatePreview(); };
+        r.readAsText(f);
+      });
       btn.addEventListener("click", () => {
         const raw = (inp.value || "").trim();
         if (!raw) { if (msg) msg.textContent = "Paste one or more PGNs first."; return; }
-        const parts = raw.split(/\n(?=\[Event\s)/g).map(s => s.trim()).filter(Boolean);
+        const parts = splitPgns(raw);
         let saved = 0, skipped = 0;
         const folder = (document.getElementById("batchPgnFolder")?.value || "Imported").trim();
         let store = [];
@@ -18341,28 +18484,76 @@
       });
     }
 
-    // 10. Replay Export (PNG snapshot + WebM via MediaRecorder)
+    // 10. Replay Export (real analysed game WebM via MediaRecorder + PNG snapshot fallback!)
     function initReplayExport() {
-      document.getElementById("btnExportReplay")?.addEventListener("click", () => {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = 512; canvas.height = 512;
-          const ctx = canvas.getContext("2d");
-          for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-            ctx.fillStyle = (r + c) % 2 === 0 ? "#eeeed2" : "#769656";
-            ctx.fillRect(c * 64, r * 64, 64, 64);
+      const UNI = { K:"♔", Q:"♕", R:"♖", B:"♗", N:"♘", P:"♙", k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+      const drawBoardFrame = (ctx, st, label) => {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#eeeed2" : "#769656";
+          ctx.fillRect(c * 64, r * 64, 64, 64);
+          const p = st?.board?.[r]?.[c];
+          if (p) {
+            ctx.font = "44px serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = p === p.toUpperCase() ? "#fff" : "#111";
+            ctx.strokeStyle = p === p.toUpperCase() ? "#111" : "#fff";
+            ctx.lineWidth = 1.5;
+            const ch = UNI[p] || p;
+            ctx.strokeText(ch, c * 64 + 32, r * 64 + 34);
+            ctx.fillText(ch, c * 64 + 32, r * 64 + 34);
           }
-          ctx.fillStyle = "rgba(0,0,0,0.65)";
-          ctx.fillRect(0, 470, 512, 42);
-          ctx.fillStyle = "#fff";
-          ctx.font = "bold 16px sans-serif";
-          ctx.fillText("PaperChess Replay Snapshot · Stockfish 19 Lite", 18, 497);
-          const a = document.createElement("a");
-          a.download = "paperchess-replay.png";
-          a.href = canvas.toDataURL("image/png");
-          a.click();
-          if (typeof showSettingsToast === "function") showSettingsToast("Replay snapshot exported!");
-        } catch {}
+        }
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        ctx.fillRect(0, 512, 512, 44);
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "left";
+        ctx.font = "bold 15px sans-serif";
+        ctx.fillText(label, 14, 534);
+      };
+      document.getElementById("btnExportReplay")?.addEventListener("click", async () => {
+        const btn = document.getElementById("btnExportReplay");
+        const canvas = document.createElement("canvas");
+        canvas.width = 512; canvas.height = 556;
+        const ctx = canvas.getContext("2d");
+        const frames = (typeof game !== "undefined" && game?.states?.length)
+          ? game.states.map((st, i) => ({ st, lbl: i === 0 ? "Starting Position · PaperChess" : `${game.moves[i - 1]?.san || ""} (${game.moves[i - 1]?.badge || ""}) · Move ${i}/${game.moves.length}` }))
+          : [{ st: createStartState(), lbl: "PaperChess Replay Snapshot" }];
+
+        if (typeof MediaRecorder !== "undefined" && canvas.captureStream && frames.length > 1) {
+          const origHtml = btn ? btn.innerHTML : "";
+          try {
+            const stream = canvas.captureStream(4);
+            const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm" });
+            const chunks = [];
+            rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+            rec.onstop = () => {
+              const blob = new Blob(chunks, { type: "video/webm" });
+              const a = document.createElement("a");
+              a.download = "paperchess-replay.webm";
+              a.href = URL.createObjectURL(blob);
+              a.click();
+              if (btn) btn.innerHTML = origHtml;
+              if (typeof showSettingsToast === "function") showSettingsToast("WebM replay exported!");
+            };
+            rec.start();
+            for (let i = 0; i < Math.min(frames.length, 60); i++) {
+              drawBoardFrame(ctx, frames[i].st, frames[i].lbl);
+              if (btn) btn.textContent = `🎬 ${Math.round(((i + 1) / Math.min(frames.length, 60)) * 100)}%`;
+              await new Promise(r => setTimeout(r, 220));
+            }
+            rec.stop();
+            return;
+          } catch { if (btn) btn.innerHTML = origHtml; }
+        }
+        // PNG snapshot fallback
+        const cur = frames[Math.min(frames.length - 1, currentPly || 0)] || frames[0];
+        drawBoardFrame(ctx, cur.st, cur.lbl);
+        const a = document.createElement("a");
+        a.download = "paperchess-replay.png";
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        if (typeof showSettingsToast === "function") showSettingsToast("PNG replay snapshot exported!");
       });
     }
 
@@ -18376,6 +18567,13 @@
       let curSlot = null;
       let packs = {};
       try { packs = JSON.parse(localStorage.getItem(CUSTOM_PIECES_KEY) || "{}"); } catch {}
+      window.__pcCustomPieces = packs;
+      const refreshBoards = () => {
+        try { if (typeof renderBoard === "function") renderBoard(); } catch {}
+        try { if (typeof BotsGame !== "undefined") BotsGame.refreshPieces?.(); } catch {}
+        try { if (typeof LearnApp !== "undefined") LearnApp.refreshPieces?.(); } catch {}
+        try { window.HomeApp?.refreshBoards?.(); } catch {}
+      };
       const render = () => {
         grid.innerHTML = SLOTS.map(s => `<button type="button" class="btn" data-cp-slot="${s}" style="padding:6px 2px;font-size:10.5px;${packs[s] ? "border-color:#4ade80;" : ""}">${packs[s] ? "✓ " : ""}${s}</button>`).join("");
         grid.querySelectorAll("[data-cp-slot]").forEach(b => b.addEventListener("click", () => { curSlot = b.dataset.cpSlot; fileInp.click(); }));
@@ -18389,9 +18587,11 @@
           const reader = new FileReader();
           reader.onload = () => {
             packs[match] = reader.result;
+            window.__pcCustomPieces = packs;
             try { localStorage.setItem(CUSTOM_PIECES_KEY, JSON.stringify(packs)); } catch {}
             if (msg) msg.textContent = `Uploaded custom ${match}!`;
             render();
+            refreshBoards();
           };
           reader.readAsDataURL(f);
         });
@@ -18399,9 +18599,11 @@
       });
       document.getElementById("btnResetCustomPieces")?.addEventListener("click", () => {
         packs = {};
+        window.__pcCustomPieces = packs;
         try { localStorage.removeItem(CUSTOM_PIECES_KEY); } catch {}
         if (msg) msg.textContent = "Reset to default pieces.";
         render();
+        refreshBoards();
       });
     }
 
@@ -18486,9 +18688,14 @@
         else if (e.key === "Escape" && document.body.classList.contains("zen-mode")) setZen(false);
       });
 
-      // Sound pack preview
+      // Sound pack change + preview
+      document.getElementById("setSoundPack")?.addEventListener("change", e => {
+        try { Sound.setPack(e.target.value); } catch {}
+      });
       document.getElementById("btnPreviewSound")?.addEventListener("click", () => {
-        previewSoundPack(document.getElementById("setSoundPack")?.value || "default");
+        const p = document.getElementById("setSoundPack")?.value || "default";
+        try { Sound.setPack(p); } catch {}
+        previewSoundPack(p);
       });
 
       // Streak notifications

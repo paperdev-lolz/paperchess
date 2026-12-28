@@ -2484,7 +2484,11 @@ select:focus-visible {
   border-color: var(--green-bright);
   box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.16);
 }
-/* ───── Parental Controls ───── */
+#evalSpark {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
 body.pc-no-chat #onlineChatWrap { display: none !important; }
 body.pc-no-online [data-playmode="online"],
 body.pc-no-online #onlineConfigBox,
