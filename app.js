@@ -16946,6 +16946,8 @@
         html.push(`<div class="home-mini-sq ${isLightSq(r, c) ? "l" : "d"}" data-mgcr="${r}" data-mgcc="${c}">${lbl}</div>`);
       }
       el.innerHTML = html.join("");
+      if (!window.__mgCoordAnn) window.__mgCoordAnn = { arrows: new Map(), highlights: new Map(), drag: null };
+      bindMgBoardAnn(el, "mgCoordArrowSvg", window.__mgCoordAnn, () => !!coord.flipped);
       el.querySelectorAll("[data-mgcr]").forEach(sq => {
         sq.addEventListener("click", () => {
           const r = Number(sq.dataset.mgcr), c = Number(sq.dataset.mgcc);
@@ -17018,6 +17020,63 @@
       renderColStats();
     }
 
+    function bindMgBoardAnn(boardEl, svgId, st, getFlipped) {
+      const flipped = () => (typeof getFlipped === "function" ? !!getFlipped() : false);
+      const rcVis = (r, c) => (flipped() ? [7 - r, 7 - c] : [r, c]);
+      const paintHl = () => {
+        boardEl.querySelectorAll(".home-mini-sq").forEach(sq => {
+          const r = Number(sq.dataset.mgcr ?? sq.dataset.mgmr);
+          const c = Number(sq.dataset.mgcc ?? sq.dataset.mgmc);
+          const col = st.highlights.get(`${r},${c}`);
+          sq.style.boxShadow = col ? `inset 0 0 0 999px ${(ANNOT_COLORS[col] || ANNOT_COLORS.amber).hl}` : "";
+        });
+      };
+      const paintArr = () => {
+        const svg = document.getElementById(svgId);
+        if (!svg) return;
+        const items = [];
+        for (const a of st.arrows.values()) {
+          const [fr, fc] = rcVis(a.fr, a.fc), [tr, tc] = rcVis(a.tr, a.tc);
+          items.push(buildKtArrowSvg(fr, fc, tr, tc, a.color || "green", false));
+        }
+        if (st.drag && (st.drag.fr !== st.drag.tr || st.drag.fc !== st.drag.tc)) {
+          const [fr, fc] = rcVis(st.drag.fr, st.drag.fc), [tr, tc] = rcVis(st.drag.tr, st.drag.tc);
+          items.push(buildKtArrowSvg(fr, fc, tr, tc, st.drag.color, true));
+        }
+        svg.innerHTML = `<defs><filter id="${svgId}Shadow" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#000" flood-opacity="0.45"/></filter></defs><g filter="url(#${svgId}Shadow)">${items.join("")}</g>`;
+      };
+      boardEl.querySelectorAll(".home-mini-sq").forEach(sq => {
+        const r = Number(sq.dataset.mgcr ?? sq.dataset.mgmr);
+        const c = Number(sq.dataset.mgcc ?? sq.dataset.mgmc);
+        sq.addEventListener("contextmenu", e => e.preventDefault());
+        sq.addEventListener("mousedown", e => {
+          if (e.button === 2) { st.drag = { fr: r, fc: c, tr: r, tc: c, color: getAnnotColor(e) }; paintArr(); }
+        });
+        sq.addEventListener("mouseenter", e => {
+          if (st.drag && (e.buttons & 2)) { st.drag.tr = r; st.drag.tc = c; st.drag.color = getAnnotColor(e); paintArr(); }
+        });
+        sq.addEventListener("mouseup", e => {
+          if (e.button !== 2 || !st.drag) return;
+          const { fr, fc } = st.drag;
+          const color = getAnnotColor(e);
+          st.drag = null;
+          if (fr === r && fc === c) {
+            const k = `${r},${c}`;
+            if (st.highlights.get(k) === color) st.highlights.delete(k);
+            else st.highlights.set(k, color);
+            paintHl();
+          } else {
+            const k = `${fr},${fc}-${r},${c}`;
+            const prev = st.arrows.get(k);
+            if (prev && prev.color === color) st.arrows.delete(k);
+            else st.arrows.set(k, { fr, fc, tr: r, tc: c, color });
+            paintArr();
+          }
+        });
+      });
+      paintHl();
+      paintArr();
+    }
     // 3. Knight's Tour (+ Full Board-Parity Right-Click Arrows & Highlights!)
     const KNIGHT_DIRS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
     let kt = { path: [[4, 4]], arrows: new Map(), highlights: new Map(), drag: null };
@@ -17188,6 +17247,8 @@
         html.push(`<div class="home-mini-sq ${isLightSq(r, c) ? "l" : "d"}" data-mgmr="${r}" data-mgmc="${c}">${inner}</div>`);
       }
       el.innerHTML = html.join("");
+      if (!window.__mgCatchAnn) window.__mgCatchAnn = { arrows: new Map(), highlights: new Map(), drag: null };
+      bindMgBoardAnn(el, "mgCatchArrowSvg", window.__mgCatchAnn, () => false);
       el.querySelectorAll("[data-mgmr]").forEach(sq => {
         sq.addEventListener("click", () => {
           const r = Number(sq.dataset.mgmr), c = Number(sq.dataset.mgmc);
