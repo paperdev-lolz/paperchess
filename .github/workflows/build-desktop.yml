@@ -1,0 +1,42 @@
+name: Build PaperChess Desktop (Rust Tauri)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "desktop/src-tauri -> target"
+      - name: Sync offline web bundle
+        run: node desktop/sync-web.mjs
+      - name: Build Tauri desktop binary
+        working-directory: desktop/src-tauri
+        run: cargo build --release
+      - name: Copy release binary
+        shell: pwsh
+        run: Copy-Item "desktop/src-tauri/target/release/paperchess-desktop.exe" "PaperChess-Windows-x64.exe"
+      - name: Upload PaperChess.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaperChess-Windows-x64
+          path: PaperChess-Windows-x64.exe
+      - name: Publish GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: PaperChess-Windows-x64.exe
+          generate_release_notes: true

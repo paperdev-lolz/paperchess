@@ -1,6 +1,35 @@
 (() => {
   "use strict";
 
+  // ── Desktop (Tauri Rust) Bridge: offline bundle on disk + live /api & /ws when online! ──
+  const IS_DESKTOP_APP = Boolean(
+    window.__TAURI_INTERNALS__ ||
+    location.protocol === "tauri:" ||
+    location.hostname === "tauri.localhost"
+  );
+  const REMOTE_API_ORIGIN = "https://paperchess.onrender.com";
+  if (IS_DESKTOP_APP) {
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (typeof input === "string" && input.startsWith("/api/")) {
+        return _origFetch(REMOTE_API_ORIGIN + input, init);
+      }
+      return _origFetch(input, init);
+    };
+    const _OrigWS = window.WebSocket;
+    window.WebSocket = function (url, protocols) {
+      const target = (typeof url === "string" && /^wss?:\/\/(?:tauri\.localhost|localhost|127\.0\.0\.1)?\/ws/i.test(url))
+        ? REMOTE_API_ORIGIN.replace(/^http/, "ws") + "/ws"
+        : url;
+      return protocols !== undefined ? new _OrigWS(target, protocols) : new _OrigWS(target);
+    };
+    window.WebSocket.prototype = _OrigWS.prototype;
+    window.WebSocket.OPEN = _OrigWS.OPEN;
+    window.WebSocket.CLOSED = _OrigWS.CLOSED;
+    window.WebSocket.CLOSING = _OrigWS.CLOSING;
+    window.WebSocket.CONNECTING = _OrigWS.CONNECTING;
+  }
+
   /* ══════════════════════════════════════════════════════════════
      1. WEBAUDIO SOUND SYNTHESIZER (zero external files)
      ══════════════════════════════════════════════════════════════ */
@@ -570,7 +599,7 @@
         }
       }
 
-      if (!found) throw new Error(`Illegal or unrecognized move: "${rawTok}" at move ${state.fullmove}`);
+      if (!found) throw new Error(`Illegal or unrecognised move: "${rawTok}" at move ${state.fullmove}`);
       const san = moveToSan(state, found, legal);
       const next = applyMoveFast(state, found);
       moves.push({ ...found, san, color: state.turn, nextState: next, prevState: state });
@@ -2005,32 +2034,67 @@
       return targets;
     }
 
+    // Quick lookahead guard: skip calling a capture/fork "free" if taking it walks straight into mate-in-1 or mate-in-2!
+    function replyWalksIntoMate(stateAfterReply) {
+      const moverReplies = generateLegalMoves(stateAfterReply);
+      for (const mr of moverReplies) {
+        const afterMr = applyMoveFast(stateAfterReply, mr);
+        if (!inCheck(afterMr.board, afterMr.turn)) continue;
+        const oppAfter = generateLegalMoves(afterMr);
+        if (!oppAfter.length) return 1; // Mate in 1!
+        if (oppAfter.length <= 5) {
+          const forcedM2 = oppAfter.every(or => {
+            const afterOr = applyMoveFast(afterMr, or);
+            return generateLegalMoves(afterOr).some(m2 => {
+              const a2 = applyMoveFast(afterOr, m2);
+              if (!inCheck(a2.board, a2.turn)) return false;
+              return !generateLegalMoves(a2).length;
+            });
+          });
+          if (forcedM2) return 2; // Forced mate in 2!
+        }
+      }
+      return 0;
+    }
+
     // Detect exact sacrificed / hanging piece + opponent fork threats right after this move!
     let sacPiece = piece;
     let bestSacVal = 0;
     let hangInfo = null;
     let oppFork = null;
+    const isMoverActuallyWinning = (m.isMate && (m.color === "w" ? m.evalWhite > 0 : m.evalWhite < 0))
+      || (m.color === "w" ? m.evalWhite >= 200 : m.evalWhite <= -200);
+    const sfTopReplyUci = m.topLines?.[0]?.firstUci || null;
     for (const rm of oppReplies) {
+      const rmUci = `${idxToSq(rm.fr, rm.fc)}${idxToSq(rm.tr, rm.tc)}${rm.promo || ""}`;
+      const afterOpp = applyMoveFast(m.nextState, rm);
+      // Skip poisoned captures/forks that walk straight into forced mate (or happen when mover is actually winning/sacrificing!)
+      const mateTrap = (rm.captured || !oppFork) ? replyWalksIntoMate(afterOpp) : 0;
+      // Also skip if Stockfish's own top reply is a totally different move (e.g. capture walks into mate-in-3+!)
+      const isRefutedBySf = !!sfTopReplyUci && rmUci !== sfTopReplyUci;
       // Exact hanging piece check
-      if (rm.captured && rm.captured.toLowerCase() !== "k" && rm.captured.toLowerCase() !== "p") {
+      if (!mateTrap && !isMoverActuallyWinning && !isRefutedBySf && rm.captured && rm.captured.toLowerCase() !== "k" && rm.captured.toLowerCase() !== "p") {
         const vv = VAL[rm.captured.toLowerCase()] || 0;
         const av = VAL[rm.piece.toLowerCase()] || 0;
         const def = isSquareAttacked(m.nextState.board, rm.tr, rm.tc, m.color);
         const gain = def ? (vv - av) : vv;
         if (vv >= 300 && gain >= 180 && vv > bestSacVal) {
-          bestSacVal = vv;
-          sacPiece = PNAME[rm.captured.toLowerCase()] || piece;
-          hangInfo = {
-            victim: sacPiece,
-            sq: idxToSq(rm.tr, rm.tc),
-            bySan: moveToSan(m.nextState, rm, oppReplies),
-            free: !def
-          };
+          // Also check if Stockfish's own best reply line disagrees (only skip if SF doesn't lose material to this capture)
+          const moveLossCp = Number(m.lossCp || 0);
+          if (moveLossCp >= 100 || ["blunder", "worst", "mistake", "miss"].includes(m.badge)) {
+            bestSacVal = vv;
+            sacPiece = PNAME[rm.captured.toLowerCase()] || piece;
+            hangInfo = {
+              victim: sacPiece,
+              sq: idxToSq(rm.tr, rm.tc),
+              bySan: moveToSan(m.nextState, rm, oppReplies),
+              free: !def
+            };
+          }
         }
       }
       // Check if opponent reply is a fork attacking 2+ of our valuable pieces (e.g., king+rook, queen+bishop, etc.)
-      if (!oppFork) {
-        const afterOpp = applyMoveFast(m.nextState, rm);
+      if (!oppFork && !mateTrap) {
         const oppAtkType = rm.piece.toLowerCase();
         const oppAtkVal = VAL[oppAtkType] || 0;
         const forkSqDefended = isSquareAttacked(afterOpp.board, rm.tr, rm.tc, enemyCol);
@@ -2667,11 +2731,12 @@
       let out = text
         // Strip leading move numbers ("1. Nf7" -> "Nf7", "14... Qxd8" -> "Qxd8")
         .replace(/\b\d+\.(\.\.)?\s*/g, "")
-        // Clean eval labels
-        .replace(/\+M(\d+)/g, "mate in $1")
-        .replace(/-M(\d+)/g, "minus mate in $1")
-        .replace(/\+(\d+\.\d+)/g, "plus $1")
-        .replace(/-(\d+\.\d+)/g, "minus $1")
+        // Skip eval bar readouts & eval swings aloud (e.g. "(+1.4 → -6.0)", "+0.2", "-M3", "(#4)")
+        .replace(/\(\s*(?:[+\-−]?\s*(?:M\d+|\d+\.\d+)|#\d+)(?:\s*(?:→|->|to)\s*(?:[+\-−]?\s*(?:M\d+|\d+\.\d+)|#\d+))?\s*\)/gi, " ")
+        .replace(/[+\-−]?\bM\d+\b/g, " ")
+        .replace(/[+\-−]\d+\.\d+/g, " ")
+        .replace(/\(\s*\)/g, " ")
+        .replace(/→|->/g, " ")
         // Castling
         .replace(/\bO-O-O(#|\+)?(?![a-zA-Z0-9])/g, (_, suf) => "castles queenside" + (suf === "#" ? " checkmate" : suf === "+" ? " with check" : ""))
         .replace(/\bO-O(#|\+)?(?![a-zA-Z0-9])/g, (_, suf) => "castles kingside" + (suf === "#" ? " checkmate" : suf === "+" ? " with check" : ""))
@@ -2714,8 +2779,17 @@
     }
 
     let speakSeq = 0;
+    let activeResolve = null;
+    function resolveActive() {
+      if (activeResolve) {
+        const fn = activeResolve;
+        activeResolve = null;
+        fn();
+      }
+    }
     function stop() {
       speakSeq++;
+      resolveActive();
       try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch {}
       try { if (curAudio) { curAudio.pause(); curAudio.currentTime = 0; curAudio = null; } } catch {}
     }
@@ -2792,9 +2866,8 @@
       return { paper, shrimp, levy, maggy };
     }
 
-    function speakBrowser(text, coachId, avatarEl) {
-      if (!window.speechSynthesis) return;
-      stop();
+    function speakBrowser(text, coachId, avatarEl, onDone) {
+      if (!window.speechSynthesis) { onDone?.(); return; }
       const mySeq = speakSeq;
       const u = new SpeechSynthesisUtterance(text);
       const appLang = window.PaperChessI18n?.getLang ? window.PaperChessI18n.getLang() : "en-GB";
@@ -2824,13 +2897,22 @@
         u.rate = isScream ? 1.10 : 1.00;
         u.pitch = isScream ? 1.08 : 1.00;
       }
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+        if (avatarEl) avatarEl.classList.remove("talking");
+        onDone?.();
+      };
+      const safetyTimer = setTimeout(finish, Math.min(18000, Math.max(2500, text.length * 140)));
       u.onstart = () => { if (avatarEl) { clearTimeout(avatarEl._talkTimer); avatarEl.classList.add("talking"); } };
-      u.onend = u.onerror = () => { if (avatarEl) avatarEl.classList.remove("talking"); };
+      u.onend = u.onerror = finish;
       // Short defer after cancel() + resume() avoids Chromium's notorious dropped/glitched speech bug
       setTimeout(() => {
-        if (mySeq !== speakSeq) return;
+        if (mySeq !== speakSeq) { finish(); return; }
         try { window.speechSynthesis.resume(); } catch {}
-        try { window.speechSynthesis.speak(u); } catch {}
+        try { window.speechSynthesis.speak(u); } catch { finish(); }
       }, 25);
     }
 
@@ -2839,46 +2921,68 @@
       const text = stripHtml(htmlOrText);
       if (!text) return;
       stop();
-      if (backend === "local") {
-        try {
-          const res = await fetch("/api/tts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text, coach: coachId })
-          });
-          if (res.ok) {
-            const blob = await res.blob();
-            const url = URL.createObjectURL(blob);
-            const audio = new Audio(url);
-            curAudio = audio;
-            const isScream = /RO{3,}K|QUE{3,}N|BISHO{3,}P|KNII{3,}GHT|OH MY GOD|CHECKMATE IN|NO{3,}|IT'S OVER|STOP THE STREAM|MY VOICE IS GONE|DANGER LEVELS|FAMILY FORK|LOUDEST HISS|MEOWWW/i.test(text);
-            // Boost Local Neural TTS beyond 100% safely via Web Audio GainNode + limiter
-            try {
-              const AC = window.AudioContext || window.webkitAudioContext;
-              if (AC) {
-                const ac = new AC();
-                const src = ac.createMediaElementSource(audio);
-                const gain = ac.createGain();
-                gain.gain.value = isScream ? 4.0 : 2.2;
-                const comp = ac.createDynamicsCompressor();
-                comp.threshold.value = -6;
-                comp.ratio.value = 10;
-                src.connect(gain).connect(comp).connect(ac.destination);
-              }
-            } catch {}
-            audio.onplay = () => { if (avatarEl) { clearTimeout(avatarEl._talkTimer); avatarEl.classList.add("talking"); } };
-            audio.onended = audio.onerror = () => {
-              URL.revokeObjectURL(url);
-              if (avatarEl) avatarEl.classList.remove("talking");
-              if (curAudio === audio) curAudio = null;
-            };
-            await audio.play();
-            return;
-          }
-        } catch {}
-        // Graceful fallback to Browser Speech if local neural server isn't running!
-      }
-      speakBrowser(text, coachId, avatarEl);
+      const mySeq = speakSeq;
+      return new Promise(async resolve => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          if (activeResolve === finish) activeResolve = null;
+          resolve();
+        };
+        activeResolve = finish;
+        if (backend === "local") {
+          try {
+            const res = await fetch("/api/tts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text, coach: coachId })
+            });
+            if (mySeq !== speakSeq) { finish(); return; }
+            if (res.ok) {
+              const blob = await res.blob();
+              if (mySeq !== speakSeq) { finish(); return; }
+              const url = URL.createObjectURL(blob);
+              const audio = new Audio(url);
+              curAudio = audio;
+              const isScream = /RO{3,}K|QUE{3,}N|BISHO{3,}P|KNII{3,}GHT|OH MY GOD|CHECKMATE IN|NO{3,}|IT'S OVER|STOP THE STREAM|MY VOICE IS GONE|DANGER LEVELS|FAMILY FORK|LOUDEST HISS|MEOWWW/i.test(text);
+              // Boost Local Neural TTS beyond 100% safely via Web Audio GainNode + limiter
+              try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) {
+                  const ac = new AC();
+                  const src = ac.createMediaElementSource(audio);
+                  const gain = ac.createGain();
+                  gain.gain.value = isScream ? 4.0 : 2.2;
+                  const comp = ac.createDynamicsCompressor();
+                  comp.threshold.value = -6;
+                  comp.ratio.value = 10;
+                  src.connect(gain).connect(comp).connect(ac.destination);
+                }
+              } catch {}
+              const safetyTimer = setTimeout(() => {
+                URL.revokeObjectURL(url);
+                if (avatarEl) avatarEl.classList.remove("talking");
+                if (curAudio === audio) curAudio = null;
+                finish();
+              }, Math.min(20000, Math.max(3000, text.length * 160)));
+              audio.onplay = () => { if (avatarEl) { clearTimeout(avatarEl._talkTimer); avatarEl.classList.add("talking"); } };
+              audio.onended = audio.onerror = () => {
+                clearTimeout(safetyTimer);
+                URL.revokeObjectURL(url);
+                if (avatarEl) avatarEl.classList.remove("talking");
+                if (curAudio === audio) curAudio = null;
+                finish();
+              };
+              await audio.play();
+              return;
+            }
+          } catch {}
+          // Graceful fallback to Browser Speech if local neural server isn't running!
+        }
+        if (mySeq !== speakSeq) { finish(); return; }
+        speakBrowser(text, coachId, avatarEl, finish);
+      });
     }
 
     async function checkLocalStatus() {
@@ -3544,8 +3648,25 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v6.0.1";
+  const NEWS_VER = "v6.1.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v6.1.0",
+      date: "Dec 28, 2026",
+      kind: "feature",
+      title: "Offline Rust Desktop App (.exe), Installable PWA, Chess960 vs Bots & Pro OTB Clock!",
+      items: [
+        "<strong>🦀 Native Rust Desktop App (<code>Tauri v2</code>, Offline + Online):</strong> Added <strong>PaperChess-Windows-x64.exe</strong> bundled completely offline with <strong>Stockfish 19 Lite NNUE</strong>, all 48 piece SVGs, zero Chrome bar, dark espresso window chrome, and crisp native crown <code>.ico</code> icon — plus automatic online routing for accounts, Chess.com/Lichess import, and multiplayer via <strong>GitHub Actions Releases</strong>.",
+        "<strong>⬇️ Download Hub (<code>/download</code>) &amp; 100% Offline PWA:</strong> Added a Home-style Download tab with <strong>1-click Android/Desktop PWA install</strong>, live phone preview synced to your board theme/pieces, direct <strong>Windows <code>.exe</code></strong> download link, real <code>.png</code>/<code>.ico</code> crown icons, dark espresso title bar syncing, and a <strong>63-asset Service Worker precache (3.63 MB)</strong> including full SF19 Lite WASM.",
+        "<strong>📡 Live Offline Mode &amp; Smart Locks:</strong> Real <code>/api/auth/me</code> reachability detection pauses only online-only controls (<em>Play Online</em>, <em>Start Game</em>, <em>Save</em>, <em>Share</em>, <em>Bug Report</em>, <em>External Import</em>) with a clean amber banner while keeping <strong>SF19 Lite, 56 Bots, Puzzles, Learn, Scanner, Builder &amp; OTB Clock</strong> 100% unlocked offline.",
+        "<strong>🎲 Chess960 &amp; Custom Positions vs. ALL 56 Bots:</strong> Beat 3500 Elo CPU with <strong>31 Queens</strong> (<code>+239</code>!) or shuffle Fischer Random directly in <strong>Play → Bots</strong> — with automatic opening-book skipping, full <code>[SetUp \"1\"]</code>/<code>[FEN]</code> export to <strong>Analyse</strong>, and 1-click <strong>🤖 Play vs Bot</strong> inside <strong>Chess → Position Builder</strong>.",
+        "<strong>🧱 Dedicated Position Builder (+ Scan Board) in Chess Hub:</strong> Moved Position Builder to <strong>♟ Chess</strong> with a 14-slot piece palette (fixed single-letter FEN SVGs!), castling toggles, presets (incl. <em>Lucena</em>), <strong>📷 Scan Board</strong>, <strong>⚡ Analyse w/ SF19 →</strong>, and <strong>👥 Pass &amp; Play</strong>.",
+        "<strong>⏱ Pro OTB Chess Clock (Chess.com Chess Clock Retired):</strong> Added <strong>Fullscreen Mobile Mode</strong> (<code>100dvh</code> + safe-area), <strong>Simple Delay</strong>, <strong>Bronstein Delay</strong>, <strong>Asymmetric Time Odds</strong>, toggleable <strong>⚔ Armageddon</strong> (<code>5+0</code> vs <code>4+0</code>), and <strong>Multi-Stage Classical Controls</strong> (<code>After X moves → +Y min</code>).",
+        "<strong>📚 Doubled Chess Hub Rules (14) &amp; Terms (64) + Slide-Out Deep Dive Drawer:</strong> Click any Rule or Term to slide out a rich Deep Dive + Quick Tip panel with <code>← Prev</code> / <code>Next →</code> and keyboard navigation.",
+        "<strong>🎨 Unified Home-Grade Refresh &amp; Eval-Bar Progress:</strong> Matched <strong>Play, Analyse, Puzzles, Learn, Chess &amp; News</strong> to Home's olive-emerald 3D CTAs, logo &amp; surfaces; replaced the old green progress bar with a pure <strong>black-and-white eval bar</strong>; removed duplicate FX lab &amp; inline pickers; expanded widescreen spacing; and fixed SVG flags inside Learn.",
+        "<strong>🧠 Smarter Coach, TTS &amp; Learn Timing:</strong> Opponent moves in <strong>Learn</strong> now wait until the coach finishes speaking; hanging-piece/fork detector checks <strong>Mate-in-1/2 + Stockfish's real top reply</strong> before flagging a capture; and TTS now skips reading raw eval-bar numbers aloud."
+      ]
+    },
     {
       ver: "v6.0.1",
       date: "Dec 28, 2026",
@@ -3821,7 +3942,8 @@
     puzzles: "/puzzles",
     learn: "/learn",
     chess: "/chess",
-    news: "/news"
+    news: "/news",
+    download: "/download"
   };
   const PATH_TO_VIEW = {
     "/home": "home",
@@ -3831,7 +3953,8 @@
     "/puzzles": "puzzles",
     "/learn": "learn",
     "/chess": "chess",
-    "/news": "news"
+    "/news": "news",
+    "/download": "download"
   };
   const VIEW_TITLES = {
     home: "Home",
@@ -3840,7 +3963,8 @@
     puzzles: "Puzzles",
     learn: "Learn",
     chess: "Chess",
-    news: "News"
+    news: "News",
+    download: "Download"
   };
   function getViewFromPath(pathname = location.pathname) {
     const clean = String(pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
@@ -3867,6 +3991,7 @@
     }
 
     if (id === "home") window.HomeApp?.render?.();
+    if (id === "download") window.DownloadApp?.render?.();
     if (id === "bots" && typeof BotsGame !== "undefined") BotsGame.ensureInit();
     if (id === "puzzles" && typeof PuzzlesApp !== "undefined") PuzzlesApp.ensureInit();
     if (id === "learn" && typeof LearnApp !== "undefined") LearnApp.ensureInit();
@@ -4120,7 +4245,7 @@
   });
 
   // King End-of-Game FX preview button
-  document.getElementById("btnPreviewEnd").addEventListener("click", () => {
+  document.getElementById("btnPreviewEnd")?.addEventListener("click", () => {
     if (!game) return;
     clearFxLayer();
     const state = currentPly > 0 ? game.moves[currentPly - 1].nextState : (game.startState || createStartState());
@@ -6233,6 +6358,14 @@
         return;
       }
 
+      const b960Box = document.getElementById("bot960Box");
+      const bCustomBox = document.getElementById("botCustomBox");
+      const b960Rank = document.getElementById("bot960Rank");
+      if (b960Box) b960Box.style.display = passVariant === "chess960" ? "flex" : "none";
+      if (bCustomBox) bCustomBox.style.display = passVariant === "custom" ? "block" : "none";
+      if (b960Rank) b960Rank.textContent = pass960Label;
+      document.querySelectorAll("[data-botvar]").forEach(b => b.classList.toggle("active", b.dataset.botvar === passVariant));
+
       if (isPass) {
         const wN = passP1Name.trim() || "White";
         const bN = passP2Name.trim() || "Black";
@@ -7161,23 +7294,26 @@
     }
 
     async function chooseBotMove(bot, curState, legal) {
-      // Exact sequence opening book (Maggy's Scandinavian, Witty Alien's Alien Gambit vs. Caro-Kann)
-      if (Array.isArray(bot.seqBook) && bot.seqBook.length) {
-        const cleanSans = history.map(h => h.san.replace(/[+#!?]+$/g, ""));
-        for (const entry of bot.seqBook) {
-          if (entry.after.length === cleanSans.length && entry.after.every((s, idx) => s === cleanSans[idx])) {
-            const mv = uciToMove(legal, entry.uci);
-            if (mv && Math.random() < (entry.chance ?? 1)) return mv;
+      // Skip classical opening books when playing Chess960 or Custom FEN starts!
+      if (!matchStartFen) {
+        // Exact sequence opening book (Maggy's Scandinavian, Witty Alien's Alien Gambit vs. Caro-Kann)
+        if (Array.isArray(bot.seqBook) && bot.seqBook.length) {
+          const cleanSans = history.map(h => h.san.replace(/[+#!?]+$/g, ""));
+          for (const entry of bot.seqBook) {
+            if (entry.after.length === cleanSans.length && entry.after.every((s, idx) => s === cleanSans[idx])) {
+              const mv = uciToMove(legal, entry.uci);
+              if (mv && Math.random() < (entry.chance ?? 1)) return mv;
+            }
           }
         }
-      }
 
-      // Custom opening personality book (Bord 1. f4, GM ChessGPT weird 1. a5, PaperBot)
-      if (history.length < 3 && bot.book) {
-        const list = bot.book[curState.turn] || [];
-        for (const uci of list) {
-          const mv = uciToMove(legal, uci);
-          if (mv && Math.random() < 0.78) return mv;
+        // Custom opening personality book (Bord 1. f4, GM ChessGPT weird 1. a5, PaperBot)
+        if (history.length < 3 && bot.book) {
+          const list = bot.book[curState.turn] || [];
+          for (const uci of list) {
+            const mv = uciToMove(legal, uci);
+            if (mv && Math.random() < 0.78) return mv;
+          }
         }
       }
 
@@ -7272,7 +7408,7 @@
       tcBaseMs = tc.baseMs;
       tcIncMs = tc.incMs;
       timeMs = { w: tcBaseMs, b: tcBaseMs };
-      if (playMode === "pass") {
+      if (playMode === "pass" || playMode === "bots") {
         if (passVariant === "chess960") {
           passCustomBuilding = false;
           if (!pass960Fen) {
@@ -7284,9 +7420,9 @@
           matchStartFen = pass960Fen;
         } else if (passVariant === "custom") {
           const check = validateCustomFen(passCustomFen);
-          const errEl = document.getElementById("passFenErr");
+          const errEl = document.getElementById(playMode === "bots" ? "botFenErr" : "passFenErr");
           if (!check.ok) {
-            passCustomBuilding = true;
+            if (playMode === "pass") passCustomBuilding = true;
             if (errEl) errEl.textContent = check.error;
             renderBotHeaders();
             renderClocks();
@@ -7380,16 +7516,26 @@
       const black = playMode === "pass" ? (passP2Name.trim() || "Black") : (userColor === "b" ? "You" : botFull);
       const event = playMode === "pass"
         ? (passVariant === "chess960" ? "PaperChess Chess960" : passVariant === "custom" ? "PaperChess Custom Position" : "PaperChess Pass and Play")
-        : `PaperChess vs. ${botFull}`;
-      const setupHeaders = (playMode === "pass" && matchStartFen && matchStartFen !== STANDARD_START_FEN)
+        : (passVariant === "chess960" ? `PaperChess Chess960 vs. ${botFull}` : passVariant === "custom" ? `PaperChess Custom Position vs. ${botFull}` : `PaperChess vs. ${botFull}`);
+      const setupHeaders = ((playMode === "pass" || playMode === "bots") && matchStartFen && matchStartFen !== STANDARD_START_FEN)
         ? `[SetUp "1"]\n[FEN "${matchStartFen}"]\n`
         : "";
       let result = gameOver ? endResult : "*";
       let movetext = "";
-      for (let i = 0; i < history.length; i += 2) {
-        movetext += `${i / 2 + 1}. ${history[i].san}`;
-        if (history[i + 1]) movetext += ` ${history[i + 1].san}`;
-        movetext += " ";
+      const startsBlack = !!matchStartFen && matchStartFen.trim().split(/\s+/)[1] === "b";
+      if (startsBlack && history.length) {
+        movetext += `1... ${history[0].san} `;
+        for (let i = 1; i < history.length; i += 2) {
+          movetext += `${Math.floor((i + 1) / 2) + 1}. ${history[i].san}`;
+          if (history[i + 1]) movetext += ` ${history[i + 1].san}`;
+          movetext += " ";
+        }
+      } else {
+        for (let i = 0; i < history.length; i += 2) {
+          movetext += `${i / 2 + 1}. ${history[i].san}`;
+          if (history[i + 1]) movetext += ` ${history[i + 1].san}`;
+          movetext += " ";
+        }
       }
       return `[Event "${event}"]\n[White "${white}"]\n[Black "${black}"]\n${setupHeaders}[Result "${result}"]\n\n${movetext.trim()} ${result}`;
     }
@@ -8013,6 +8159,62 @@
       document.getElementById("passAutoFlip").addEventListener("change", e => {
         autoFlipPass = e.target.checked;
         if (playMode === "pass" && autoFlipPass) { flipped = state.turn === "b"; updateCoords(); renderBotHeaders(); renderBoard(); }
+      });
+
+      document.querySelectorAll("[data-botvar]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          passVariant = btn.dataset.botvar;
+          const errEl = document.getElementById("botFenErr");
+          if (errEl) errEl.textContent = "";
+          if (passVariant === "chess960" && !pass960Fen) {
+            const gen = generateChess960Fen();
+            pass960Fen = gen.fen;
+            pass960Label = gen.rank;
+          }
+          passCustomBuilding = false;
+          renderBotHeaders();
+          if (playMode === "bots" && passVariant !== "custom") startNewGame();
+          else if (playMode === "bots" && passVariant === "custom" && validateCustomFen(passCustomFen).ok) startNewGame();
+        });
+      });
+      document.getElementById("btnBot960Shuffle")?.addEventListener("click", () => {
+        const gen = generateChess960Fen();
+        pass960Fen = gen.fen;
+        pass960Label = gen.rank;
+        passVariant = "chess960";
+        passCustomBuilding = false;
+        renderBotHeaders();
+        if (playMode === "bots") startNewGame();
+      });
+      const loadBotCustomFen = raw => {
+        const errEl = document.getElementById("botFenErr");
+        const check = validateCustomFen(raw);
+        if (!check.ok) {
+          if (errEl) errEl.textContent = check.error;
+          return;
+        }
+        if (errEl) errEl.textContent = "";
+        passCustomFen = check.fen;
+        passVariant = "custom";
+        passCustomBuilding = false;
+        const bInp = document.getElementById("botFenInput");
+        if (bInp) bInp.value = check.fen;
+        const pInp = document.getElementById("passFenInput");
+        if (pInp) pInp.value = check.fen;
+        renderBotHeaders();
+        if (playMode === "bots") startNewGame();
+      };
+      document.getElementById("btnBotLoadFen")?.addEventListener("click", () => loadBotCustomFen(document.getElementById("botFenInput")?.value || ""));
+      document.getElementById("botFenInput")?.addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); loadBotCustomFen(e.currentTarget.value); }
+      });
+      document.getElementById("btnBotOpenBuilder")?.addEventListener("click", () => {
+        switchView("chess");
+        setTimeout(() => {
+          document.querySelector('#chessSubTabs [data-chtab="builder"]')?.click();
+          if (passVariant === "custom" && passCustomFen) window.ChessBuilder?.loadFen?.(passCustomFen);
+          else if (passVariant === "chess960" && pass960Fen) window.ChessBuilder?.loadFen?.(pass960Fen);
+        }, 40);
       });
 
       document.querySelectorAll("[data-passvar]").forEach(btn => {
@@ -10416,6 +10618,38 @@
       document.querySelectorAll("[data-lncoach]").forEach(b => b.classList.toggle("active", b.dataset.lncoach === activeCoachId));
     }
 
+    let lastCoachDone = Promise.resolve();
+    function renderLessonIcon(icon) {
+      const s = String(icon || "");
+      const cps = Array.from(s);
+      if (cps.length === 2) {
+        const a = cps[0].codePointAt(0);
+        const b = cps[1].codePointAt(0);
+        if (a >= 0x1F1E6 && a <= 0x1F1FF && b >= 0x1F1E6 && b <= 0x1F1FF && window.PaperChessFlags?.getFlagSvg) {
+          const cc = String.fromCharCode(a - 0x1F1E6 + 65, b - 0x1F1E6 + 65);
+          const svg = window.PaperChessFlags.getFlagSvg(cc, 22);
+          if (svg) return svg;
+        }
+      }
+      return s;
+    }
+    function scheduleAutoLessonStep(targetStep, tok, fallbackDelayMs = 720, guardExtra = null) {
+      const startedAt = Date.now();
+      const ttsOn = CoachTTS.isEnabled ? CoachTTS.isEnabled() : true;
+      const waitVoice = ttsOn
+        ? Promise.race([lastCoachDone, new Promise(r => setTimeout(r, 15000))])
+        : Promise.resolve();
+      waitVoice.then(() => {
+        const elapsed = Date.now() - startedAt;
+        const pauseMs = ttsOn ? Math.max(320, fallbackDelayMs - elapsed) : fallbackDelayMs;
+        setTimeout(() => {
+          if (tok !== lessonToken) return;
+          if (guardExtra && !guardExtra()) return;
+          if (getCurSteps()[stepIdx] === targetStep) applyLessonStep(false);
+        }, pauseMs);
+      });
+    }
+
     function coachSpeak(html) {
       syncCoachHeader();
       const b = document.getElementById("lnCoachBubble");
@@ -10423,7 +10657,8 @@
       b.innerHTML = html;
       const av = document.getElementById("lnCoachAvatar");
       triggerCoachTalk(av, String(html || "").replace(/<[^>]+>/g, "").length);
-      CoachTTS.speak(html, activeCoachId, av, false);
+      lastCoachDone = Promise.resolve(CoachTTS.speak(html, activeCoachId, av, false));
+      return lastCoachDone;
     }
 
     function playFx(r, c, key) {
@@ -10490,7 +10725,7 @@
           const card = document.createElement("button");
           card.className = "bot-card" + (l.id === curLesson.id ? " active" : "");
           card.innerHTML = `
-            <div class="bot-avatar">${l.icon}</div>
+            <div class="bot-avatar">${renderLessonIcon(l.icon)}</div>
             <div class="bot-card-info">
               <div class="bot-card-top">
                 <span class="bot-card-name">${l.title}</span>
@@ -10683,13 +10918,11 @@
       renderBoard();
       showCurrentStepCoach();
 
-      // Auto-play opponent/demo steps smoothly
+      // Auto-play opponent/demo steps smoothly AFTER the coach finishes speaking
       const nextSt = cSteps[stepIdx];
       if (nextSt && nextSt.auto) {
         const tok = lessonToken;
-        setTimeout(() => {
-          if (tok === lessonToken && getCurSteps()[stepIdx] === nextSt) applyLessonStep(false);
-        }, 720);
+        scheduleAutoLessonStep(nextSt, tok, 720);
       }
     }
 
@@ -10708,7 +10941,7 @@
       legalForSelected = [];
       flipped = !!curLesson.flip;
       updateCoords();
-      document.getElementById("lnIcon").textContent = curLesson.icon;
+      document.getElementById("lnIcon").innerHTML = renderLessonIcon(curLesson.icon);
       document.getElementById("lnCatPill").textContent = curLesson.cat;
       document.getElementById("lnTitle").textContent = curLesson.title;
       renderLessonList();
@@ -10717,7 +10950,7 @@
       showCurrentStepCoach();
       if (cSteps[0]?.auto) {
         const tok = lessonToken;
-        setTimeout(() => { if (tok === lessonToken && stepIdx === 0 && curLesson.id === id && varIdx === nextVarIdx) applyLessonStep(false); }, 650);
+        scheduleAutoLessonStep(cSteps[0], tok, 650, () => stepIdx === 0 && curLesson.id === id && varIdx === nextVarIdx);
       }
     }
 
@@ -11591,15 +11824,22 @@
       initChessHub();
     }
 
-    /* ── Learn → ♟ Chess Hub (Rules · 32 Terms · Famous Games DB) ── */
+    /* ── ♟ Chess Hub (14 Rules · 64 Terms · 500 Famous Games DB) ── */
     const CHESS_RULES = [
       { title: "♟ Goal of Chess", body: "Trap the enemy king so it is attacked and has zero legal escapes — that's <b>checkmate</b>. Stalemate (no legal moves, NOT in check) is a draw." },
       { title: "🧩 Piece Values & Moves", body: "<b>Pawn (1)</b> forward 1 (2 from start), captures diagonally. <b>Knight (3)</b> L-shape, jumps pieces. <b>Bishop (3)</b> diagonals. <b>Rook (5)</b> ranks &amp; files. <b>Queen (9)</b> rook + bishop. <b>King (∞)</b> 1 square any way." },
-      { title: "🏰 Castling (O-O / O-O-O)", body: "Move your king 2 squares toward a rook, and the rook jumps over. Allowed only if: neither moved, squares between are empty, you're NOT in check, and the king doesn't cross or land in check." },
+      { title: "📐 Board Setup & White on Right", body: "Always set the board so each player's <b>bottom-right corner (h1 / a8) is a light square</b>. Queens stand on their own colour (white queen on d1, black queen on d8)." },
+      { title: "🏰 Castling (O-O / O-O-O)", body: "Move your king 2 squares towards a rook, and the rook jumps over. Allowed only if: neither moved, squares between are empty, you're NOT in check, and the king doesn't cross or land in check." },
       { title: "⚡ En Passant", body: "If an enemy pawn pushes 2 squares right next to your pawn (landing beside it), you may capture it diagonally <i>as if it moved 1 square</i> — ONLY on the very next turn." },
       { title: "👑 Pawn Promotion", body: "When a pawn reaches the last rank (8th for White, 1st for Black), it immediately promotes into a Queen, Rook, Bishop, or Knight (even if you already have one)." },
-      { title: "½ Draws", body: "A game ends in a draw by: <b>Stalemate</b>, <b>Threefold Repetition</b> (same position 3 times), <b>50-Move Rule</b> (50 moves with no pawn push or capture), <b>Insufficient Material</b> (e.g. K vs K+B), or mutual agreement." },
-      { title: "📝 Algebraic Notation", body: "<code>K</code>=King, <code>Q</code>=Queen, <code>R</code>=Rook, <code>B</code>=Bishop, <code>N</code>=Knight (pawns have no letter). <code>x</code>=capture, <code>+</code>=check, <code>#</code>=mate, <code>=Q</code>=promotion, <code>O-O</code>=castle kingside." }
+      { title: "🚨 Check & Escape Rules", body: "When your king is attacked, you MUST escape immediately by only 3 ways: <b>Move</b> the king, <b>Block</b> the line (not possible vs. knights or double check), or <b>Capture</b> the attacker." },
+      { title: "🤝 Touch-Move Rule (OTB)", body: "In official over-the-board play, touching one of your own pieces obliges you to move it (if legal), and touching an enemy piece obliges you to capture it. Say <i>“J'adoube”</i> (I adjust) <b>before</b> straightening a piece." },
+      { title: "⏱ Clock & Flagging", body: "Always hit the chess clock with the <b>same hand</b> you moved the piece with. Running out of time loses — unless your opponent lacks sufficient material to ever checkmate you (draw)." },
+      { title: "½ Stalemate & Repetition", body: "A game is drawn by <b>Stalemate</b> (no legal moves, not in check), <b>Threefold Repetition</b> (same position, turn, and rights reached 3 times — doesn't have to be consecutive), or mutual agreement." },
+      { title: "📜 50-Move & 75-Move Rules", body: "If <b>50 full moves</b> pass with no pawn push and no capture, either side may claim a draw. Under FIDE rules, <b>75 moves</b> triggers an automatic draw." },
+      { title: "⚖️ Insufficient Material", body: "Automatic draw when neither side can force checkmate: <b>K vs K</b>, <b>K+B vs K</b>, <b>K+N vs K</b>, or <b>K+B vs K+B</b> on the same colour. (K+B+N vs K <i>is</i> winning!)" },
+      { title: "🎲 Chess960 Castling", body: "In Fischer Random (960), castling always lands your king on <b>g1/c1</b> (or g8/c8) and rook on <b>f1/d1</b> (or f8/d8) — even if the pieces didn't move far!" },
+      { title: "📝 Algebraic Notation", body: "<code>K</code>=King, <code>Q</code>=Queen, <code>R</code>=Rook, <code>B</code>=Bishop, <code>N</code>=Knight (pawns have no letter). <code>x</code>=capture, <code>+</code>=check, <code>#</code>=mate, <code>=Q</code>=promotion, <code>O-O</code>=castle kingside, <code>O-O-O</code>=queenside." }
     ];
 
     const CHESS_TERMS = [
@@ -11612,37 +11852,193 @@
       { term: "Deflection", cat: "Tactic", def: "Forcing an overloaded defender away from its crucial duty." },
       { term: "Decoy", cat: "Tactic", def: "Luring an enemy piece (usually the king) onto a terrible square." },
       { term: "Overloading", cat: "Tactic", def: "When one defender is asked to guard two separate threats at once." },
+      { term: "Desperado", cat: "Tactic", def: "A doomed piece that captures as much material as possible before being taken." },
+      { term: "Windmill", cat: "Tactic", def: "A ruthless seesaw of discovered checks and checks by a rook/bishop pair that wipes the board." },
+      { term: "Interference", cat: "Tactic", def: "Placing a piece between two enemy pieces to cut their defensive connection." },
+      { term: "Clearance", cat: "Tactic", def: "Moving (or sacrificing) a piece purely to vacate its square, rank, file, or diagonal for a teammate." },
+      { term: "Removal of the Defender", cat: "Tactic", def: "Capturing or driving away the key piece guarding an important target." },
+      { term: "Trapped Piece", cat: "Tactic", def: "A piece with zero safe escape squares — like a bishop buried behind pawns." },
       { term: "Back-Rank Mate", cat: "Mate", def: "Checkmate delivered on the 1st or 8th rank because the king is trapped behind its own pawns." },
       { term: "Smothered Mate", cat: "Mate", def: "A knight checkmates a king completely boxed in by its own pieces." },
+      { term: "Arabian Mate", cat: "Mate", def: "A rook and knight teaming up to trap the enemy king cleanly in a corner." },
+      { term: "Anastasia's Mate", cat: "Mate", def: "A knight covers escape squares along the edge while a rook delivers mate on the h- or a-file." },
+      { term: "Boden's Mate", cat: "Mate", def: "Criss-crossing twin bishops slicing up a castled king on the queenside." },
+      { term: "Greek Gift", cat: "Mate", def: "The classic <code>Bxh7+!</code> (or <code>Bxh2+!</code>) bishop sacrifice ripping open a castled king." },
+      { term: "Epaulette Mate", cat: "Mate", def: "A queen mates a king flanked symmetrically by its own two pieces (like shoulder pads)." },
+      { term: "Fool's Mate", cat: "Mate", def: "The fastest possible checkmate in chess — just 2 moves (<code>1. f3 e5 2. g4 Qh4#</code>)." },
+      { term: "Scholar's Mate", cat: "Mate", def: "The famous 4-move mate targeting f7 with queen and bishop (defend easily with <code>...g6</code> or <code>...Qe7</code>)." },
       { term: "Zugzwang", cat: "Endgame", def: "When ANY move you make worsens your position — you'd rather pass, if chess allowed it." },
-      { term: "Tempo", cat: "Strategy", def: "One single move or unit of time. Gaining a tempo means developing while forcing the opponent to react." },
-      { term: "Gambit", cat: "Opening", def: "Voluntarily sacrificing a pawn or piece in the opening for fast development or an attack." },
-      { term: "Fianchetto", cat: "Opening", def: "Developing a bishop to b2/g2 (or b7/g7) along the longest diagonal on the board." },
       { term: "Opposition", cat: "Endgame", def: "Two kings staring directly at each other with one square between them — crucial in pawn endgames." },
+      { term: "Triangulation", cat: "Endgame", def: "Taking a 3-move king detour to pass the turn and hand your opponent zugzwang." },
+      { term: "Lucena Position", cat: "Endgame", def: "The famous winning rook-endgame method using the 'bridge' to block checks and promote." },
+      { term: "Philidor Position", cat: "Endgame", def: "The essential drawing fortress in rook endgames: hold the 6th rank, then check from behind." },
       { term: "Passed Pawn", cat: "Endgame", def: "A pawn with zero enemy pawns ahead of it on the same or adjacent files." },
+      { term: "Outside Passed Pawn", cat: "Endgame", def: "A far-flung passed pawn that distracts the enemy king while yours gobbles the other side." },
+      { term: "Rule of the Square", cat: "Endgame", def: "A quick geometry trick to see if a lone king can catch a racing passed pawn." },
+      { term: "Wrong-Colour Bishop", cat: "Endgame", def: "When a bishop doesn't match a rook-pawn's promotion square, allowing the defender to draw in the corner." },
+      { term: "Fortress", cat: "Endgame", def: "An unbreakable defensive wall that draws even when down material." },
       { term: "Doubled Pawns", cat: "Structure", def: "Two friendly pawns stacked on the same file — usually easier to target long-term." },
-      { term: "Isolated Pawn", cat: "Structure", def: "A pawn with no friendly pawns on neighboring files to defend it." },
+      { term: "Isolated Pawn", cat: "Structure", def: "A pawn with no friendly pawns on neighbouring files to defend it." },
+      { term: "Backward Pawn", cat: "Structure", def: "A pawn stranded behind its neighbours on a half-open file, stuck as a juicy target." },
+      { term: "Hanging Pawns", cat: "Structure", def: "Two side-by-side pawns (often c and d) with no pawn support on either flank." },
+      { term: "Pawn Chain", cat: "Structure", def: "A diagonal staircase of pawns protecting each other — attack its base!" },
+      { term: "Pawn Majority", cat: "Structure", def: "Having more pawns than your opponent on one wing, ideal for creating a passed pawn." },
+      { term: "Hole", cat: "Structure", def: "A permanently weak square that can never be guarded by any friendly pawn again." },
       { term: "Outpost", cat: "Strategy", def: "A safe, strong square (often for a knight) that no enemy pawn can kick you off." },
       { term: "Open File", cat: "Strategy", def: "A vertical column with zero pawns from either side — ideal highway for rooks." },
+      { term: "Semi-Open File", cat: "Strategy", def: "A file containing only the opponent's pawns — great for attacking them with rooks." },
       { term: "Pig on the 7th", cat: "Strategy", def: "A rook invading the opponent's 2nd rank (your 7th), gobbling pawns and trapping the king." },
       { term: "Bishop Pair", cat: "Strategy", def: "Keeping both light- and dark-squared bishops while your opponent has lost one." },
+      { term: "Bad Bishop", cat: "Strategy", def: "A bishop hemmed in by its own pawns standing on the exact same colour squares." },
+      { term: "Good Bishop", cat: "Strategy", def: "A bishop roaming freely because your pawns sit on the opposite colour." },
       { term: "Battery", cat: "Tactic", def: "Two aligned pieces attacking the same line (like doubled rooks or queen + bishop)." },
-      { term: "X-Ray", cat: "Tactic", def: "Attacking or defending a square *through* another piece along a line." },
+      { term: "X-Ray", cat: "Tactic", def: "Attacking or defending a square <i>through</i> another piece along a line." },
+      { term: "Luft", cat: "Strategy", def: "German for 'air' — pushing h3/g3 (or h6/g6) so your castled king never suffers back-rank mate." },
       { term: "Prophylaxis", cat: "Strategy", def: "Preventing your opponent's idea before they even get to execute it." },
+      { term: "Tempo", cat: "Strategy", def: "One single move or unit of time. Gaining a tempo means developing while forcing the opponent to react." },
+      { term: "Initiative", cat: "Strategy", def: "Being the player making threats and dictating the flow while the opponent reacts." },
+      { term: "Exchange Sacrifice", cat: "Strategy", def: "Giving up a rook for a knight or bishop (usually for positional dominance or attack)." },
+      { term: "Compensation", cat: "Strategy", def: "Non-material rewards (activity, safer king, attack) justifying being down pawns or pieces." },
+      { term: "Gambit", cat: "Opening", def: "Voluntarily sacrificing a pawn or piece in the opening for fast development or an attack." },
+      { term: "Fianchetto", cat: "Opening", def: "Developing a bishop to b2/g2 (or b7/g7) along the longest diagonal on the board." },
       { term: "Transposition", cat: "Opening", def: "Reaching the exact same position through a different move order." },
+      { term: "Novelty", cat: "Opening", def: "A brand-new move played for the first time in recorded master chess history." },
+      { term: "Tabiya", cat: "Opening", def: "A standard opening starting point reached after well-known theory where the real battle begins." },
       { term: "Perpetual Check", cat: "Draw", def: "Forcing a draw by giving unstoppable checks forever." },
-      { term: "Fortress", cat: "Endgame", def: "An unbreakable defensive wall that draws even when down material." },
-      { term: "Sacrifice", cat: "Tactic", def: "Giving up material deliberately for checkmate, a fierce attack, or a winning comeback." },
       { term: "Hope Chess", cat: "Habit", def: "Playing a sneaky move hoping your opponent misses the obvious refutation." },
       { term: "Blunder", cat: "Rating", def: "A big mistake (??) that hangs material, mate, or blows a winning advantage." }
     ];
 
+    const CHESS_CAT_GUIDE = {
+      Tactic: {
+        deep: "Tactics are short, forcing move sequences that exploit loose pieces, exposed kings, or overloaded defenders. Before making a quiet move, always scan forcing <b>checks, captures, and threats</b> first — both for yourself and your opponent.",
+        tip: "Ask on every turn: <i>“What is undefended, and what squares do my pieces line up on?”</i> Practice these patterns daily in <b>Puzzles</b>."
+      },
+      Mate: {
+        deep: "Mating patterns are repeatable checkmate shapes. Memorising them helps you spot kills instantaneously — and just as importantly, warns you when your own king is drifting into a deadly net.",
+        tip: "Create an escape square (<i>luft</i>) for your castled king once queens and rooks hit open files."
+      },
+      Endgame: {
+        deep: "With fewer pieces on the board, precision matters more than flashy threats. Your <b>king transforms into an active attacking piece</b>, and passed pawns become decisive queens-in-waiting.",
+        tip: "In king-and-pawn endgames, count tempos carefully and march your king <i>in front</i> of your pawn."
+      },
+      Structure: {
+        deep: "Pawn structures act like the skeleton of the entire game — pawns can't move backwards, so every pawn push permanently shapes diagonals, outposts, and open files for the rooks.",
+        tip: "Only push pawns when it wins space, unlocks a piece, stops an opponent's break, or creates a real weakness."
+      },
+      Strategy: {
+        deep: "Strategy is long-term planning: improving your worst piece, clamping down on key squares, seizing open files, and denying your opponent counterplay even when no tactic is on the board yet.",
+        tip: "Ask: <i>“Which piece of mine is doing the least right now?”</i> — then reroute it to a stronger square."
+      },
+      Opening: {
+        deep: "Opening concepts help you fight for the centre, develop minor pieces rapidly, tuck the king to safety early, and enter a middlegame where every piece works together.",
+        tip: "Avoid moving the same piece twice or launching early queen raids until your knights and bishops are active."
+      },
+      Draw: {
+        deep: "Knowing how draws work lets you save hopeless positions by steering into perpetuals, stalemates, or fortresses — and prevents you from throwing away a winning game by repetition.",
+        tip: "When down material, keep trading pawns or chase the exposed enemy king for unstoppable checks."
+      },
+      Habit: {
+        deep: "Strong players never assume the opponent will blunder. Calculate what happens if your opponent finds the <i>very best</i> defence — that's how you eliminate hope chess forever.",
+        tip: "Run <b>Analyse</b> on every loss and drill the saved blunders inside <b>Learn → Mistakes</b>."
+      },
+      Rating: {
+        deep: "Move classifications measure centipawn loss against Stockfish's best choice. Big drops usually come from missing a forcing check, capture, or hanging piece.",
+        tip: "Before clicking a move, pause 3 seconds for a quick blunder check: <i>“What does this move stop guarding?”</i>"
+      }
+    };
+
+    const CHESS_RULE_GUIDE = {
+      "♟ Goal of Chess": {
+        deep: "You never actually capture the enemy king — the game ends the instant the king is attacked with zero legal escapes (move, block, or capture). Capturing material only helps you build up enough power to reach checkmate.",
+        tip: "Always check king safety before grabbing a suspicious free pawn!"
+      },
+      "🏰 Castling (O-O / O-O-O)": {
+        deep: "Castling is the only move in chess where you move <b>two pieces in one turn</b>. Even if your rook is attacked (or passes through an attacked square like b1), queenside castling is still legal — only the <i>king's</i> start, crossed, and landing squares must be safe.",
+        tip: "In open positions, try to castle within the first 8–10 moves."
+      },
+      "⚡ En Passant": {
+        deep: "Introduced centuries ago so pawns couldn't sneak past enemy pawns using the new two-square start jump. It is strictly legal <b>only on the very next turn</b> immediately after the double push — if you delay even one move, the right vanishes forever.",
+        tip: "En passant can even uncover a discovered check or deliver checkmate itself!"
+      },
+      "🤝 Touch-Move Rule (OTB)": {
+        deep: "In over-the-board tournaments, once your fingers touch a piece with intent to move it, you're locked in — even if it hangs your queen! If you simply want to centre a crooked piece on its square, announce <i>“J'adoube”</i> clearly <b>before</b> touching it.",
+        tip: "Sit on your hands while calculating so you never accidentally brush a piece."
+      },
+      "⚖️ Insufficient Material": {
+        deep: "Under FIDE rules, flagging isn't a loss if no legal sequence of moves could ever checkmate you. Because two knights alone can't <i>force</i> mate (even though a mate exists if the opponent walks into the corner), flagging vs. K+N+N still counts as a win for the side with time unless agreed otherwise — whereas K vs K+B or K+N is an instant draw.",
+        tip: "Learn K+Q vs K and K+R vs K first — they show up constantly in real games!"
+      },
+      "🎲 Chess960 Castling": {
+        deep: "All 960 legal Fischer Random back ranks obey three rules: opposite-colour bishops, king strictly between the two rooks, and mirrored Black pieces. Castling still ends with K+R on the exact classic squares (<code>g1/f1</code> or <code>c1/d1</code>).",
+        tip: "Try <b>Play → Bots → Chess960</b> right here on PaperChess to out-think memorised opening theory!"
+      }
+    };
+
     const FAMOUS_GAMES = ALL_FAMOUS_GAMES;
+
+    let chDrawerItems = [];
+    let chDrawerIdx = -1;
+    let chDrawerWired = false;
+
+    function openChessDrawer(items, idx) {
+      chDrawerItems = items;
+      chDrawerIdx = (idx + items.length) % items.length;
+      const item = chDrawerItems[chDrawerIdx];
+      if (!item) return;
+      document.getElementById("chDrawerTag").textContent = item.tag;
+      document.getElementById("chDrawerTitle").textContent = item.title;
+      document.getElementById("chDrawerLead").innerHTML = item.lead;
+      document.getElementById("chDrawerDeep").innerHTML = item.deep;
+      document.getElementById("chDrawerTip").innerHTML = item.tip;
+      document.getElementById("chDrawer").classList.add("open");
+      document.getElementById("chDrawerBackdrop").classList.add("open");
+      document.getElementById("chDrawer").setAttribute("aria-hidden", "false");
+      document.querySelectorAll("#chessRulesPane .ch-card, #chessTermsList .ch-card").forEach(c => c.classList.remove("selected"));
+      const sel = document.querySelector(`[data-chkey="${item.key}"]`);
+      if (sel) sel.classList.add("selected");
+      wireChessDrawerOnce();
+    }
+    function closeChessDrawer() {
+      document.getElementById("chDrawer")?.classList.remove("open");
+      document.getElementById("chDrawerBackdrop")?.classList.remove("open");
+      document.getElementById("chDrawer")?.setAttribute("aria-hidden", "true");
+      document.querySelectorAll("#chessRulesPane .ch-card, #chessTermsList .ch-card").forEach(c => c.classList.remove("selected"));
+    }
+    function wireChessDrawerOnce() {
+      if (chDrawerWired) return;
+      chDrawerWired = true;
+      document.getElementById("chDrawerClose")?.addEventListener("click", closeChessDrawer);
+      document.getElementById("chDrawerBackdrop")?.addEventListener("click", closeChessDrawer);
+      document.getElementById("chDrawerPrev")?.addEventListener("click", () => {
+        if (chDrawerItems.length) openChessDrawer(chDrawerItems, chDrawerIdx - 1);
+      });
+      document.getElementById("chDrawerNext")?.addEventListener("click", () => {
+        if (chDrawerItems.length) openChessDrawer(chDrawerItems, chDrawerIdx + 1);
+      });
+      window.addEventListener("keydown", e => {
+        if (!document.getElementById("chDrawer")?.classList.contains("open")) return;
+        if (e.key === "Escape") closeChessDrawer();
+        else if (e.key === "ArrowLeft") openChessDrawer(chDrawerItems, chDrawerIdx - 1);
+        else if (e.key === "ArrowRight") openChessDrawer(chDrawerItems, chDrawerIdx + 1);
+      });
+    }
 
     function renderChessRules() {
       const box = document.getElementById("chessRulesPane");
       if (!box) return;
-      box.innerHTML = CHESS_RULES.map(r => `<div class="ch-card"><strong>${r.title}</strong><p>${r.body}</p></div>`).join("");
+      const drawerItems = CHESS_RULES.map((r, i) => {
+        const g = CHESS_RULE_GUIDE[r.title] || {
+          deep: "Mastering the exact rules ensures you spot legal edge cases, never lose a won position on a technicality, and feel confident both online and over the board.",
+          tip: "Test any edge case live inside <b>Chess → Position Builder</b> or <b>Analyse</b>!"
+        };
+        return { key: `rule-${i}`, tag: "Rule", title: r.title, lead: r.body, deep: g.deep, tip: g.tip };
+      });
+      box.innerHTML = CHESS_RULES.map((r, i) => `<div class="ch-card" data-chkey="rule-${i}" role="button" tabindex="0"><strong>${r.title}</strong><p>${r.body}</p></div>`).join("");
+      box.querySelectorAll(".ch-card").forEach((el, i) => {
+        el.addEventListener("click", () => openChessDrawer(drawerItems, i));
+        el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChessDrawer(drawerItems, i); } });
+      });
     }
     function renderChessTerms() {
       const box = document.getElementById("chessTermsList");
@@ -11650,7 +12046,15 @@
       const q = (document.getElementById("chessTermSearch")?.value || "").trim().toLowerCase();
       const list = CHESS_TERMS.filter(t => !q || t.term.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q) || t.def.toLowerCase().includes(q));
       if (!list.length) { box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:6px;">No matching terms.</div>`; return; }
-      box.innerHTML = list.map(t => `<div class="ch-card"><div class="ch-game-meta"><strong>${t.term}</strong><span class="ch-term-tag">${t.cat}</span></div><p>${t.def}</p></div>`).join("");
+      const drawerItems = list.map((t, i) => {
+        const g = CHESS_CAT_GUIDE[t.cat] || CHESS_CAT_GUIDE.Strategy;
+        return { key: `term-${i}`, tag: t.cat, title: t.term, lead: t.def, deep: g.deep, tip: g.tip };
+      });
+      box.innerHTML = list.map((t, i) => `<div class="ch-card" data-chkey="term-${i}" role="button" tabindex="0"><div class="ch-game-meta"><strong>${t.term}</strong><span class="ch-term-tag">${t.cat}</span></div><p>${t.def}</p></div>`).join("");
+      box.querySelectorAll(".ch-card").forEach((el, i) => {
+        el.addEventListener("click", () => openChessDrawer(drawerItems, i));
+        el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChessDrawer(drawerItems, i); } });
+      });
     }
     function renderFamousGames() {
       const box = document.getElementById("chessGamesList");
@@ -11696,6 +12100,9 @@
           document.getElementById("chessGamesPane").style.display = tab === "games" ? "block" : "none";
           const clk = document.getElementById("chessClockPane");
           if (clk) clk.style.display = tab === "clock" ? "block" : "none";
+          const bld = document.getElementById("chessBuilderPane");
+          if (bld) bld.style.display = tab === "builder" ? "block" : "none";
+          if (tab === "builder") window.ChessBuilder?.render?.();
         });
       });
       document.getElementById("chessTermSearch")?.addEventListener("input", renderChessTerms);
@@ -11713,11 +12120,21 @@
       const btnPause = document.getElementById("otbBtnPause");
       const btnReset = document.getElementById("otbBtnReset");
       const btnFlip = document.getElementById("otbBtnFlip");
+      const delayWEl = document.getElementById("otbDelayW");
+      const delayBEl = document.getElementById("otbDelayB");
+      const stageWEl = document.getElementById("otbStageW");
+      const stageBEl = document.getElementById("otbStageB");
       if (!padW || !padB || padW.dataset.bound) return;
       padW.dataset.bound = "1";
 
-      let baseMs = 300000, incMs = 0;
-      let tW = baseMs, tB = baseMs, mW = 0, mB = 0;
+      // Advanced OTB Clock State: Fischer / Simple Delay / Bronstein + Asymmetric Odds + Multi-Stage
+      let baseW = 300000, baseB = 300000, incW = 0, incB = 0;
+      let timingMode = "fischer"; // "fischer" | "delay" | "bronstein"
+      let asymOn = false;
+      let multiOn = false, stageMoves = 40, stageBonusMs = 30 * 60000, stageRepeat = false;
+      let stageW = 1, stageB = 1;
+      let tW = baseW, tB = baseB, mW = 0, mB = 0;
+      let delayLeft = 0, turnElapsed = 0;
       let active = null, paused = false, flagged = null, lastTs = 0, raf = null;
 
       const fmt = ms => {
@@ -11735,6 +12152,24 @@
         timeBEl.textContent = flagged === "b" ? "FLAGGED!" : fmt(tB);
         movesWEl.textContent = `Moves: ${mW}`;
         movesBEl.textContent = `Moves: ${mB}`;
+        const showDelW = timingMode === "delay" && active === "w" && delayLeft > 0 && !paused && !flagged;
+        const showDelB = timingMode === "delay" && active === "b" && delayLeft > 0 && !paused && !flagged;
+        if (delayWEl) {
+          delayWEl.style.display = showDelW ? "inline-block" : "none";
+          if (showDelW) delayWEl.textContent = `DELAY ${(delayLeft / 1000).toFixed(1)}s`;
+        }
+        if (delayBEl) {
+          delayBEl.style.display = showDelB ? "inline-block" : "none";
+          if (showDelB) delayBEl.textContent = `DELAY ${(delayLeft / 1000).toFixed(1)}s`;
+        }
+        if (stageWEl) {
+          stageWEl.style.display = multiOn ? "inline-block" : "none";
+          if (multiOn) stageWEl.textContent = `S${stageW}`;
+        }
+        if (stageBEl) {
+          stageBEl.style.display = multiOn ? "inline-block" : "none";
+          if (multiOn) stageBEl.textContent = `S${stageB}`;
+        }
         padW.classList.toggle("running", active === "w" && !paused && !flagged);
         padB.classList.toggle("running", active === "b" && !paused && !flagged);
         padW.classList.toggle("low", tW > 0 && tW < 10000 && active === "w" && !paused);
@@ -11745,19 +12180,45 @@
       };
 
       const stopLoop = () => { if (raf) { cancelAnimationFrame(raf); raf = null; } };
+      const startTurnTiming = side => {
+        turnElapsed = 0;
+        delayLeft = timingMode === "delay" ? (side === "w" ? incW : incB) : 0;
+      };
       const tick = now => {
         if (!active || paused || flagged) { raf = null; return; }
         const dt = Math.max(0, now - lastTs);
         lastTs = now;
-        if (active === "w") {
-          tW = Math.max(0, tW - dt);
-          if (tW === 0) { flagged = "w"; active = null; try { Sound.badge("blunder"); } catch {} }
-        } else {
-          tB = Math.max(0, tB - dt);
-          if (tB === 0) { flagged = "b"; active = null; try { Sound.badge("blunder"); } catch {} }
+        turnElapsed += dt;
+        let drain = dt;
+        if (timingMode === "delay" && delayLeft > 0) {
+          const used = Math.min(delayLeft, drain);
+          delayLeft -= used;
+          drain -= used;
+        }
+        if (drain > 0) {
+          if (active === "w") {
+            tW = Math.max(0, tW - drain);
+            if (tW === 0) { flagged = "w"; active = null; try { Sound.badge("blunder"); } catch {} }
+          } else {
+            tB = Math.max(0, tB - drain);
+            if (tB === 0) { flagged = "b"; active = null; try { Sound.badge("blunder"); } catch {} }
+          }
         }
         render();
         if (active && !paused && !flagged) raf = requestAnimationFrame(tick);
+      };
+
+      const maybeGrantStageBonus = side => {
+        if (!multiOn || stageMoves <= 0 || stageBonusMs <= 0) return;
+        const m = side === "w" ? mW : mB;
+        const curStage = side === "w" ? stageW : stageB;
+        const hit = stageRepeat ? (m > 0 && m % stageMoves === 0) : (curStage === 1 && m >= stageMoves);
+        if (hit) {
+          if (side === "w") { tW += stageBonusMs; stageW++; }
+          else { tB += stageBonusMs; stageB++; }
+          try { Sound.badge("great"); } catch {}
+          showGlobalToast?.(`${side === "w" ? "White" : "Black"} hit move ${m}! +${Math.round(stageBonusMs / 60000)} min added.`, "ok");
+        }
       };
 
       const press = side => {
@@ -11766,6 +12227,8 @@
           // Pressing White starts Black (and vice versa) just like a real clock!
           active = side === "w" ? "b" : "w";
           if (side === "w") mW++; else mB++;
+          maybeGrantStageBonus(side);
+          startTurnTiming(active);
           paused = false;
           lastTs = performance.now();
           try { Sound.move(); } catch {}
@@ -11783,17 +12246,26 @@
           return;
         }
         if (active !== side) return;
-        if (side === "w") { tW += incMs; mW++; active = "b"; }
-        else { tB += incMs; mB++; active = "w"; }
+        const myInc = side === "w" ? incW : incB;
+        if (timingMode === "fischer") {
+          if (side === "w") tW += myInc; else tB += myInc;
+        } else if (timingMode === "bronstein") {
+          const refund = Math.min(turnElapsed, myInc);
+          if (side === "w") tW += refund; else tB += refund;
+        }
+        if (side === "w") { mW++; maybeGrantStageBonus("w"); active = "b"; }
+        else { mB++; maybeGrantStageBonus("b"); active = "w"; }
+        startTurnTiming(active);
         lastTs = performance.now();
         try { Sound.move(); } catch {}
         render();
       };
 
-      const reset = (newBase = baseMs, newInc = incMs) => {
+      const reset = (newBaseW = baseW, newIncW = incW, newBaseB = newBaseW, newIncB = newIncW) => {
         stopLoop();
-        baseMs = newBase; incMs = newInc;
-        tW = baseMs; tB = baseMs; mW = 0; mB = 0;
+        baseW = newBaseW; incW = newIncW; baseB = newBaseB; incB = newIncB;
+        tW = baseW; tB = baseB; mW = 0; mB = 0;
+        stageW = 1; stageB = 1; delayLeft = 0; turnElapsed = 0;
         active = null; paused = false; flagged = null;
         render();
       };
@@ -11809,9 +12281,33 @@
       btnReset?.addEventListener("click", () => reset());
       btnFlip?.addEventListener("click", () => padB.classList.toggle("flipped"));
 
+      const btnFs = document.getElementById("otbBtnFullscreen");
+      const wrapFs = document.querySelector(".otb-clock-wrap");
+      const setFs = on => {
+        if (!wrapFs) return;
+        wrapFs.classList.toggle("is-fullscreen", on);
+        if (btnFs) btnFs.textContent = on ? "✕ Exit" : "⛶ Fullscreen";
+        if (on) {
+          wrapFs.requestFullscreen?.().catch?.(() => {});
+        } else if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch?.(() => {});
+        }
+      };
+      btnFs?.addEventListener("click", () => setFs(!wrapFs?.classList.contains("is-fullscreen")));
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && wrapFs?.classList.contains("is-fullscreen")) {
+          wrapFs.classList.remove("is-fullscreen");
+          if (btnFs) btnFs.textContent = "⛶ Fullscreen";
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && wrapFs?.classList.contains("is-fullscreen")) setFs(false);
+      });
+
       document.querySelectorAll("#otbPresets [data-otb]").forEach(btn => {
         btn.addEventListener("click", () => {
-          document.querySelectorAll("#otbPresets [data-otb]").forEach(b => b.classList.toggle("active", b === btn));
+          document.querySelectorAll("#otbPresets [data-otb], #otbArmageddon").forEach(b => b.classList.toggle("active", b === btn));
+          setAsym(false);
           const [sec, inc] = btn.dataset.otb.split(",").map(Number);
           const minInp = document.getElementById("otbCustomMin");
           const incInp = document.getElementById("otbCustomInc");
@@ -11824,8 +12320,90 @@
       document.getElementById("otbApplyCustom")?.addEventListener("click", () => {
         const mins = Math.max(1, Math.min(180, Number(document.getElementById("otbCustomMin")?.value || 5)));
         const inc = Math.max(0, Math.min(60, Number(document.getElementById("otbCustomInc")?.value || 0)));
+        document.querySelectorAll("#otbPresets [data-otb], #otbArmageddon").forEach(b => b.classList.remove("active"));
+        reset(mins * 60000, inc * 1000, mins * 60000, inc * 1000);
+      });
+
+      // Timing mode switcher (Fischer / Simple Delay / Bronstein)
+      document.querySelectorAll("#otbTimingModes [data-otbmode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          timingMode = btn.dataset.otbmode || "fischer";
+          document.querySelectorAll("#otbTimingModes [data-otbmode]").forEach(b => b.classList.toggle("active", b === btn));
+          const lbl = document.getElementById("otbIncLbl");
+          if (lbl) {
+            const inp = lbl.querySelector("input");
+            lbl.childNodes[0].nodeValue = timingMode === "delay" ? "Delay s " : (timingMode === "bronstein" ? "Bron s " : "+Sec ");
+            if (inp && timingMode === "delay" && Number(inp.value) === 0) inp.value = 3;
+          }
+          if (timingMode === "delay" && incW === 0 && incB === 0) {
+            incW = 3000; incB = 3000;
+            const cInc = document.getElementById("otbCustomInc");
+            if (cInc) cInc.value = 3;
+          }
+          reset(baseW, incW, baseB, incB);
+        });
+      });
+
+      // Asymmetric (Time Odds) toggle & apply
+      const setAsym = on => {
+        asymOn = on;
+        document.getElementById("otbToggleAsym")?.classList.toggle("active", on);
+        const symRow = document.getElementById("otbSymRow");
+        const asymRow = document.getElementById("otbAsymRow");
+        if (symRow) symRow.style.display = on ? "none" : "flex";
+        if (asymRow) asymRow.style.display = on ? "flex" : "none";
+      };
+      document.getElementById("otbToggleAsym")?.addEventListener("click", () => setAsym(!asymOn));
+      document.getElementById("otbApplyAsym")?.addEventListener("click", () => {
+        const wM = Math.max(1, Math.min(180, Number(document.getElementById("otbWMin")?.value || 5)));
+        const wI = Math.max(0, Math.min(60, Number(document.getElementById("otbWInc")?.value || 0)));
+        const bM = Math.max(1, Math.min(180, Number(document.getElementById("otbBMin")?.value || 4)));
+        const bI = Math.max(0, Math.min(60, Number(document.getElementById("otbBInc")?.value || 0)));
+        document.querySelectorAll("#otbPresets [data-otb], #otbArmageddon").forEach(b => b.classList.remove("active"));
+        reset(wM * 60000, wI * 1000, bM * 60000, bI * 1000);
+      });
+
+      // Armageddon quick toggle (ON: White 5:00 vs Black 4:00 · OFF: back to 5+0)
+      document.getElementById("otbArmageddon")?.addEventListener("click", e => {
+        const wasActive = e.currentTarget.classList.contains("active");
+        if (wasActive) {
+          e.currentTarget.classList.remove("active");
+          document.querySelector('#otbPresets [data-otb="300,0"]')?.classList.add("active");
+          setAsym(false);
+          const minInp = document.getElementById("otbCustomMin"), incInp = document.getElementById("otbCustomInc");
+          if (minInp) minInp.value = 5; if (incInp) incInp.value = 0;
+          reset(300000, 0, 300000, 0);
+          showGlobalToast?.("Armageddon OFF — back to 5+0.", "ok");
+          return;
+        }
         document.querySelectorAll("#otbPresets [data-otb]").forEach(b => b.classList.remove("active"));
-        reset(mins * 60000, inc * 1000);
+        e.currentTarget.classList.add("active");
+        setAsym(true);
+        const wM = document.getElementById("otbWMin"), wI = document.getElementById("otbWInc");
+        const bM = document.getElementById("otbBMin"), bI = document.getElementById("otbBInc");
+        if (wM) wM.value = 5; if (wI) wI.value = 0;
+        if (bM) bM.value = 4; if (bI) bI.value = 0;
+        reset(300000, 0, 240000, 0);
+        showGlobalToast?.("Armageddon: White 5:00 vs Black 4:00 (draw odds for Black)!", "ok");
+      });
+
+      // Multi-Stage Classical Time Control toggle & apply
+      document.getElementById("otbToggleMulti")?.addEventListener("click", e => {
+        multiOn = !multiOn;
+        e.currentTarget.classList.toggle("active", multiOn);
+        const row = document.getElementById("otbMultiRow");
+        if (row) row.style.display = multiOn ? "flex" : "none";
+        render();
+      });
+      document.getElementById("otbApplyMulti")?.addEventListener("click", () => {
+        stageMoves = Math.max(1, Math.min(100, Number(document.getElementById("otbStageMoves")?.value || 40)));
+        stageBonusMs = Math.max(1, Math.min(120, Number(document.getElementById("otbStageBonus")?.value || 30))) * 60000;
+        stageRepeat = !!document.getElementById("otbStageRepeat")?.checked;
+        multiOn = true;
+        document.getElementById("otbToggleMulti")?.classList.add("active");
+        stageW = 1; stageB = 1;
+        render();
+        showGlobalToast?.(`Multi-Stage set: +${Math.round(stageBonusMs / 60000)}m after move ${stageMoves}${stageRepeat ? " (repeating)" : ""}!`, "ok");
       });
 
       document.addEventListener("keydown", e => {
@@ -12375,6 +12953,8 @@
     };
     document.body.style.background = bgObj.bg;
     root.setProperty("--bg", bgObj.bg);
+    const tcMeta = document.querySelector('meta[name="theme-color"]');
+    if (tcMeta) tcMeta.setAttribute("content", bgObj.bg);
     if (!prefs.appBg || prefs.appBg === "default") {
       root.setProperty("--bg-elev", "#131518");
       root.setProperty("--panel", "#17191d");
@@ -12421,6 +13001,8 @@
     renderSettingsVisualGrids();
     renderSettingsPreview();
     window.HomeApp?.refreshBoards?.();
+    window.ChessBuilder?.render?.();
+    window.DownloadApp?.refreshBoard?.();
     document.getElementById("setSound").checked = prefs.sound;
     document.getElementById("setCoords").checked = prefs.coords;
     document.getElementById("setAnims").checked = prefs.anims;
@@ -15417,15 +15999,12 @@
       pieceSvg,
       toast: showGlobalToast,
       loadToBuilder: fen => {
-        document.querySelector('.nav-tab[data-view="bots"]')?.click();
+        switchView("chess");
         setTimeout(() => {
-          document.querySelector('[data-playmode="pass"]')?.click();
-          document.querySelector('[data-passvar="custom"]')?.click();
-          const inp = document.getElementById("passFenInput");
-          if (inp) inp.value = fen;
-          document.getElementById("btnPassLoadFen")?.click();
+          document.querySelector('#chessSubTabs [data-chtab="builder"]')?.click();
+          window.ChessBuilder?.loadFen?.(fen);
           showGlobalToast("Scanned diagram loaded into Position Builder!", "ok");
-        }, 60);
+        }, 40);
       },
       loadToAnalyze: async fen => {
         document.querySelector('.nav-tab[data-view="analyze"]')?.click();
@@ -15487,6 +16066,281 @@
       }
     });
   }
+
+  // ── Season 6.1: Chess Hub → Dedicated Position Builder (+ Scan Board) ──
+  const ChessBuilder = (() => {
+    const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const PALETTE = ["K", "Q", "R", "B", "N", "P", "move", "k", "q", "r", "b", "n", "p", "erase"];
+    const PIECE_LABELS = { K: "White King", Q: "White Queen", R: "White Rook", B: "White Bishop", N: "White Knight", P: "White Pawn", k: "Black King", q: "Black Queen", r: "Black Rook", b: "Black Bishop", n: "Black Knight", p: "Black Pawn" };
+    let state = createStartState();
+    let tool = "Q"; // single-letter FEN code | "move" | "erase"
+    let flipped = false;
+    let moveSel = null; // [r, c]
+    let wired = false;
+
+    function getCastlingStr() {
+      let c = "";
+      if (document.getElementById("cbCastleK")?.checked) c += "K";
+      if (document.getElementById("cbCastleQ")?.checked) c += "Q";
+      if (document.getElementById("cbCastlek")?.checked) c += "k";
+      if (document.getElementById("cbCastleq")?.checked) c += "q";
+      return c || "-";
+    }
+
+    function computeFen() {
+      const rows = [];
+      for (let r = 0; r < 8; r++) {
+        let empty = 0, s = "";
+        for (let c = 0; c < 8; c++) {
+          const p = state.board[r][c];
+          if (!p) { empty++; continue; }
+          if (empty) { s += empty; empty = 0; }
+          s += p;
+        }
+        if (empty) s += empty;
+        rows.push(s);
+      }
+      return `${rows.join("/")} ${state.turn || "w"} ${getCastlingStr()} - 0 1`;
+    }
+
+    function syncFenInput() {
+      const inp = document.getElementById("cbFenInput");
+      if (inp) inp.value = computeFen();
+      const err = document.getElementById("cbFenErr");
+      if (err) err.textContent = "";
+    }
+
+    function renderPalette() {
+      const el = document.getElementById("cbPalette");
+      if (!el) return;
+      el.innerHTML = PALETTE.map(t => {
+        const active = tool === t ? " active" : "";
+        if (t === "move") return `<button type="button" class="cb-pal-btn${active}" data-cbtool="move" title="Move pieces">✋</button>`;
+        if (t === "erase") return `<button type="button" class="cb-pal-btn${active}" data-cbtool="erase" title="Erase pieces">⌫</button>`;
+        return `<button type="button" class="cb-pal-btn${active}" data-cbtool="${t}" title="Place ${PIECE_LABELS[t] || t}">${pieceSvg(t)}</button>`;
+      }).join("");
+      el.querySelectorAll("[data-cbtool]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          tool = btn.dataset.cbtool;
+          moveSel = null;
+          renderPalette();
+          renderBoard();
+        });
+      });
+    }
+
+    function renderBoard() {
+      const el = document.getElementById("cbBoard");
+      if (!el) return;
+      const html = [];
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = flipped ? 7 - vr : vr;
+          const c = flipped ? 7 - vc : vc;
+          const isLight = (r + c) % 2 === 0;
+          const p = state.board[r][c];
+          const sel = moveSel && moveSel[0] === r && moveSel[1] === c ? " cb-sel" : "";
+          html.push(`<div class="home-mini-sq ${isLight ? "l" : "d"}${sel}" data-cbr="${r}" data-cbc="${c}">${p ? pieceSvg(p) : ""}</div>`);
+        }
+      }
+      el.innerHTML = html.join("");
+      el.querySelectorAll("[data-cbr]").forEach(sq => {
+        const r = Number(sq.dataset.cbr), c = Number(sq.dataset.cbc);
+        sq.addEventListener("click", () => {
+          if (tool === "erase") {
+            state.board[r][c] = null;
+          } else if (tool === "move") {
+            if (!moveSel) {
+              if (state.board[r][c]) moveSel = [r, c];
+            } else {
+              const [fr, fc] = moveSel;
+              if (fr !== r || fc !== c) {
+                state.board[r][c] = state.board[fr][fc];
+                state.board[fr][fc] = null;
+              }
+              moveSel = null;
+            }
+          } else {
+            state.board[r][c] = state.board[r][c] === tool ? null : tool;
+          }
+          renderBoard();
+          syncFenInput();
+        });
+        sq.addEventListener("contextmenu", e => {
+          e.preventDefault();
+          state.board[r][c] = null;
+          moveSel = null;
+          renderBoard();
+          syncFenInput();
+        });
+      });
+    }
+
+    function loadFen(fen) {
+      const err = document.getElementById("cbFenErr");
+      try {
+        const st = fenToState(String(fen || "").trim());
+        state = st;
+        moveSel = null;
+        const cas = String(fen || "").split(/\s+/)[2] || "-";
+        const setChk = (id, v) => { const x = document.getElementById(id); if (x) x.checked = v; };
+        setChk("cbCastleK", cas.includes("K"));
+        setChk("cbCastleQ", cas.includes("Q"));
+        setChk("cbCastlek", cas.includes("k"));
+        setChk("cbCastleq", cas.includes("q"));
+        document.querySelectorAll("[data-cbturn]").forEach(b => b.classList.toggle("active", b.dataset.cbturn === st.turn));
+        renderBoard();
+        syncFenInput();
+        return true;
+      } catch (e) {
+        if (err) err.textContent = e?.message || "Invalid FEN string.";
+        return false;
+      }
+    }
+
+    function wireOnce() {
+      if (wired) return;
+      wired = true;
+      document.getElementById("cbBtnStart")?.addEventListener("click", () => loadFen(START_FEN));
+      document.getElementById("cbBtnClear")?.addEventListener("click", () => {
+        state.board = Array.from({ length: 8 }, () => new Array(8).fill(null));
+        moveSel = null;
+        renderBoard();
+        syncFenInput();
+      });
+      document.getElementById("cbBtnFlip")?.addEventListener("click", () => { flipped = !flipped; renderBoard(); });
+      document.getElementById("cbBtnScan")?.addEventListener("click", () => {
+        document.getElementById("btnOpenScanImport")?.click();
+      });
+      document.getElementById("cbBtnLoadFen")?.addEventListener("click", () => {
+        loadFen(document.getElementById("cbFenInput")?.value || "");
+      });
+      document.getElementById("cbBtnCopyFen")?.addEventListener("click", () => {
+        const fen = computeFen();
+        navigator.clipboard?.writeText(fen).catch(() => {});
+        showGlobalToast?.("FEN copied!", "ok");
+      });
+      document.querySelectorAll("[data-cbturn]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.turn = btn.dataset.cbturn === "b" ? "b" : "w";
+          document.querySelectorAll("[data-cbturn]").forEach(b => b.classList.toggle("active", b === btn));
+          syncFenInput();
+        });
+      });
+      ["cbCastleK", "cbCastleQ", "cbCastlek", "cbCastleq"].forEach(id => {
+        document.getElementById(id)?.addEventListener("change", syncFenInput);
+      });
+      document.querySelectorAll("[data-cbfen]").forEach(chip => {
+        chip.addEventListener("click", () => loadFen(chip.dataset.cbfen));
+      });
+      document.getElementById("cbBtnAnalyze")?.addEventListener("click", async () => {
+        const fen = computeFen();
+        const err = document.getElementById("cbFenErr");
+        const hasWK = state.board.flat().includes("K");
+        const hasBK = state.board.flat().includes("k");
+        if (!hasWK || !hasBK) {
+          if (err) err.textContent = "Place both a White King and a Black King before analysing!";
+          return;
+        }
+        try {
+          const st = fenToState(fen);
+          const pgn = `[Event "Custom Position"]\n[Site "PaperChess Position Builder"]\n[SetUp "1"]\n[FEN "${fen}"]\n[Result "*"]\n\n*`;
+          const pgnEl = document.getElementById("pgnInput");
+          if (pgnEl) pgnEl.value = pgn;
+          switchView("analyze");
+          const activeEng = await EngineHub.ensureEngine(EngineHub.getPreferred());
+          const sfDepth = Number(document.getElementById("depthSelect")?.value) || 10;
+          let evalWhite = 0, isMate = false, mateIn = null, topLines = [];
+          if (activeEng !== "js") {
+            const res = await EngineHub.searchPosition(fen, sfDepth, 3);
+            const pv0 = res?.pvs?.[0];
+            if (pv0) {
+              evalWhite = scoreFromWhite(pv0.scoreCp, st.turn);
+              isMate = pv0.isMate;
+              mateIn = pv0.mateIn;
+              topLines = res.pvs.slice(0, 3).map(pv => {
+                let cur = st;
+                const sans = [];
+                for (const u of (pv.pvMoves || [pv.moveUci]).slice(0, 6)) {
+                  const leg = generateLegalMoves(cur);
+                  const mv = uciToMove(leg, u);
+                  if (!mv) break;
+                  sans.push(moveToSan(cur, mv, leg));
+                  cur = applyMoveFast(cur, mv);
+                }
+                return { evalWhite: scoreFromWhite(pv.scoreCp, st.turn), isMate: pv.isMate, mateIn: pv.mateIn, firstUci: pv.moveUci, sans };
+              });
+            }
+          }
+          game = {
+            pgn,
+            headers: { Event: "Custom Position", White: "White", Black: "Black", Result: "*" },
+            startState: st,
+            startFen: fen,
+            moves: [],
+            opening: { name: "Custom Position", bookPlies: 0 },
+            accW: 100, accB: 100,
+            estEloW: 0, estEloB: 0,
+            countsW: {}, countsB: {},
+            topLines,
+            evalWhite,
+            isMate,
+            mateIn,
+            ending: null,
+            engineLabel: EngineHub.getLabel(activeEng)
+          };
+          renderPlayers();
+          renderMoveList();
+          renderSummary();
+          goToPly(0, false, false);
+          updateEvalBar(evalWhite, isMate, mateIn);
+          showGlobalToast?.("Custom position evaluated with " + game.engineLabel + "!", "ok");
+        } catch (e) {
+          if (err) err.textContent = e?.message || "Invalid position.";
+        }
+      });
+      document.getElementById("cbBtnPlayBot")?.addEventListener("click", () => {
+        const fen = computeFen();
+        const err = document.getElementById("cbFenErr");
+        const hasWK = state.board.flat().includes("K");
+        const hasBK = state.board.flat().includes("k");
+        if (!hasWK || !hasBK) {
+          if (err) err.textContent = "Place both a White King and a Black King before playing!";
+          return;
+        }
+        switchView("bots");
+        setTimeout(() => {
+          document.querySelector('[data-playmode="bots"]')?.click();
+          const bInp = document.getElementById("botFenInput");
+          if (bInp) bInp.value = fen;
+          document.querySelector('[data-botvar="custom"]')?.click();
+          document.getElementById("btnBotLoadFen")?.click();
+          showGlobalToast?.("Custom position ready vs. bot!", "ok");
+        }, 50);
+      });
+      document.getElementById("cbBtnPassPlay")?.addEventListener("click", () => {
+        const fen = computeFen();
+        switchView("bots");
+        setTimeout(() => {
+          document.querySelector('[data-playmode="pass"]')?.click();
+          document.querySelector('[data-passvar="custom"]')?.click();
+          const inp = document.getElementById("passFenInput");
+          if (inp) inp.value = fen;
+          document.getElementById("btnPassLoadFen")?.click();
+        }, 50);
+      });
+    }
+
+    function render() {
+      wireOnce();
+      renderPalette();
+      renderBoard();
+      syncFenInput();
+    }
+
+    return { render, loadFen, getFen: computeFen };
+  })();
+  window.ChessBuilder = ChessBuilder;
   // ── Season 6: Default Start Page Setting & Home Dashboard ──
   const START_PAGE_KEY = "paperchess_start_page_v1";
   const VALID_START_PAGES = ["home", "bots", "analyze"];
@@ -15888,6 +16742,203 @@
     return { render, refreshBoards, refreshGames: () => renderExternalGames(true) };
   })();
   window.HomeApp = HomeApp;
+
+  // ── Season 6.1: Download Hub & Real Android/Desktop PWA Install Flow ──
+  const DownloadApp = (() => {
+    const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    let deferredPrompt = null;
+    let wired = false;
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const msg = document.getElementById("dlInstallMsg");
+      if (msg) msg.textContent = "✓ Ready to install directly on your device!";
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      const msg = document.getElementById("dlInstallMsg");
+      if (msg) msg.textContent = "✓ PaperChess is installed! Look for the crown icon on your home screen.";
+      showGlobalToast?.("PaperChess installed!", "ok");
+    });
+
+    function refreshBoard() {
+      const el = document.getElementById("dlMiniBoard");
+      if (!el) return;
+      let st;
+      try { st = fenToState(START_FEN); } catch { st = createStartState(); }
+      const html = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isLight = (r + c) % 2 === 0;
+          const p = st.board[r]?.[c];
+          html.push(`<div class="home-mini-sq ${isLight ? "l" : "d"}">${p ? pieceSvg(p) : ""}</div>`);
+        }
+      }
+      el.innerHTML = html.join("");
+    }
+
+    function showSteps(mode) {
+      const box = document.getElementById("dlInstallSteps");
+      if (!box) return;
+      box.style.display = "flex";
+      if (mode === "ios") {
+        box.innerHTML = `
+          <div class="dl-step"><strong>1</strong><span>Open <b>paperchess.onrender.com</b> in <b>Safari</b> on your iPhone or iPad.</span></div>
+          <div class="dl-step"><strong>2</strong><span>Tap the <b>Share</b> button at the bottom of Safari.</span></div>
+          <div class="dl-step"><strong>3</strong><span>Scroll and tap <b>Add to Home Screen</b> — done!</span></div>
+        `;
+      } else if (mode === "desktop") {
+        box.innerHTML = `
+          <div class="dl-step"><strong>1</strong><span>Open <b>paperchess.onrender.com</b> in <b>Chrome</b> or <b>Edge</b>.</span></div>
+          <div class="dl-step"><strong>2</strong><span>Click the <b>Install</b> icon on the right side of the address bar.</span></div>
+          <div class="dl-step"><strong>3</strong><span>Confirm <b>Install</b> to launch PaperChess in its own app window!</span></div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="dl-step"><strong>1</strong><span>Open <b>paperchess.onrender.com</b> in <b>Chrome</b> on your Android phone.</span></div>
+          <div class="dl-step"><strong>2</strong><span>Tap the <b>⋮</b> menu in the top-right corner.</span></div>
+          <div class="dl-step"><strong>3</strong><span>Tap <b>Install app</b> or <b>Add to Home screen</b> — done!</span></div>
+        `;
+      }
+    }
+
+    async function triggerInstall(fallbackMode = "android") {
+      if (deferredPrompt) {
+        try {
+          deferredPrompt.prompt();
+          const res = await deferredPrompt.userChoice;
+          if (res?.outcome === "accepted") {
+            const msg = document.getElementById("dlInstallMsg");
+            if (msg) msg.textContent = "✓ Installing PaperChess…";
+            deferredPrompt = null;
+            return;
+          }
+        } catch {}
+      }
+      showSteps(fallbackMode);
+      const msg = document.getElementById("dlInstallMsg");
+      if (msg) msg.textContent = "Follow the 3 quick steps below to add PaperChess to your home screen!";
+    }
+
+    function wireOnce() {
+      if (wired) return;
+      wired = true;
+      document.getElementById("btnInstallAndroid")?.addEventListener("click", () => triggerInstall("android"));
+      document.getElementById("btnDlAndroidCard")?.addEventListener("click", () => triggerInstall("android"));
+      document.getElementById("btnDlDesktopCard")?.addEventListener("click", () => triggerInstall("desktop"));
+      document.getElementById("btnDlIosCard")?.addEventListener("click", () => showSteps("ios"));
+      document.getElementById("btnShowInstallSteps")?.addEventListener("click", () => {
+        const box = document.getElementById("dlInstallSteps");
+        if (!box) return;
+        if (box.style.display === "none") showSteps("android");
+        else box.style.display = "none";
+      });
+    }
+
+    function render() {
+      wireOnce();
+      refreshBoard();
+    }
+
+    return { render, refreshBoard };
+  })();
+  window.DownloadApp = DownloadApp;
+
+  // ── Season 6.1: Live Internet Status Monitor & Offline Feature Lock ──
+  const NetStatus = (() => {
+    const LOCKED_IDS = new Set([
+      "btnQuickMatch", "btnCreateRoom", "btnJoinRoom", "homeBtnPlayOnline", "homeBtnFriend",
+      "homeBtnRefreshGames", "homeBtnConnectExt", "homeBtnStartGame", "btnShareLink",
+      "btnSaveAnalysis", "btnBugSubmit", "btnLinkChesscom", "btnLinkLichess"
+    ]);
+    let offline = !navigator.onLine;
+    let checking = false;
+
+    function applyState(nextOffline, silent = false) {
+      const changed = nextOffline !== offline;
+      offline = nextOffline;
+      document.body.classList.toggle("is-offline", offline);
+      const banner = document.getElementById("offlineBanner");
+      if (banner) banner.style.display = offline ? "flex" : "none";
+      const onTxt = document.getElementById("onlineStatusTxt");
+      if (onTxt && offline) onTxt.textContent = "Offline — Online play paused";
+      LOCKED_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (offline) {
+          if (!el.dataset.prevTitle && el.title) el.dataset.prevTitle = el.title;
+          el.title = "Requires internet connection";
+          el.setAttribute("aria-disabled", "true");
+        } else {
+          if (el.dataset.prevTitle) { el.title = el.dataset.prevTitle; delete el.dataset.prevTitle; }
+          else el.removeAttribute("title");
+          el.removeAttribute("aria-disabled");
+        }
+      });
+      const inp = document.getElementById("joinRoomInput");
+      if (inp) inp.disabled = offline;
+      if (changed && !silent) {
+        if (offline) showGlobalToast?.("You're offline — online features are locked.", "err");
+        else {
+          showGlobalToast?.("Back online! All features unlocked.", "ok");
+          if (typeof AuthApp !== "undefined") AuthApp.refreshMe?.();
+          window.HomeApp?.refreshGames?.();
+        }
+      }
+    }
+
+    async function probe(silent = true) {
+      if (checking) return;
+      if (!navigator.onLine) { applyState(true, silent); return; }
+      checking = true;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3500);
+        // /api/ is never cached by sw.js, so this tests real server reachability!
+        await fetch("/api/auth/me", { method: "GET", cache: "no-store", signal: ctrl.signal, credentials: "same-origin" });
+        clearTimeout(t);
+        applyState(false, silent);
+      } catch {
+        applyState(true, silent);
+      } finally {
+        checking = false;
+      }
+    }
+
+    // Intercept clicks on locked online-only controls cleanly in capture phase
+    document.addEventListener("click", e => {
+      if (!offline) return;
+      const btn = e.target?.closest?.("button, a");
+      if (!btn) return;
+      const isOnlineTab = btn.dataset?.playmode === "online";
+      if (!LOCKED_IDS.has(btn.id) && !isOnlineTab) return;
+      e.preventDefault();
+      e.stopPropagation();
+      showGlobalToast?.("📡 You're offline — reconnect to use online features.", "err");
+    }, true);
+
+    document.getElementById("btnRetryOnline")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btnRetryOnline");
+      if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+      await probe(false);
+      if (btn) { btn.disabled = false; btn.textContent = "Retry"; }
+    });
+
+    window.addEventListener("offline", () => applyState(true, false));
+    window.addEventListener("online", () => probe(false));
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) probe(true); });
+
+    applyState(offline, true);
+    setTimeout(() => probe(true), 1200);
+    return { isOffline: () => offline, checkNow: () => probe(false) };
+  })();
+  window.NetStatus = NetStatus;
 
   (async () => {
     const params = new URLSearchParams(location.search);

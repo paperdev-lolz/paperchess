@@ -51,6 +51,7 @@ const MIME = {
   ".jpg":  "image/jpeg",
   ".jpeg": "image/jpeg",
   ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".ico":  "image/x-icon"
 };
 
@@ -1365,12 +1366,22 @@ const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl);
   const search = qIdx >= 0 ? rawUrl.slice(qIdx) : "";
   if (urlPath.startsWith("/api/")) {
+    // Allow Offline-Bundled Tauri Desktop App to reach online APIs cleanly
+    const origin = String(req.headers.origin || "");
+    if (["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"].includes(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+      res.setHeader("Vary", "Origin");
+      if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
+    }
     handleApi(req, res, urlPath);
     return;
   }
 
   // Clean SPA tab routes (served from index.html so SF19 Lite WASM, WS & TTS stay alive)
-  const SPA_ROUTES = new Set(["/home", "/play", "/analyse", "/analyze", "/puzzles", "/learn", "/chess", "/news"]);
+  const SPA_ROUTES = new Set(["/home", "/play", "/analyse", "/analyze", "/puzzles", "/learn", "/chess", "/news", "/download"]);
   const lowerPath = urlPath.toLowerCase();
   if (lowerPath.length > 1 && lowerPath.endsWith("/")) {
     const trimmed = lowerPath.replace(/\/+$/, "");

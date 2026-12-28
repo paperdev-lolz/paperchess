@@ -982,7 +982,12 @@
       "Game History": "Historial de partidas",
       "⚡ Review": "⚡ Revisar",
       "Solve Daily Puzzle": "Resolver problema diario",
-      "Days": "Días"
+      "Days": "Días",
+      "Download": "Descargar",
+      "Download PaperChess": "Descargar PaperChess",
+      "Coming soon.": "Próximamente.",
+      "Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner & OTB Clock work offline. Online features are paused.": "Modo sin conexión — SF19 Lite, Bots, Problemas, Aprender, Escáner y Reloj OTB funcionan offline. Funciones online en pausa.",
+      "Retry": "Reintentar"
     },
     "uz-UZ": {
       "Home": "Bosh sahifa",
@@ -1027,7 +1032,12 @@
       "Game History": "Oʻyinlar tarixi",
       "⚡ Review": "⚡ Tahlil",
       "Solve Daily Puzzle": "Kunlik masalani yechish",
-      "Days": "Kun"
+      "Days": "Kun",
+      "Download": "Yuklab olish",
+      "Download PaperChess": "PaperChess yuklab olish",
+      "Coming soon.": "Tez kunda.",
+      "Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner & OTB Clock work offline. Online features are paused.": "Oflayn rejim — SF19 Lite, Botlar, Masalalar, Oʻrganish, Skaner va OTB Soat oflayn ishlaydi. Onlayn imkoniyatlar toʻxtatilgan.",
+      "Retry": "Qayta urinish"
     },
     "ga-IE": {
       "Home": "Baile",
@@ -1072,7 +1082,12 @@
       "Game History": "Stair na gCluichí",
       "⚡ Review": "⚡ Athbhreithniú",
       "Solve Daily Puzzle": "Réitigh Puzal an Lae",
-      "Days": "Lá"
+      "Days": "Lá",
+      "Download": "Íoslódáil",
+      "Download PaperChess": "Íoslódáil PaperChess",
+      "Coming soon.": "Ag teacht go luath.",
+      "Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner & OTB Clock work offline. Online features are paused.": "Mód as líne — oibríonn SF19 Lite, Róbónna, Puzail, Foghlaim, Scanóir & Clog OTB as líne. Tá gnéithe ar líne ar sos.",
+      "Retry": "Bain triail eile"
     },
     "gd-GB": {
       "Home": "Dachaigh",
@@ -1117,7 +1132,12 @@
       "Game History": "Eachdraidh Gheamannan",
       "⚡ Review": "⚡ Ath-sgrùdadh",
       "Solve Daily Puzzle": "Fuasgail Tòimhseachan an Latha",
-      "Days": "Làithean"
+      "Days": "Làithean",
+      "Download": "Luchdaich a-nuas",
+      "Download PaperChess": "Luchdaich a-nuas PaperChess",
+      "Coming soon.": "Ri thighinn a dh'aithghearr.",
+      "Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner & OTB Clock work offline. Online features are paused.": "Modh far-loidhne — obraichidh SF19 Lite, Botaichean, Tòimhseachain, Ionnsachadh, Sganair & Uaireadair OTB far-loidhne.",
+      "Retry": "Feuch a-rithist"
     }
   };
   for (const [lang, extra] of Object.entries(SEASON6_HOME_PHRASES)) {

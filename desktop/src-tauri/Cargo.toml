@@ -1,0 +1,13 @@
+[package]
+name = "paperchess-desktop"
+version = "6.1.0"
+description = "PaperChess — Offline-Bundled Desktop App with Full Online Support"
+authors = ["PaperPurr Studios"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"

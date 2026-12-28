@@ -4,7 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="description" content="Free forever Stockfish 12 Game Review, 4 voiced coaches, 21 bots, FREE Blunder Shield, Yellow-Star Skills, online multiplayer, and $0.00/yr Diamond plans." />
-<meta name="theme-color" content="#22c55e" />
+<meta name="theme-color" content="#181512" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" href="/icon-192.png" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="PaperChess" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="PaperChess · PaperPurr Studios" />
 <meta property="og:url" content="https://paperchess.onrender.com/" />
@@ -37,7 +42,7 @@
     <a class="brand mobile-only-brand" href="#" title="PaperChess" aria-label="PaperChess">
       <div class="brand-mark" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#4ade80"/>
+          <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#81b64c"/>
         </svg>
       </div>
       <div class="brand-text">
@@ -56,7 +61,7 @@
   <a class="brand rail-brand" id="brandToggleRail" href="#" title="Toggle sidebar" aria-label="Toggle sidebar">
     <div class="brand-mark" aria-hidden="true">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#4ade80"/>
+        <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#81b64c"/>
       </svg>
     </div>
     <div class="brand-text">
@@ -75,6 +80,7 @@
     <button class="nav-tab" data-view="home" data-icon="🏠" title="Home">Home</button>
     <button class="nav-tab" data-view="chess" data-icon="♟" title="Chess">Chess</button>
     <button class="nav-tab" data-view="news" data-icon="📰" id="navNewsBtn" title="News" style="position:relative;">News<span id="newsUnreadDot" class="news-dot" style="display:none;"></span></button>
+    <button class="nav-tab" data-view="download" data-icon="⬇️" title="Download">Download</button>
   </nav>
 
   <div class="rail-bottom">
@@ -148,7 +154,7 @@
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#4ade80"/>
+          <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#81b64c"/>
         </svg>
       </div>
       <div class="brand-text">
@@ -168,6 +174,7 @@
     <button class="msb-link" data-msb-view="home"><span>🏠</span> Home</button>
     <button class="msb-link" data-msb-view="chess"><span>♟</span> Chess</button>
     <button class="msb-link" data-msb-view="news"><span>📰</span> News</button>
+    <button class="msb-link" data-msb-view="download"><span>⬇️</span> Download</button>
   </nav>
 
   <div class="msb-section-lbl">Quick Actions</div>
@@ -184,6 +191,10 @@
 </aside>
 
 <main class="app">
+  <div id="offlineBanner" class="offline-banner" role="status" aria-live="polite" style="display:none;">
+    <span>📡 Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner &amp; OTB Clock work offline. Online features are paused.</span>
+    <button type="button" class="btn" id="btnRetryOnline" style="padding:3px 9px;font-size:11px;">Retry</button>
+  </div>
   <!-- ───── HOME DASHBOARD VIEW (Season 6) ───── -->
   <section class="view" id="view-home">
     <div class="home-shell">
@@ -542,9 +553,9 @@
             <div class="btn-row" style="align-items:center;">
               <button class="btn accent" id="btnAnalyzePgn">Analyse Game</button>
               <button class="btn" id="btnLoadCurrentPgn">Reset Sample</button>
-              <button class="btn" id="btnOpenScanImport" title="Scan a screenshot or diagram into FEN">📷 Scan Board</button>
+              <button class="btn" id="btnOpenScanImport" style="display:none;" title="Scan a screenshot or diagram into FEN">📷 Scan Board</button>
             </div>
-            <div class="engine-controls">
+            <div class="engine-controls" style="display:none;">
               <select id="engineSelect" title="Choose chess analysis engine">
                 <option value="sf19" selected>Stockfish 19 Lite NNUE</option>
                 <option value="sf12">Stockfish 12 WASM</option>
@@ -564,38 +575,12 @@
                 <span>Analysing positions offline…</span>
                 <span id="progressPct">0%</span>
               </div>
-              <div class="bar-track"><div class="bar-fill w" id="progressBar" style="width:0%"></div></div>
+              <div class="bar-track eval-prog-track"><div class="bar-fill w eval-prog-fill" id="progressBar" style="width:0%"></div><span class="eval-prog-mid" aria-hidden="true"></span></div>
             </div>
             <div class="error-msg" id="pgnError"></div>
 
             <div class="section-title">Sample Games</div>
             <div class="preset-grid" id="presetGrid"></div>
-
-            <div class="section-title">Test Special Badge FX (3-Step)</div>
-            <div class="fx-lab">
-              <button class="btn" data-fx="brilliant" style="border-color:rgba(27,172,166,.5);color:#5eead4;">!! Brilliant</button>
-              <button class="btn" data-fx="great" style="border-color:rgba(59,130,246,.5);color:#93c5fd;">! Great</button>
-              <button class="btn" data-fx="tricky" style="border-color:rgba(168,85,247,.5);color:#d8b4fe;">!? Tricky</button>
-            </div>
-
-            <div class="section-title">Test King Ending Animations</div>
-            <div class="ending-row">
-              <select id="endReasonSelect">
-                <option value="win:Mate">Win — Mate (Crown)</option>
-                <option value="win:Time">Win — Time (Crown)</option>
-                <option value="win:Win">Win — Win (Crown)</option>
-                <option value="lose:Mated">Lose — Mated (Falling Crown)</option>
-                <option value="lose:Resign">Lose — Resign (Falling Crown)</option>
-                <option value="lose:Abandon">Lose — Abandon (Falling Crown)</option>
-                <option value="lose:Flagged">Lose — Flagged (Falling Crown)</option>
-                <option value="draw:Agreement">Draw — Agreement (½)</option>
-                <option value="draw:Stalemate">Draw — Stalemate (½)</option>
-                <option value="draw:Threefold">Draw — Threefold (½)</option>
-                <option value="draw:Checks">Draw — Checks (½)</option>
-                <option value="draw:50 Moves">Draw — 50 Moves (½)</option>
-              </select>
-              <button class="btn" id="btnPreviewEnd">Play</button>
-            </div>
           </div>
 
           <!-- Saved Analyses Pane -->
@@ -853,6 +838,24 @@
                   <button type="button" class="cpu-preset-btn" data-cpu-elo="2500">2500</button>
                   <button type="button" class="cpu-preset-btn" data-cpu-elo="3200">3200</button>
                 </div>
+              </div>
+              <div class="section-title" style="margin-top:8px;">Starting Position</div>
+              <div class="side-picker" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px;">
+                <button type="button" class="side-opt active" data-botvar="classic">Classic</button>
+                <button type="button" class="side-opt" data-botvar="chess960">Chess960</button>
+                <button type="button" class="side-opt" data-botvar="custom">Custom</button>
+              </div>
+              <div id="bot960Box" class="online-pill" style="display:none;margin-bottom:8px;">
+                <span style="font-size:11.5px;">Rank: <strong id="bot960Rank" style="letter-spacing:.12em;color:var(--green-bright);">RNBQKBNR</strong></span>
+                <button type="button" class="btn" id="btnBot960Shuffle" style="padding:4px 9px;font-size:11px;">🎲 Shuffle</button>
+              </div>
+              <div id="botCustomBox" style="display:none;margin-bottom:8px;">
+                <div style="display:flex;gap:6px;margin-bottom:5px;">
+                  <input id="botFenInput" class="tc-select" placeholder="Paste FEN string…" style="font-size:11px;" />
+                  <button type="button" class="btn accent" id="btnBotLoadFen" style="padding:6px 10px;font-size:11px;">Load</button>
+                  <button type="button" class="btn" id="btnBotOpenBuilder" title="Open Position Builder in Chess tab" style="padding:6px 9px;font-size:11px;">🧱</button>
+                </div>
+                <div id="botFenErr" style="font-size:11px;color:#fca5a5;min-height:13px;"></div>
               </div>
             </div>
 
@@ -1272,18 +1275,19 @@
       <div class="news-hero">
         <div>
           <h2 style="margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em;">♟ Chess Hub</h2>
-          <p style="margin:0;font-size:13px;color:var(--text-dim);">Rules, 32-term glossary, 500 Historic &amp; Theory Games (1512–2026) &amp; OTB Chess Clock.</p>
+          <p style="margin:0;font-size:13px;color:var(--text-dim);">14 rules, 64-term glossary, 500 Historic &amp; Theory Games (1512–2026), OTB Clock &amp; Position Builder.</p>
         </div>
         <div class="pz-theme-pills" id="chessSubTabs" style="gap:6px;">
           <button type="button" class="pz-chip active" data-chtab="rules">📖 Rules</button>
           <button type="button" class="pz-chip" data-chtab="terms">📚 Terms</button>
           <button type="button" class="pz-chip" data-chtab="games">🏆 Famous Games</button>
           <button type="button" class="pz-chip" data-chtab="clock">⏱ OTB Clock</button>
+          <button type="button" class="pz-chip" data-chtab="builder">🧱 Position Builder</button>
         </div>
       </div>
       <div id="chessRulesPane" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;"></div>
       <div id="chessTermsPane" style="display:none;">
-        <input id="chessTermSearch" class="tc-select" placeholder="Search 32 chess terms (e.g. Fork, Zugzwang)…" style="margin-bottom:10px;max-width:420px;" />
+        <input id="chessTermSearch" class="tc-select" placeholder="Search 64 chess terms (e.g. Fork, Zugzwang, Lucena)…" style="margin-bottom:10px;max-width:440px;" />
         <div id="chessTermsList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;"></div>
       </div>
       <div id="chessGamesPane" style="display:none;">
@@ -1302,32 +1306,240 @@
             <button type="button" class="pz-chip" data-otb="600,5">10+5</button>
             <button type="button" class="pz-chip" data-otb="900,10">15+10</button>
             <button type="button" class="pz-chip" data-otb="1800,0">30+0</button>
+            <button type="button" class="pz-chip" id="otbArmageddon" title="Armageddon: White 5+0 vs Black 4+0 (draw odds for Black)">⚔ Armageddon</button>
           </div>
-          <div class="otb-custom-row">
+          <div class="otb-mode-strip">
+            <div class="otb-mode-pills" id="otbTimingModes" role="group" aria-label="Timing mode">
+              <button type="button" class="pz-chip active" data-otbmode="fischer">Fischer (+Inc)</button>
+              <button type="button" class="pz-chip" data-otbmode="delay">Simple Delay</button>
+              <button type="button" class="pz-chip" data-otbmode="bronstein">Bronstein</button>
+            </div>
+            <div class="otb-extra-toggles">
+              <button type="button" class="pz-chip" id="otbToggleAsym">⚖️ Asymmetric</button>
+              <button type="button" class="pz-chip" id="otbToggleMulti">🏁 Multi-Stage</button>
+            </div>
+          </div>
+          <div class="otb-custom-row" id="otbSymRow">
             <label>Min <input id="otbCustomMin" type="number" min="1" max="180" value="5" /></label>
-            <label>+Sec <input id="otbCustomInc" type="number" min="0" max="60" value="0" /></label>
+            <label id="otbIncLbl">+Sec <input id="otbCustomInc" type="number" min="0" max="60" value="0" /></label>
             <button type="button" class="btn" id="otbApplyCustom" style="padding:5px 10px;font-size:11.5px;">Apply</button>
           </div>
+          <div class="otb-custom-row otb-asym-row" id="otbAsymRow" style="display:none;">
+            <label>♔ W Min <input id="otbWMin" type="number" min="1" max="180" value="5" /></label>
+            <label>+Sec <input id="otbWInc" type="number" min="0" max="60" value="0" /></label>
+            <span class="otb-sep">|</span>
+            <label>♚ B Min <input id="otbBMin" type="number" min="1" max="180" value="4" /></label>
+            <label>+Sec <input id="otbBInc" type="number" min="0" max="60" value="0" /></label>
+            <button type="button" class="btn" id="otbApplyAsym" style="padding:5px 10px;font-size:11.5px;">Apply Odds</button>
+          </div>
+          <div class="otb-custom-row otb-multi-row" id="otbMultiRow" style="display:none;">
+            <label>After <input id="otbStageMoves" type="number" min="1" max="100" value="40" /> moves</label>
+            <label>add <input id="otbStageBonus" type="number" min="1" max="120" value="30" /> min</label>
+            <label>Repeat? <input id="otbStageRepeat" type="checkbox" /></label>
+            <button type="button" class="btn" id="otbApplyMulti" style="padding:5px 10px;font-size:11.5px;">Set Stage</button>
+          </div>
           <button type="button" class="otb-pad otb-top flipped" id="otbPadB" aria-label="Black Clock">
-            <span class="otb-side">BLACK</span>
+            <span class="otb-side">BLACK <span class="otb-stage-pill" id="otbStageB" style="display:none;"></span></span>
             <span class="otb-time" id="otbTimeB">05:00</span>
+            <span class="otb-delay-badge" id="otbDelayB" style="display:none;"></span>
             <span class="otb-moves" id="otbMovesB">Moves: 0</span>
           </button>
           <div class="otb-mid-bar">
             <button type="button" class="btn" id="otbBtnPause">⏸ Pause</button>
             <button type="button" class="btn" id="otbBtnReset">↻ Reset</button>
             <button type="button" class="btn" id="otbBtnFlip" title="Rotate top clock for phone OTB">⇅ Flip Top</button>
+            <button type="button" class="btn" id="otbBtnFullscreen" title="Fullscreen OTB Clock">⛶ Fullscreen</button>
           </div>
           <button type="button" class="otb-pad otb-bot" id="otbPadW" aria-label="White Clock">
-            <span class="otb-side">WHITE</span>
+            <span class="otb-side">WHITE <span class="otb-stage-pill" id="otbStageW" style="display:none;"></span></span>
             <span class="otb-time" id="otbTimeW">05:00</span>
+            <span class="otb-delay-badge" id="otbDelayW" style="display:none;"></span>
             <span class="otb-moves" id="otbMovesW">Moves: 0</span>
           </button>
           <div class="otb-hint">Tap a clock (or press <strong>Space</strong>) to switch turns!</div>
         </div>
       </div>
+
+      <div id="chessBuilderPane" style="display:none;">
+        <div class="cb-grid">
+          <div class="cb-board-col">
+            <div class="cb-board-wrap">
+              <div class="home-mini-board lg cb-board" id="cbBoard" aria-label="Position Builder board"></div>
+            </div>
+            <div class="cb-board-actions">
+              <button type="button" class="btn" id="cbBtnStart">Start Pos</button>
+              <button type="button" class="btn" id="cbBtnClear">Clear</button>
+              <button type="button" class="btn" id="cbBtnFlip">⇅ Flip</button>
+              <button type="button" class="btn" id="cbBtnScan">📷 Scan Board</button>
+            </div>
+          </div>
+
+          <div class="cb-side-col">
+            <div class="cb-card">
+              <div class="section-title" style="margin-top:0">Piece Palette</div>
+              <div class="cb-palette" id="cbPalette"></div>
+              <div class="cb-hint">Click a piece above, then click squares to place it. <strong>Right-click</strong> any square to erase.</div>
+            </div>
+
+            <div class="cb-card">
+              <div class="section-title" style="margin-top:0">Side to Move &amp; Castling</div>
+              <div class="side-picker" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+                <button type="button" class="side-opt active" data-cbturn="w">♔ White to move</button>
+                <button type="button" class="side-opt" data-cbturn="b">♚ Black to move</button>
+              </div>
+              <div class="cb-castling">
+                <label><input type="checkbox" id="cbCastleK" checked /> W O-O</label>
+                <label><input type="checkbox" id="cbCastleQ" checked /> W O-O-O</label>
+                <label><input type="checkbox" id="cbCastlek" checked /> B O-O</label>
+                <label><input type="checkbox" id="cbCastleq" checked /> B O-O-O</label>
+              </div>
+            </div>
+
+            <div class="cb-card">
+              <div class="section-title" style="margin-top:0">FEN &amp; Presets</div>
+              <div style="display:flex;gap:6px;margin-bottom:8px;">
+                <input id="cbFenInput" class="tc-select" placeholder="Paste FEN…" style="font-size:11.5px;flex:1;" />
+                <button type="button" class="btn" id="cbBtnLoadFen" style="padding:6px 10px;font-size:11.5px;">Load</button>
+                <button type="button" class="btn" id="cbBtnCopyFen" style="padding:6px 10px;font-size:11.5px;">Copy</button>
+              </div>
+              <div class="pz-theme-pills" style="margin-bottom:10px;">
+                <button type="button" class="pz-chip" data-cbfen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">Start Pos</button>
+                <button type="button" class="pz-chip" data-cbfen="4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1">K+Q Endgame</button>
+                <button type="button" class="pz-chip" data-cbfen="8/5k2/8/8/8/8/4K3/R6r w - - 0 1">Rook Endgame</button>
+                <button type="button" class="pz-chip" data-cbfen="rnbq1bnr/ppppkppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR w - - 2 3">Bongcloud</button>
+                <button type="button" class="pz-chip" data-cbfen="1K1k4/1P6/8/8/8/8/r7/4R3 w - - 0 1">Lucena</button>
+              </div>
+              <div id="cbFenErr" style="font-size:11px;color:#fca5a5;min-height:14px;margin-bottom:6px;"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn accent" id="cbBtnAnalyze" style="flex:1;padding:10px 12px;">⚡ Analyse w/ SF19 →</button>
+                <button type="button" class="btn" id="cbBtnPlayBot" style="padding:10px 12px;">🤖 Play vs Bot</button>
+                <button type="button" class="btn" id="cbBtnPassPlay" style="padding:10px 12px;">👥 Pass &amp; Play</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chess Hub Rule / Term Slide-Out Detail Drawer -->
+    <div class="ch-drawer-backdrop" id="chDrawerBackdrop" aria-hidden="true"></div>
+    <aside class="ch-drawer" id="chDrawer" role="dialog" aria-label="Rule or Term Details" aria-hidden="true">
+      <div class="ch-drawer-head">
+        <span class="ch-term-tag" id="chDrawerTag">Rule</span>
+        <button type="button" class="icon-btn" id="chDrawerClose" aria-label="Close">✕</button>
+      </div>
+      <div class="ch-drawer-body">
+        <h3 id="chDrawerTitle">—</h3>
+        <p class="ch-drawer-lead" id="chDrawerLead"></p>
+        <div class="ch-drawer-box">
+          <div class="ch-drawer-lbl">Deep Dive</div>
+          <p id="chDrawerDeep"></p>
+        </div>
+        <div class="ch-drawer-box tip">
+          <div class="ch-drawer-lbl">💡 Quick Tip</div>
+          <p id="chDrawerTip"></p>
+        </div>
+      </div>
+      <div class="ch-drawer-foot">
+        <button type="button" class="btn" id="chDrawerPrev">← Prev</button>
+        <button type="button" class="btn" id="chDrawerNext">Next →</button>
+      </div>
+    </aside>
+  </section>
+  <!-- ───── DOWNLOAD VIEW (Home-Style Android App & PWA Hub) ───── -->
+  <section class="view" id="view-download">
+    <div class="home-shell dl-shell">
+      <div class="home-top-strip">
+        <div class="home-top-user">
+          <div class="home-top-avatar" style="border-color:rgba(129,182,76,0.45);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#81b64c"/></svg>
+          </div>
+          <span class="home-top-name">Download PaperChess</span>
+        </div>
+        <span class="home-rec-tag" style="margin-top:0;font-size:11px;padding:4px 10px;">$0.00 · ZERO ADS</span>
+      </div>
+
+      <div class="dl-hero-grid">
+        <div class="dl-hero-card">
+          <div class="dl-hero-head">
+            <div class="dl-os-badge android" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#a4c639">
+                <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="dl-hero-title">PaperChess for Android</h3>
+              <div class="dl-hero-sub">Install directly — no app store wait, no ads, full offline power.</div>
+            </div>
+          </div>
+
+          <ul class="dl-perks">
+            <li><span>⚡</span><span><strong>Fullscreen Standalone App</strong> — launches straight to Home with zero browser bar</span></li>
+            <li><span>🚀</span><span><strong>Stockfish 19 Lite NNUE</strong> — unlimited local reviews &amp; 4 voiced coaches</span></li>
+            <li><span>⏱</span><span><strong>Pro OTB Chess Clock</strong> — Fullscreen, Simple Delay, Bronstein, Armageddon &amp; Multi-Stage</span></li>
+            <li><span>🛡</span><span><strong>Always Free &amp; Auto-Updated</strong> — every Season drop lands instantly</span></li>
+          </ul>
+
+          <div class="dl-cta-row">
+            <button type="button" class="home-start-btn dl-install-btn" id="btnInstallAndroid">⬇ Install Android App</button>
+            <button type="button" class="btn dl-steps-btn" id="btnShowInstallSteps">How to install</button>
+          </div>
+          <div class="dl-install-msg" id="dlInstallMsg"></div>
+
+          <div class="dl-steps-box" id="dlInstallSteps" style="display:none;">
+            <div class="dl-step"><strong>1</strong><span>Open <b>paperchess.onrender.com</b> in <b>Chrome</b> on your Android phone.</span></div>
+            <div class="dl-step"><strong>2</strong><span>Tap the <b>⋮</b> menu in the top-right corner.</span></div>
+            <div class="dl-step"><strong>3</strong><span>Tap <b>Install app</b> or <b>Add to Home screen</b> — done!</span></div>
+          </div>
+        </div>
+
+        <div class="dl-preview-card">
+          <div class="dl-phone-frame">
+            <div class="dl-phone-notch"></div>
+            <div class="dl-phone-top">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#81b64c"/></svg>
+              <span>PaperChess</span>
+              <span class="dl-phone-ver">v6</span>
+            </div>
+            <div class="home-mini-board lg dl-phone-board" id="dlMiniBoard" aria-label="Android app preview board"></div>
+            <div class="dl-phone-btn">Start Game</div>
+            <div class="dl-phone-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dl-platforms-grid">
+        <div class="dl-plat-card">
+          <div class="dl-plat-top">
+            <span class="dl-plat-ico">🤖</span>
+            <span class="home-rec-tag" style="margin-top:0;">AVAILABLE NOW</span>
+          </div>
+          <strong>Android</strong>
+          <p>Install from Chrome as a fullscreen standalone app with your crown icon.</p>
+          <button type="button" class="home-card-btn" id="btnDlAndroidCard">Install on Android</button>
+        </div>
+        <div class="dl-plat-card">
+          <div class="dl-plat-top">
+            <span class="dl-plat-ico">💻</span>
+            <span class="home-rec-tag" style="margin-top:0;">RUST · OFFLINE</span>
+          </div>
+          <strong>Windows Desktop (.exe)</strong>
+          <p>Native Rust <b>Tauri v2</b> app — zero Chrome bar, crown icon, full offline SF19 Lite + online play when connected.</p>
+          <a class="home-card-btn" id="btnDlWinExe" href="https://github.com/paperdev-lolz/paperchess/releases/latest/download/PaperChess-Windows-x64.exe" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;">⬇ Download Windows (.exe)</a>
+        </div>
+        <div class="dl-plat-card">
+          <div class="dl-plat-top">
+            <span class="dl-plat-ico">🍎</span>
+            <span class="ch-term-tag">SAFARI</span>
+          </div>
+          <strong>iPhone &amp; iPad (iOS)</strong>
+          <p>Open in Safari, tap <b>Share</b>, then tap <b>Add to Home Screen</b> for fullscreen play.</p>
+          <button type="button" class="home-card-btn" id="btnDlIosCard">Show iOS Steps</button>
+        </div>
+      </div>
     </div>
   </section>
+
   <!-- ───── NEWS / CHANGELOGS VIEW ───── -->
   <section class="view" id="view-news">
     <div class="news-wrap">

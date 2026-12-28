@@ -18,3 +18,9 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Tauri Rust desktop build outputs
+desktop/dist/
+desktop/target/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
