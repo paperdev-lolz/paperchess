@@ -1381,7 +1381,7 @@ const server = http.createServer((req, res) => {
   }
 
   // Clean SPA tab routes (served from index.html so SF19 Lite WASM, WS & TTS stay alive)
-  const SPA_ROUTES = new Set(["/home", "/play", "/analyse", "/analyze", "/puzzles", "/learn", "/chess", "/news", "/download"]);
+  const SPA_ROUTES = new Set(["/home", "/play", "/analyse", "/analyze", "/puzzles", "/learn", "/chess", "/minigames", "/news", "/download"]);
   const lowerPath = urlPath.toLowerCase();
   if (lowerPath.length > 1 && lowerPath.endsWith("/")) {
     const trimmed = lowerPath.replace(/\/+$/, "");

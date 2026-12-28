@@ -3648,8 +3648,18 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v6.1.1";
+  const NEWS_VER = "v6.2.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v6.2.0",
+      date: "Dec 28, 2026",
+      kind: "feature",
+      title: "Chess Mini Games Tab + Browser Extension v6.2 (Chess.com Support!)",
+      items: [
+        "<strong>🎮 New Mini Games Tab (<code>/minigames</code>):</strong> 4 real chess mini-games (zero card-flip filler!), kid-friendly, 100% offline, and live-synced to your board theme &amp; pieces: <strong>🎯 Coord Rush</strong> (30s / Chill, labels toggle, Flip), <strong>🎨 Light or Dark?</strong> square colour quiz, <strong>🐴 Knight's Tour</strong> (L-jump puzzle w/ Undo &amp; Best /64), and <strong>⭐ Piece Catch</strong> (Queen, Rook, Bishop &amp; Knight star-catching!). High scores saved in <code>localStorage</code>.",
+        "<strong>🧩 Browser Extension v6.2.0 (Chess.com + Lichess):</strong> Added <strong>1-click Chess.com auto-PGN export</strong> (archive API + live DOM move-list fallback), <strong>live Opponent Ratings Card</strong> (Rapid / Blitz / Bullet), dismissible floating dock, and upgraded popup shortcuts (<em>Mini Games</em>, <em>Builder &amp; Clock</em>, <em>Lessons</em>). Re-packaged <code>paperchess-extension.zip</code> (<code>8.6 KB</code>) on <strong>/download</strong>!"
+      ]
+    },
     {
       ver: "v6.1.1",
       date: "Dec 28, 2026",
@@ -3952,6 +3962,7 @@
     puzzles: "/puzzles",
     learn: "/learn",
     chess: "/chess",
+    minigames: "/minigames",
     news: "/news",
     download: "/download"
   };
@@ -3963,6 +3974,7 @@
     "/puzzles": "puzzles",
     "/learn": "learn",
     "/chess": "chess",
+    "/minigames": "minigames",
     "/news": "news",
     "/download": "download"
   };
@@ -3973,6 +3985,7 @@
     puzzles: "Puzzles",
     learn: "Learn",
     chess: "Chess",
+    minigames: "Mini Games",
     news: "News",
     download: "Download"
   };
@@ -4001,6 +4014,7 @@
     }
 
     if (id === "home") window.HomeApp?.render?.();
+    if (id === "minigames") window.MiniGamesApp?.render?.();
     if (id === "download") window.DownloadApp?.render?.();
     if (id === "bots" && typeof BotsGame !== "undefined") BotsGame.ensureInit();
     if (id === "puzzles" && typeof PuzzlesApp !== "undefined") PuzzlesApp.ensureInit();
@@ -16880,6 +16894,307 @@
     return { render, refreshBoard };
   })();
   window.DownloadApp = DownloadApp;
+
+  // ── Season 6.2: Chess Mini Games (Coord Rush · Light/Dark · Knight's Tour · Piece Catch) ──
+  const MiniGamesApp = (() => {
+    const STORE = "paperchess_minigames_v1";
+    const FILES = "abcdefgh";
+    let best = { coord: 0, colour: 0, knight: 1, catch: 0 };
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (s && typeof s === "object") best = { ...best, ...s };
+    } catch {}
+    const saveBest = () => { try { localStorage.setItem(STORE, JSON.stringify(best)); } catch {} };
+    let wired = false;
+
+    const sqName = (r, c) => FILES[c] + (8 - r);
+    const randSq = () => [Math.floor(Math.random() * 8), Math.floor(Math.random() * 8)];
+    const isLightSq = (r, c) => (r + c) % 2 === 0;
+
+    // 1. Coordinate Rush
+    let coord = { target: [4, 4], score: 0, streak: 0, time: 30, running: false, chill: false, labels: true, flipped: false, timer: null };
+    function pickCoordTarget() {
+      let nr, nc;
+      do { [nr, nc] = randSq(); } while (nr === coord.target[0] && nc === coord.target[1]);
+      coord.target = [nr, nc];
+      const el = document.getElementById("mgCoordTarget");
+      if (el) el.textContent = sqName(nr, nc);
+    }
+    function renderCoordStats() {
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+      set("mgCoordScore", coord.score);
+      set("mgCoordStreak", `${coord.streak} 🔥`);
+      set("mgCoordTime", coord.chill ? "∞" : `${coord.time}s`);
+      set("mgCoordBest", best.coord);
+    }
+    function renderCoordBoard() {
+      const el = document.getElementById("mgCoordBoard");
+      if (!el) return;
+      const html = [];
+      for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+        const r = coord.flipped ? 7 - vr : vr;
+        const c = coord.flipped ? 7 - vc : vc;
+        const lbl = coord.labels ? `<span class="mg-sq-lbl">${sqName(r, c)}</span>` : "";
+        html.push(`<div class="home-mini-sq ${isLightSq(r, c) ? "l" : "d"}" data-mgcr="${r}" data-mgcc="${c}">${lbl}</div>`);
+      }
+      el.innerHTML = html.join("");
+      el.querySelectorAll("[data-mgcr]").forEach(sq => {
+        sq.addEventListener("click", () => {
+          const r = Number(sq.dataset.mgcr), c = Number(sq.dataset.mgcc);
+          const msg = document.getElementById("mgCoordMsg");
+          if (r === coord.target[0] && c === coord.target[1]) {
+            coord.score++; coord.streak++;
+            if (coord.score > best.coord) { best.coord = coord.score; saveBest(); }
+            try { Sound.move(); } catch {}
+            sq.classList.add("mg-flash-ok");
+            if (msg) { msg.className = "mg-feedback ok"; msg.textContent = `✓ Nice! ${sqName(r, c)}!`; }
+            pickCoordTarget();
+          } else {
+            coord.streak = 0;
+            try { Sound.badge("blunder"); } catch {}
+            sq.classList.add("mg-flash-bad");
+            if (msg) { msg.className = "mg-feedback bad"; msg.textContent = `That was ${sqName(r, c)} — find ${sqName(coord.target[0], coord.target[1])}!`; }
+          }
+          setTimeout(() => sq.classList.remove("mg-flash-ok", "mg-flash-bad"), 220);
+          renderCoordStats();
+        });
+      });
+    }
+    function startCoord(chill = false) {
+      clearInterval(coord.timer);
+      coord.score = 0; coord.streak = 0; coord.time = 30; coord.chill = chill; coord.running = !chill;
+      pickCoordTarget();
+      renderCoordStats();
+      if (!chill) {
+        coord.timer = setInterval(() => {
+          coord.time--;
+          renderCoordStats();
+          if (coord.time <= 0) {
+            clearInterval(coord.timer); coord.running = false;
+            const msg = document.getElementById("mgCoordMsg");
+            if (msg) { msg.className = "mg-feedback ok"; msg.textContent = `Time's up! Final score: ${coord.score}!`; }
+            try { Sound.badge("great"); } catch {}
+          }
+        }, 1000);
+      }
+    }
+
+    // 2. Light or Dark Square Colour Quiz
+    let col = { target: [3, 3], score: 0, streak: 0 };
+    function pickColTarget() {
+      col.target = randSq();
+      const el = document.getElementById("mgColTarget");
+      if (el) el.textContent = sqName(col.target[0], col.target[1]);
+    }
+    function renderColStats() {
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+      set("mgColScore", col.score);
+      set("mgColStreak", `${col.streak} 🔥`);
+      set("mgColBest", best.colour);
+    }
+    function guessCol(guessLight) {
+      const actual = isLightSq(col.target[0], col.target[1]);
+      const name = sqName(col.target[0], col.target[1]);
+      const msg = document.getElementById("mgColMsg");
+      if (guessLight === actual) {
+        col.score++; col.streak++;
+        if (col.score > best.colour) { best.colour = col.score; saveBest(); }
+        try { Sound.move(); } catch {}
+        if (msg) { msg.className = "mg-feedback ok"; msg.textContent = `✓ Yes! ${name} is ${actual ? "Light" : "Dark"}!`; }
+      } else {
+        col.streak = 0;
+        try { Sound.badge("blunder"); } catch {}
+        if (msg) { msg.className = "mg-feedback bad"; msg.textContent = `✗ ${name} is actually ${actual ? "Light" : "Dark"}!`; }
+      }
+      pickColTarget();
+      renderColStats();
+    }
+
+    // 3. Knight's Tour
+    const KNIGHT_DIRS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    let kt = { path: [[4, 4]] };
+    function ktLegal(r, c) {
+      const visited = new Set(kt.path.map(([pr, pc]) => `${pr},${pc}`));
+      return KNIGHT_DIRS.map(([dr, dc]) => [r + dr, c + dc])
+        .filter(([nr, nc]) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && !visited.has(`${nr},${nc}`));
+    }
+    function renderKnightBoard() {
+      const el = document.getElementById("mgKnightBoard");
+      if (!el) return;
+      const [cr, cc] = kt.path[kt.path.length - 1];
+      const legal = ktLegal(cr, cc);
+      const legalSet = new Set(legal.map(([r, c]) => `${r},${c}`));
+      const visitMap = new Map(kt.path.map(([r, c], i) => [`${r},${c}`, i + 1]));
+      const html = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const key = `${r},${c}`;
+        const vNum = visitMap.get(key);
+        const isCur = r === cr && c === cc;
+        const isLeg = legalSet.has(key);
+        let inner = "";
+        if (isCur) inner = pieceSvg("N");
+        else if (isLeg) inner = `<span class="mg-dot"></span>`;
+        const numBadge = vNum ? `<span class="mg-sq-num">${vNum}</span>` : "";
+        html.push(`<div class="home-mini-sq ${isLightSq(r, c) ? "l" : "d"}${vNum && !isCur ? " mg-sq-visited" : ""}" data-mgkr="${r}" data-mgkc="${c}">${numBadge}${inner}</div>`);
+      }
+      el.innerHTML = html.join("");
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+      set("mgKtCount", `${kt.path.length} / 64`);
+      set("mgKtMoves", legal.length);
+      set("mgKtBest", best.knight);
+      const msg = document.getElementById("mgKtMsg");
+      if (msg) {
+        if (kt.path.length === 64) { msg.className = "mg-feedback ok"; msg.textContent = "👑 FULL 64-SQUARE KNIGHT'S TOUR!! LEGENDARY!"; }
+        else if (!legal.length) { msg.className = "mg-feedback bad"; msg.textContent = `No jumps left at ${kt.path.length} squares — hit Undo or New Tour!`; }
+        else { msg.className = "mg-feedback"; msg.textContent = "Tap any green dot to jump!"; }
+      }
+      el.querySelectorAll("[data-mgkr]").forEach(sq => {
+        sq.addEventListener("click", () => {
+          const r = Number(sq.dataset.mgkr), c = Number(sq.dataset.mgkc);
+          if (!legalSet.has(`${r},${c}`)) return;
+          kt.path.push([r, c]);
+          if (kt.path.length > best.knight) { best.knight = kt.path.length; saveBest(); }
+          try { Sound.move(); } catch {}
+          renderKnightBoard();
+        });
+      });
+    }
+
+    // 4. Piece Catch (Kids' Mode!)
+    let mc = { piece: "Q", pos: [4, 3], star: [1, 6], score: 0, time: 30, chill: true, timer: null };
+    function canReach(piece, r1, c1, r2, c2) {
+      if (r1 === r2 && c1 === c2) return false;
+      const dr = Math.abs(r2 - r1), dc = Math.abs(c2 - c1);
+      if (piece === "R") return r1 === r2 || c1 === c2;
+      if (piece === "B") return dr === dc;
+      if (piece === "Q") return r1 === r2 || c1 === c2 || dr === dc;
+      if (piece === "N") return (dr === 2 && dc === 1) || (dr === 1 && dc === 2);
+      return false;
+    }
+    function spawnStar() {
+      const [pr, pc] = mc.pos;
+      const reachable = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (canReach(mc.piece, pr, pc, r, c)) reachable.push([r, c]);
+      }
+      mc.star = reachable.length ? reachable[Math.floor(Math.random() * reachable.length)] : randSq();
+    }
+    function renderCatchStats() {
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+      set("mgCatchScore", `${mc.score} ⭐`);
+      set("mgCatchTime", mc.chill ? "∞" : `${mc.time}s`);
+      set("mgCatchBest", best.catch);
+    }
+    function renderCatchBoard() {
+      const el = document.getElementById("mgCatchBoard");
+      if (!el) return;
+      const [pr, pc] = mc.pos;
+      const [sr, sc] = mc.star;
+      const html = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const isPiece = r === pr && c === pc;
+        const isStar = r === sr && c === sc;
+        const reach = canReach(mc.piece, pr, pc, r, c);
+        let inner = "";
+        if (isPiece) inner = pieceSvg(mc.piece);
+        else if (isStar) inner = `<span class="mg-star">⭐</span>`;
+        else if (reach) inner = `<span class="mg-dot"></span>`;
+        html.push(`<div class="home-mini-sq ${isLightSq(r, c) ? "l" : "d"}" data-mgmr="${r}" data-mgmc="${c}">${inner}</div>`);
+      }
+      el.innerHTML = html.join("");
+      el.querySelectorAll("[data-mgmr]").forEach(sq => {
+        sq.addEventListener("click", () => {
+          const r = Number(sq.dataset.mgmr), c = Number(sq.dataset.mgmc);
+          if (!canReach(mc.piece, mc.pos[0], mc.pos[1], r, c)) return;
+          mc.pos = [r, c];
+          if (r === mc.star[0] && c === mc.star[1]) {
+            mc.score++;
+            if (mc.score > best.catch) { best.catch = mc.score; saveBest(); }
+            try { Sound.badge("great"); } catch {}
+            spawnStar();
+            const msg = document.getElementById("mgCatchMsg");
+            if (msg) { msg.className = "mg-feedback ok"; msg.textContent = `⭐ Awesome catch! ${mc.score} stars!`; }
+          } else {
+            try { Sound.move(); } catch {}
+          }
+          renderCatchStats();
+          renderCatchBoard();
+        });
+      });
+    }
+    function startCatch(chill = false) {
+      clearInterval(mc.timer);
+      mc.score = 0; mc.time = 30; mc.chill = chill;
+      mc.pos = randSq(); spawnStar();
+      renderCatchStats(); renderCatchBoard();
+      if (!chill) {
+        mc.timer = setInterval(() => {
+          mc.time--;
+          renderCatchStats();
+          if (mc.time <= 0) {
+            clearInterval(mc.timer);
+            const msg = document.getElementById("mgCatchMsg");
+            if (msg) { msg.className = "mg-feedback ok"; msg.textContent = `Time's up! You caught ${mc.score} ⭐ stars!`; }
+            try { Sound.badge("brilliant"); } catch {}
+          }
+        }, 1000);
+      }
+    }
+
+    function wireOnce() {
+      if (wired) return;
+      wired = true;
+      document.querySelectorAll("#mgTabs [data-mg]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.mg;
+          document.querySelectorAll("#mgTabs [data-mg]").forEach(b => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".mg-pane").forEach(p => { p.style.display = p.id === `mgPane-${id}` ? "block" : "none"; });
+          if (id === "coords") { renderCoordBoard(); renderCoordStats(); }
+          if (id === "colour") { pickColTarget(); renderColStats(); }
+          if (id === "knight") renderKnightBoard();
+          if (id === "catch") { spawnStar(); renderCatchStats(); renderCatchBoard(); }
+        });
+      });
+      document.getElementById("mgCoordStart")?.addEventListener("click", () => startCoord(false));
+      document.getElementById("mgCoordChill")?.addEventListener("click", () => startCoord(true));
+      document.getElementById("mgCoordLabels")?.addEventListener("click", e => {
+        coord.labels = !coord.labels;
+        e.currentTarget.classList.toggle("active", coord.labels);
+        e.currentTarget.textContent = `Labels: ${coord.labels ? "ON" : "OFF"}`;
+        renderCoordBoard();
+      });
+      document.getElementById("mgCoordFlip")?.addEventListener("click", e => {
+        coord.flipped = !coord.flipped;
+        e.currentTarget.classList.toggle("active", coord.flipped);
+        e.currentTarget.textContent = coord.flipped ? "⇅ Black View" : "⇅ White View";
+        renderCoordBoard();
+      });
+      document.getElementById("mgColLight")?.addEventListener("click", () => guessCol(true));
+      document.getElementById("mgColDark")?.addEventListener("click", () => guessCol(false));
+      document.getElementById("mgKtNew")?.addEventListener("click", () => { kt.path = [randSq()]; renderKnightBoard(); });
+      document.getElementById("mgKtUndo")?.addEventListener("click", () => { if (kt.path.length > 1) { kt.path.pop(); renderKnightBoard(); } });
+      document.querySelectorAll("#mgCatchPieces [data-mcp]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          mc.piece = btn.dataset.mcp;
+          document.querySelectorAll("#mgCatchPieces [data-mcp]").forEach(b => b.classList.toggle("active", b === btn));
+          spawnStar(); renderCatchBoard();
+        });
+      });
+      document.getElementById("mgCatchStart")?.addEventListener("click", () => startCatch(false));
+      document.getElementById("mgCatchChill")?.addEventListener("click", () => startCatch(true));
+    }
+
+    function render() {
+      wireOnce();
+      pickCoordTarget(); renderCoordStats(); renderCoordBoard();
+      pickColTarget(); renderColStats();
+      renderKnightBoard();
+      renderCatchStats(); renderCatchBoard();
+    }
+
+    return { render };
+  })();
+  window.MiniGamesApp = MiniGamesApp;
 
   // ── Season 6.1: Live Internet Status Monitor & Offline Feature Lock ──
   const NetStatus = (() => {

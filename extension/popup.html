@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    width: 270px;
+    width: 280px;
     background: #181512;
     color: #f3f0ec;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -21,12 +21,7 @@
     margin-bottom: 11px;
     border-bottom: 1px solid #2e2924;
   }
-  .logo {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    border: 1px solid rgba(129, 182, 76, 0.4);
-  }
+  .logo { width: 28px; height: 28px; border-radius: 7px; border: 1px solid rgba(129, 182, 76, 0.4); }
   .title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
   .title span { color: #81b64c; }
   .sub { font-size: 10px; color: #9c958c; font-weight: 600; }
@@ -45,11 +40,7 @@
   }
   .cta:hover { filter: brightness(1.07); }
   .cta:active { transform: translateY(2px); box-shadow: 0 1px 0 #4d7826; }
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .btn {
     border: 1px solid #2e2924;
     background: #231f1a;
@@ -62,13 +53,7 @@
     text-align: center;
   }
   .btn:hover { border-color: rgba(129, 182, 76, 0.6); background: #2b2620; }
-  .status {
-    margin-top: 9px;
-    font-size: 10.5px;
-    color: #9c958c;
-    text-align: center;
-    min-height: 14px;
-  }
+  .status { margin-top: 9px; font-size: 10.5px; color: #9c958c; text-align: center; min-height: 14px; }
 </style>
 </head>
 <body>
@@ -76,7 +61,7 @@
     <img class="logo" src="icon-192.png" alt="PaperChess" />
     <div>
       <div class="title">Paper<span>Chess</span></div>
-      <div class="sub">SF19 Lite · $0.00 Forever</div>
+      <div class="sub">v6.2 · SF19 Lite · $0.00 Forever</div>
     </div>
   </div>
 
@@ -85,11 +70,13 @@
   <div class="grid">
     <button type="button" class="btn" data-url="/home">🏠 Home</button>
     <button type="button" class="btn" data-url="/puzzles">🧩 Puzzles</button>
-    <button type="button" class="btn" data-url="/chess">🧱 Builder</button>
+    <button type="button" class="btn" data-url="/minigames">🎮 Mini Games</button>
+    <button type="button" class="btn" data-url="/chess">🧱 Builder &amp; Clock</button>
+    <button type="button" class="btn" data-url="/learn">🎓 Lessons</button>
     <button type="button" class="btn" data-url="/download">⬇ Download</button>
   </div>
 
-  <div class="status" id="status">Zero ads · Zero paywalls</div>
+  <div class="status" id="status">Chess.com &amp; Lichess supported · $0.00</div>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,9 +1,13 @@
 {
   "manifest_version": 3,
   "name": "PaperChess — Free Game Review",
-  "version": "6.1.1",
-  "description": "1-click free Stockfish 19 Lite NNUE game review on Chess.com & Lichess with 4 voiced coaches — $0.00 forever, zero ads.",
+  "version": "6.2.0",
+  "description": "1-click free Stockfish 19 Lite NNUE game review on Chess.com & Lichess with live Opponent Form cards & 4 voiced coaches — $0.00 forever.",
   "permissions": ["activeTab", "tabs"],
+  "host_permissions": [
+    "https://api.chess.com/*",
+    "https://lichess.org/*"
+  ],
   "icons": {
     "192": "icon-192.png"
   },

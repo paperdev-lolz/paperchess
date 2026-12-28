@@ -79,6 +79,7 @@
     <hr class="rail-sep" aria-hidden="true" />
     <button class="nav-tab" data-view="home" data-icon="🏠" title="Home">Home</button>
     <button class="nav-tab" data-view="chess" data-icon="♟" title="Chess">Chess</button>
+    <button class="nav-tab" data-view="minigames" data-icon="🎮" title="Mini Games">Mini Games</button>
     <button class="nav-tab" data-view="news" data-icon="📰" id="navNewsBtn" title="News" style="position:relative;">News<span id="newsUnreadDot" class="news-dot" style="display:none;"></span></button>
     <button class="nav-tab" data-view="download" data-icon="⬇️" title="Download">Download</button>
   </nav>
@@ -173,6 +174,7 @@
     <button class="msb-link" data-msb-view="learn"><span>📖</span> Learn</button>
     <button class="msb-link" data-msb-view="home"><span>🏠</span> Home</button>
     <button class="msb-link" data-msb-view="chess"><span>♟</span> Chess</button>
+    <button class="msb-link" data-msb-view="minigames"><span>🎮</span> Mini Games</button>
     <button class="msb-link" data-msb-view="news"><span>📰</span> News</button>
     <button class="msb-link" data-msb-view="download"><span>⬇️</span> Download</button>
   </nav>
@@ -1446,6 +1448,134 @@
       </div>
     </aside>
   </section>
+  <!-- ───── MINI GAMES VIEW (Chess + Kid-Friendly) ───── -->
+  <section class="view" id="view-minigames">
+    <div class="news-wrap">
+      <div class="news-hero">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em;">🎮 Chess Mini Games</h2>
+          <p style="margin:0;font-size:13px;color:var(--text-dim);">Fast, kid-friendly chess games to build vision, piece moves &amp; board mastery — 100% offline.</p>
+        </div>
+        <div class="pz-theme-pills" id="mgTabs">
+          <button type="button" class="pz-chip active" data-mg="coords">🎯 Coord Rush</button>
+          <button type="button" class="pz-chip" data-mg="colour">🎨 Light or Dark?</button>
+          <button type="button" class="pz-chip" data-mg="knight">🐴 Knight's Tour</button>
+          <button type="button" class="pz-chip" data-mg="catch">⭐ Piece Catch</button>
+        </div>
+      </div>
+
+      <!-- 1. Coordinate Rush -->
+      <div class="mg-pane" id="mgPane-coords">
+        <div class="mg-grid">
+          <div class="mg-board-col">
+            <div class="mg-board-wrap">
+              <div class="home-mini-board lg cb-board" id="mgCoordBoard" aria-label="Coordinate Rush board"></div>
+            </div>
+          </div>
+          <div class="mg-side-col">
+            <div class="cb-card mg-target-card">
+              <div class="mg-kicker">FIND THIS SQUARE</div>
+              <div class="mg-big-prompt" id="mgCoordTarget">e4</div>
+              <div class="mg-stats-row">
+                <div><span>Score</span><strong id="mgCoordScore">0</strong></div>
+                <div><span>Streak</span><strong id="mgCoordStreak">0 🔥</strong></div>
+                <div><span>Time</span><strong id="mgCoordTime">30s</strong></div>
+                <div><span>Best</span><strong id="mgCoordBest">0</strong></div>
+              </div>
+              <div class="mg-opt-row">
+                <button type="button" class="btn accent" id="mgCoordStart" style="flex:1;">▶ Start 30s Rush</button>
+                <button type="button" class="btn" id="mgCoordChill">Chill Mode</button>
+              </div>
+              <div class="mg-opt-row">
+                <button type="button" class="pz-chip active" id="mgCoordLabels">Labels: ON</button>
+                <button type="button" class="pz-chip" id="mgCoordFlip">⇅ White View</button>
+              </div>
+              <div class="mg-feedback" id="mgCoordMsg">Tap the matching square on the board!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Light or Dark Square Colour Quiz -->
+      <div class="mg-pane" id="mgPane-colour" style="display:none;">
+        <div class="cb-card mg-quiz-card">
+          <div class="mg-kicker">WHAT COLOUR IS THIS SQUARE?</div>
+          <div class="mg-big-prompt lg" id="mgColTarget">d5</div>
+          <div class="mg-col-btns">
+            <button type="button" class="mg-col-btn light" id="mgColLight">⬜ Light Square</button>
+            <button type="button" class="mg-col-btn dark" id="mgColDark">⬛ Dark Square</button>
+          </div>
+          <div class="mg-stats-row" style="max-width:440px;margin:0 auto;">
+            <div><span>Score</span><strong id="mgColScore">0</strong></div>
+            <div><span>Streak</span><strong id="mgColStreak">0 🔥</strong></div>
+            <div><span>Best</span><strong id="mgColBest">0</strong></div>
+          </div>
+          <div class="mg-feedback" id="mgColMsg" style="text-align:center;">Tip: <b>a1</b> is dark! Odd + even files/ranks alternate.</div>
+        </div>
+      </div>
+
+      <!-- 3. Knight's Tour Puzzle -->
+      <div class="mg-pane" id="mgPane-knight" style="display:none;">
+        <div class="mg-grid">
+          <div class="mg-board-col">
+            <div class="mg-board-wrap">
+              <div class="home-mini-board lg cb-board" id="mgKnightBoard" aria-label="Knight's Tour board"></div>
+            </div>
+          </div>
+          <div class="mg-side-col">
+            <div class="cb-card mg-target-card">
+              <div class="mg-kicker">KNIGHT'S TOUR</div>
+              <p style="margin:0;font-size:13px;color:var(--text-dim);line-height:1.45;">Jump in an <b>L-shape</b> and visit as many unique squares as you can without landing twice!</p>
+              <div class="mg-stats-row">
+                <div><span>Visited</span><strong id="mgKtCount">1 / 64</strong></div>
+                <div><span>Moves Left</span><strong id="mgKtMoves">—</strong></div>
+                <div><span>Best</span><strong id="mgKtBest">1</strong></div>
+              </div>
+              <div class="mg-opt-row">
+                <button type="button" class="btn accent" id="mgKtNew" style="flex:1;">↻ New Tour</button>
+                <button type="button" class="btn" id="mgKtUndo">↶ Undo</button>
+              </div>
+              <div class="mg-feedback" id="mgKtMsg">Tap any highlighted green dot to jump!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Piece Catch (Kids' Mode!) -->
+      <div class="mg-pane" id="mgPane-catch" style="display:none;">
+        <div class="mg-grid">
+          <div class="mg-board-col">
+            <div class="mg-board-wrap">
+              <div class="home-mini-board lg cb-board" id="mgCatchBoard" aria-label="Piece Catch board"></div>
+            </div>
+          </div>
+          <div class="mg-side-col">
+            <div class="cb-card mg-target-card">
+              <div class="mg-kicker">⭐ PIECE CATCH (KIDS' MODE)</div>
+              <p style="margin:0;font-size:13px;color:var(--text-dim);line-height:1.45;">Pick a piece and capture as many shiny <b>⭐ stars</b> as you can using legal moves!</p>
+              <div class="pz-theme-pills" id="mgCatchPieces">
+                <button type="button" class="pz-chip active" data-mcp="Q">♛ Queen</button>
+                <button type="button" class="pz-chip" data-mcp="R">♜ Rook</button>
+                <button type="button" class="pz-chip" data-mcp="B">♝ Bishop</button>
+                <button type="button" class="pz-chip" data-mcp="N">♞ Knight</button>
+              </div>
+              <div class="mg-stats-row">
+                <div><span>Stars</span><strong id="mgCatchScore">0 ⭐</strong></div>
+                <div><span>Time</span><strong id="mgCatchTime">30s</strong></div>
+                <div><span>Best</span><strong id="mgCatchBest">0</strong></div>
+              </div>
+              <div class="mg-opt-row">
+                <button type="button" class="btn accent" id="mgCatchStart" style="flex:1;">▶ Start 30s</button>
+                <button type="button" class="btn" id="mgCatchChill">Chill Mode</button>
+              </div>
+              <div class="mg-feedback" id="mgCatchMsg">Tap a highlighted square to grab the ⭐ star!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ───── DOWNLOAD VIEW (Home-Style Android App & PWA Hub) ───── -->
   <section class="view" id="view-download">
     <div class="home-shell dl-shell">
