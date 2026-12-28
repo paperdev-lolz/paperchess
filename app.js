@@ -1829,7 +1829,13 @@
       if (!oppFork) {
         const afterOpp = applyMoveFast(m.nextState, rm);
         const oppAtkType = rm.piece.toLowerCase();
-        if (["n", "q", "b", "r", "p"].includes(oppAtkType)) {
+        const oppAtkVal = VAL[oppAtkType] || 0;
+        const forkSqDefended = isSquareAttacked(afterOpp.board, rm.tr, rm.tc, enemyCol);
+        const canRecapSafe = generateLegalMoves(afterOpp).some(ur =>
+          ur.tr === rm.tr && ur.tc === rm.tc &&
+          (!forkSqDefended || (VAL[ur.piece.toLowerCase()] || 0) <= oppAtkVal)
+        );
+        if (!canRecapSafe && ["n", "q", "b", "r", "p"].includes(oppAtkType)) {
           const hit = [];
           const b2 = afterOpp.board;
           // Temporarily generate enemy pseudo-attacks from (rm.tr, rm.tc)
@@ -1866,10 +1872,18 @@
     // Did the player themselves just execute a fork?
     let didFork = null;
     if (["brilliant", "great", "best", "excellent", "good"].includes(m.badge) && !isMate) {
-      const myHits = checkMoveFork(m.nextState, m.color);
-      if (myHits.length >= 2) {
-        myHits.sort((a, b) => b.val - a.val);
-        didFork = { targets: [myHits[0].name, myHits[1].name], winPiece: (myHits.find(t => t.name !== "king") || myHits[0]).name };
+      const myAtkVal = VAL[m.piece.toLowerCase()] || 0;
+      const mySqDefended = isSquareAttacked(m.nextState.board, m.tr, m.tc, m.color);
+      const oppCanCaptureProfitably = oppReplies.some(rm =>
+        rm.tr === m.tr && rm.tc === m.tc &&
+        (!mySqDefended || (VAL[rm.piece.toLowerCase()] || 0) <= myAtkVal)
+      );
+      if (!oppCanCaptureProfitably) {
+        const myHits = checkMoveFork(m.nextState, m.color);
+        if (myHits.length >= 2) {
+          myHits.sort((a, b) => b.val - a.val);
+          didFork = { targets: [myHits[0].name, myHits[1].name], winPiece: (myHits.find(t => t.name !== "king") || myHits[0]).name };
+        }
       }
     }
 
@@ -12158,7 +12172,13 @@
           }
         }
       }
-      return targets >= 2;
+      if (targets < 2) return false;
+      const myVal = VAL[pieceLow] || 0;
+      const def = isSquareAttacked(b, m.tr, m.tc, me);
+      const canGrab = generateLegalMoves(m.nextState).some(rm =>
+        rm.tr === m.tr && rm.tc === m.tc && (!def || (VAL[rm.piece.toLowerCase()] || 0) <= myVal)
+      );
+      return !canGrab;
     }
 
     function recordGame(result) {
