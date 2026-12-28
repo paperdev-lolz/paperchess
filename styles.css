@@ -74,7 +74,6 @@
     justify-content: space-between;
     padding: 0 20px;
     background: var(--bg-elev);
-    backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
 
@@ -2296,9 +2295,8 @@ body {
 
 /* Glass topbar refinement */
 .topbar {
-  background: rgba(11, 12, 14, 0.8);
-  backdrop-filter: blur(16px) saturate(135%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 30px rgba(0, 0, 0, 0.35);
+  background: rgba(11, 12, 14, 0.96);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .brand-mark {
@@ -2386,11 +2384,20 @@ body {
 }
 
 button:focus-visible,
-select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid rgba(74, 222, 128, 0.72);
+  outline: 2px solid rgba(74, 222, 128, 0.55);
   outline-offset: 2px;
+}
+select:focus-visible {
+  outline: none;
+  border-color: var(--green-bright);
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.16);
+}
+#lnLessonList .bot-card,
+#chessGamesList .ch-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 76px;
 }
 
 /* Refined cards & rows */

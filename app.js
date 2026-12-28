@@ -10826,11 +10826,19 @@
       updateCoords();
     }
 
+    let lastLessonListKey = "";
     function renderLessonList() {
       const box = document.getElementById("lnLessonList");
       const qEl = document.getElementById("lnLessonSearch");
       const cntEl = document.getElementById("lnLessonCount");
       const q = (qEl?.value || "").trim().toLowerCase();
+      const cacheKey = `${q}|${doneIds.join(",")}`;
+      if (cacheKey === lastLessonListKey && box.children.length) {
+        box.querySelectorAll(".bot-card[data-lid]").forEach(c => c.classList.toggle("active", c.dataset.lid === curLesson.id));
+        document.getElementById("lnProgressBadge").textContent = `${doneIds.length}/${LESSONS.length}`;
+        return;
+      }
+      lastLessonListKey = cacheKey;
       box.innerHTML = "";
       let shownTotal = 0;
       for (const cat of ["How Pieces Move", "Opening", "Core Tactics", "Endgames"]) {
@@ -10853,6 +10861,7 @@
           const isDone = doneIds.includes(l.id);
           const card = document.createElement("button");
           card.className = "bot-card" + (l.id === curLesson.id ? " active" : "");
+          card.dataset.lid = l.id;
           card.innerHTML = `
             <div class="bot-avatar">${renderLessonIcon(l.icon)}</div>
             <div class="bot-card-info">
@@ -11952,7 +11961,11 @@
       renderTrainerList();
       renderMistakeList();
       if (typeof SkillsApp !== "undefined") SkillsApp.renderVault();
-      document.getElementById("lnLessonSearch")?.addEventListener("input", () => renderLessonList());
+      let lnSearchTimer = null;
+      document.getElementById("lnLessonSearch")?.addEventListener("input", () => {
+        clearTimeout(lnSearchTimer);
+        lnSearchTimer = setTimeout(() => renderLessonList(), 140);
+      });
       loadLesson(LESSONS[0].id);
       initChessHub();
     }
@@ -12189,13 +12202,18 @@
         el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChessDrawer(drawerItems, i); } });
       });
     }
-    function renderFamousGames() {
+    let chGamesLimit = 60;
+    let chGamesBound = false;
+    function renderFamousGames(resetLimit = false) {
       const box = document.getElementById("chessGamesList");
       if (!box) return;
+      if (resetLimit) chGamesLimit = 60;
       const q = (document.getElementById("chessGameSearch")?.value || "").trim().toLowerCase();
       const list = FAMOUS_GAMES.filter(g => !q || g.title.toLowerCase().includes(q) || g.white.toLowerCase().includes(q) || g.black.toLowerCase().includes(q) || g.year.toLowerCase().includes(q) || g.eco.toLowerCase().includes(q));
       if (!list.length) { box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:6px;">No matching famous games.</div>`; return; }
-      box.innerHTML = list.map(g => `
+      const visible = list.slice(0, chGamesLimit);
+      const rem = list.length - visible.length;
+      const cards = visible.map(g => `
         <div class="ch-card">
           <div class="ch-game-meta">
             <strong>${g.title} <span style="color:var(--text-muted);font-weight:600;">(${g.year})</span></strong>
@@ -12207,15 +12225,24 @@
             <button type="button" class="btn accent" data-fg-load="${g.id}" style="padding:4px 10px;font-size:11px;">Analyse →</button>
           </div>
         </div>`).join("");
-      box.querySelectorAll("[data-fg-load]").forEach(btn => {
-        btn.addEventListener("click", () => {
+      const moreBtn = rem > 0
+        ? `<button type="button" class="btn" id="btnChGamesMore" style="grid-column:1/-1;justify-self:center;padding:8px 18px;font-size:12px;margin-top:4px;">Show more games (${rem} left)</button>`
+        : "";
+      box.innerHTML = cards + moreBtn;
+      if (!chGamesBound) {
+        chGamesBound = true;
+        box.addEventListener("click", ev => {
+          const more = ev.target.closest("#btnChGamesMore");
+          if (more) { chGamesLimit += 60; renderFamousGames(false); return; }
+          const btn = ev.target.closest("[data-fg-load]");
+          if (!btn) return;
           const found = FAMOUS_GAMES.find(x => x.id === btn.dataset.fgLoad);
           if (!found) return;
           switchView("analyze");
           document.querySelector('[data-side="moves"]')?.click();
           loadAndAnalyze(found.pgn, null);
         });
-      });
+      }
     }
     function renderChessHub() {
       renderChessRules();
@@ -12238,8 +12265,15 @@
           if (tab === "builder") window.ChessBuilder?.render?.();
         });
       });
-      document.getElementById("chessTermSearch")?.addEventListener("input", renderChessTerms);
-      document.getElementById("chessGameSearch")?.addEventListener("input", renderFamousGames);
+      let chTermTimer = null, chGameTimer = null;
+      document.getElementById("chessTermSearch")?.addEventListener("input", () => {
+        clearTimeout(chTermTimer);
+        chTermTimer = setTimeout(renderChessTerms, 120);
+      });
+      document.getElementById("chessGameSearch")?.addEventListener("input", () => {
+        clearTimeout(chGameTimer);
+        chGameTimer = setTimeout(() => renderFamousGames(true), 140);
+      });
       initOtbClock();
     }
 
