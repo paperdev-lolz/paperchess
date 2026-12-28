@@ -6868,6 +6868,7 @@ body.rail-collapsed .rail-sep { margin: 6px 6px; }
   .mg-grid { grid-template-columns: 1fr; }
 }
 .mg-board-wrap {
+  position: relative;
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--border);
