@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="PaperChess — Free Chess Review, 21 Bots &amp; Live Multiplayer" />
 <meta name="twitter:description" content="Free Stockfish 12 Game Review, 4 voiced coaches, Blunder Shield &amp; online play — $0.00 forever." />
 <meta name="twitter:image" content="https://paperchess.onrender.com/og-preview.jpg" />
-<title>PaperChess — Analyze · PaperPurr Studios</title>
+<title>PaperChess — Analyse · PaperPurr Studios</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
@@ -49,7 +49,7 @@
 
   <nav class="nav-tabs" role="tablist">
     <button class="nav-tab" data-view="bots">Play</button>
-    <button class="nav-tab active" data-view="analyze">Analyze</button>
+    <button class="nav-tab active" data-view="analyze">Analyse</button>
     <button class="nav-tab" data-view="puzzles">Puzzles</button>
     <button class="nav-tab" data-view="learn">Learn</button>
     <button class="nav-tab" data-view="news" id="navNewsBtn" style="position:relative;">News<span id="newsUnreadDot" class="news-dot" style="display:none;"></span></button>
@@ -123,7 +123,7 @@
   <div class="msb-section-lbl">Navigate</div>
   <nav class="msb-nav">
     <button class="msb-link" data-msb-view="bots"><span>⚔️</span> Play</button>
-    <button class="msb-link active" data-msb-view="analyze"><span>📊</span> Analyze</button>
+    <button class="msb-link active" data-msb-view="analyze"><span>📊</span> Analyse</button>
     <button class="msb-link" data-msb-view="puzzles"><span>🧩</span> Puzzles</button>
     <button class="msb-link" data-msb-view="learn"><span>📖</span> Learn</button>
     <button class="msb-link" data-msb-view="news"><span>📰</span> News</button>
@@ -265,7 +265,7 @@
           <div class="banner-badge" id="bannerBadge">★</div>
           <div class="banner-meta">
             <div class="banner-title">
-              <span id="bannerLabel">Ready to Analyze</span>
+              <span id="bannerLabel">Ready to Analyse</span>
               <span class="banner-san" id="bannerSan"></span>
             </div>
             <div class="banner-desc" id="bannerDesc">Use arrows, Space, or click any move in the list.</div>
@@ -344,7 +344,7 @@
             <div class="section-title" style="margin-top:0">Paste PGN</div>
             <textarea class="pgn-box" id="pgnInput" spellcheck="false" placeholder="Paste any valid PGN here..."></textarea>
             <div class="btn-row" style="align-items:center;">
-              <button class="btn accent" id="btnAnalyzePgn">Analyze Game</button>
+              <button class="btn accent" id="btnAnalyzePgn">Analyse Game</button>
               <button class="btn" id="btnLoadCurrentPgn">Reset Sample</button>
             </div>
             <div class="engine-controls">
@@ -449,6 +449,40 @@
                 <div class="promo-choices" id="promoChoices"></div>
               </div>
             </div>
+            <!-- Post-Game Summary Popup (centered directly over the board, no blur!) -->
+            <div class="go-overlay" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="goTitle">
+              <div class="settings-modal go-modal">
+                <div class="go-head" id="goHead">
+                  <button class="icon-btn go-close" id="btnCloseGoModal" aria-label="Close">✕</button>
+                  <div class="go-title" id="goTitle">🏆 You Won!</div>
+                  <div class="go-sub" id="goSub">By Checkmate</div>
+                  <div class="go-rating-row" id="goRatingRow" style="display:none;">
+                    <span class="go-rating-icon" id="goRatingIcon">⏱</span>
+                    <div>
+                      <div style="display:flex;align-items:baseline;gap:6px;line-height:1;">
+                        <strong id="goRatingVal" class="go-rating-val">1200</strong>
+                        <span id="goRatingDelta" class="go-rating-delta"></span>
+                      </div>
+                      <div id="goRatingLabel" class="go-rating-lbl">Rating</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="settings-body" style="gap:10px;padding:12px 14px 14px;">
+                  <div class="go-coach-row">
+                    <div class="coach-avatar has-svg go-coach-av" id="goCoachAvatar"></div>
+                    <div class="go-coach-bubble">
+                      <div id="goCoachText" class="go-coach-text">GG!</div>
+                    </div>
+                  </div>
+                  <div class="go-badges" id="goBadges"></div>
+                  <button type="button" class="btn go-review-btn" id="btnGoReview">★ Analysis</button>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <button type="button" class="btn go-sec-btn" id="btnGoNew">New 5 min</button>
+                    <button type="button" class="btn go-sec-btn" id="btnGoRematch">Rematch</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="player-strip" id="botUserStrip">
@@ -480,7 +514,7 @@
               <button class="ctrl-btn primary" id="btnBotRematch" title="Offer Rematch (swaps colors)" style="display:none">🔄 <span class="ctrl-label">Rematch</span></button>
               <button class="ctrl-btn" id="btnBotDraw" title="Offer Draw (Online)" style="display:none">½ <span class="ctrl-label">Draw</span></button>
               <button class="ctrl-btn" id="btnBotAnalyze" title="Send game to PaperChess Analyze">
-                📊 <span class="ctrl-label">Analyze Game</span>
+                📊 <span class="ctrl-label">Analyse Game</span>
               </button>
             </div>
           </div>
@@ -666,7 +700,7 @@
               <span id="botMoveCount" style="color:var(--text-muted)">0 moves</span>
             </div>
             <div class="move-table" id="botMoveTable"></div>
-            <button class="btn accent" id="btnBotAnalyzePanel" style="width:100%;margin-top:14px;">Analyze This Game in PaperChess</button>
+            <button class="btn accent" id="btnBotAnalyzePanel" style="width:100%;margin-top:14px;">Analyse This Game in PaperChess</button>
             <div class="online-chat-wrap" id="onlineChatWrap">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <div class="section-title" style="margin:0;">Live Chat</div>
@@ -881,12 +915,13 @@
           <div class="coach-bubble" id="lnCoachBubble">Pick a lesson and let's dive in!</div>
         </div>
 
-        <div class="side-tabs" style="grid-template-columns:repeat(5,1fr);">
-          <button class="side-tab active" data-lnside="lessons" style="font-size:11px;padding:9px 4px;">Lessons</button>
-          <button class="side-tab" data-lnside="trainer" style="font-size:11px;padding:9px 4px;">Trainer</button>
-          <button class="side-tab" data-lnside="mistakes" style="font-size:11px;padding:9px 4px;">Mistakes</button>
-          <button class="side-tab" data-lnside="vscoach" style="font-size:11px;padding:9px 4px;">Vs. Coach</button>
-          <button class="side-tab" data-lnside="guide" style="font-size:11px;padding:9px 4px;">⭐ Skills</button>
+        <div class="side-tabs" style="grid-template-columns:repeat(3,1fr);">
+          <button class="side-tab active" data-lnside="lessons" style="font-size:11px;padding:8px 4px;">Lessons</button>
+          <button class="side-tab" data-lnside="trainer" style="font-size:11px;padding:8px 4px;">Trainer</button>
+          <button class="side-tab" data-lnside="mistakes" style="font-size:11px;padding:8px 4px;">Mistakes</button>
+          <button class="side-tab" data-lnside="vscoach" style="font-size:11px;padding:8px 4px;">Vs. Coach</button>
+          <button class="side-tab" data-lnside="guide" style="font-size:11px;padding:8px 4px;">⭐ Skills</button>
+          <button class="side-tab" data-lnside="chess" style="font-size:11px;padding:8px 4px;">♟ Chess</button>
         </div>
 
         <div class="side-body">
@@ -939,7 +974,7 @@
               <div class="coach-avatar has-svg" id="vcPreviewAvatar" style="width:44px;height:44px;"></div>
               <div style="min-width:0;">
                 <strong id="vcHeroName" style="font-size:14px;">Paper</strong>
-                <div id="vcHeroSub" style="font-size:11px;color:var(--text-dim);">Synced with Analyze &amp; Settings coach</div>
+                <div id="vcHeroSub" style="font-size:11px;color:var(--text-dim);">Synced with Analyse &amp; Settings coach</div>
               </div>
             </div>
             <div class="section-title" style="margin-top:0;">Select Difficulty</div>
@@ -956,7 +991,7 @@
             </div>
             <div style="display:flex;gap:6px;margin-bottom:10px;">
               <button class="btn accent" id="btnVcStart" style="flex:1;">⚔ Start Match</button>
-              <button class="btn" id="btnVcAnalyze" title="Review this game in Analyze">Analyze</button>
+              <button class="btn" id="btnVcAnalyze" title="Review this game in Analyse">Analyse</button>
             </div>
             <div class="section-title" style="margin-top:4px;">Moves</div>
             <div class="vc-move-list" id="vcMoveList">Start a match to play against your coach!</div>
@@ -973,6 +1008,22 @@
             </div>
             <div class="section-title" style="margin-top:12px;">⭐ Skill Unlocked Guides</div>
             <div id="lnSkillsVault" class="skills-vault"></div>
+          </div>
+          <div class="side-pane" id="lnpane-chess">
+            <div class="pz-theme-pills" id="chessSubTabs" style="margin-bottom:8px;gap:5px;">
+              <button type="button" class="pz-chip active" data-chtab="rules">📖 Rules</button>
+              <button type="button" class="pz-chip" data-chtab="terms">📚 Terms</button>
+              <button type="button" class="pz-chip" data-chtab="games">🏆 Famous Games</button>
+            </div>
+            <div id="chessRulesPane"></div>
+            <div id="chessTermsPane" style="display:none;">
+              <input id="chessTermSearch" class="tc-select" placeholder="Search 32 chess terms (e.g. Fork, Zugzwang)…" style="margin-bottom:8px;" />
+              <div id="chessTermsList" class="trainer-list"></div>
+            </div>
+            <div id="chessGamesPane" style="display:none;">
+              <input id="chessGameSearch" class="tc-select" placeholder="Search famous games (e.g. Morphy, 1956)…" style="margin-bottom:8px;" />
+              <div id="chessGamesList" class="trainer-list"></div>
+            </div>
           </div>
         </div>
       </aside>
@@ -1018,7 +1069,7 @@
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <select class="tc-select" id="bugCategorySelect">
                 <option value="UI / Visual">UI / Visual</option>
-                <option value="Analyze / Engine">Analyze / Engine</option>
+                <option value="Analyze / Engine">Analyse / Engine</option>
                 <option value="Bots">Bots</option>
                 <option value="Online / Challenges">Online / Challenges</option>
                 <option value="Profile / Accounts">Profile / Accounts</option>
@@ -1487,7 +1538,7 @@
         <div class="set-row">
           <div>
             <label for="setEngine">Chess Engine</label>
-            <small>Used by Analyze, Bots &amp; Hints</small>
+            <small>Used by Analyse, Bots &amp; Hints</small>
           </div>
           <select id="setEngine">
             <option value="sf12">Stockfish 12 WASM</option>
@@ -1583,7 +1634,7 @@
 
         <div class="set-group">
           <div class="set-group-title">Shareable Theme Code</div>
-          <div style="font-size:11px;color:var(--text-dim);margin-bottom:7px;">Share your board colors, piece set, arrows &amp; sound pack with one code — shown on your profile too!</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-bottom:7px;">Share your board colours, piece set, arrows &amp; sound pack with one code — shown on your profile too!</div>
           <div style="display:flex;gap:6px;margin-bottom:7px;">
             <input type="text" id="themeCodeReadout" class="auth-input" readonly style="padding:6px 9px;font-size:11px;font-family:monospace;" />
             <button type="button" class="btn accent" id="btnCopyThemeCode" style="padding:6px 10px;font-size:11.5px;flex-shrink:0;">Copy</button>
@@ -1598,6 +1649,16 @@
       <div data-setpane="gameplay" style="display:none;flex-direction:column;gap:14px;">
         <div class="set-group">
           <div class="set-group-title">Gameplay &amp; Audio</div>
+          <div class="set-row">
+            <div><label id="lblLanguage" for="setLanguage">Language</label><small id="lblLanguageSub">English (UK), Spanish (Spain), Uzbek, Irish &amp; Scottish Gaelic</small></div>
+            <select id="setLanguage">
+              <option value="en-GB">🇬🇧 English (UK)</option>
+              <option value="es-ES">🇪🇸 Español (España)</option>
+              <option value="uz-UZ">🇺🇿 Oʻzbekcha (UZ)</option>
+              <option value="ga-IE">🇮🇪 Gaeilge (Éire)</option>
+              <option value="gd-GB">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Gàidhlig (Alba)</option>
+            </select>
+          </div>
           <div class="set-row">
             <div><label>Sound Effects</label><small>Synthesized WebAudio sounds</small></div>
             <label class="toggle-sw"><input type="checkbox" id="setSound" checked /><span class="toggle-track"></span></label>
@@ -1646,7 +1707,7 @@
         </div>
 
         <div class="set-group">
-          <div class="set-group-title">Custom Arrow Colors (RMB)</div>
+          <div class="set-group-title">Custom Arrow Colours (RMB)</div>
           <div class="color-picker-grid">
             <label class="cp-item"><span>Default</span><input type="color" id="arrGreen" value="#22c55e" /></label>
             <label class="cp-item"><span>Shift</span><input type="color" id="arrRed" value="#ef4444" /></label>
@@ -1664,7 +1725,7 @@
 
       <div class="set-group" data-setpane="labels" style="display:none;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <div class="set-group-title" style="margin:0;">Rename Move Labels &amp; Colors</div>
+          <div class="set-group-title" style="margin:0;">Rename Move Labels &amp; Colours</div>
           <button type="button" class="btn" id="btnResetLabels" style="padding:4px 8px;font-size:10.5px;">Reset Labels</button>
         </div>
         <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Rename any badge (e.g. <b>Brilliant</b> → <b>Sigma</b>, <b>Blunder</b> → <b>Cooked</b>)!</div>
@@ -1685,6 +1746,7 @@
 </div>
 
 <script src="lines.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -2082,8 +2082,60 @@
     BISHOP_PAIR_LINES,
     OPEN_FILE_LINES,
     PASSED_PAWN_LINES,
-    SEVENTH_RANK_LINES
+    SEVENTH_RANK_LINES,
+    SPECIAL_MOTIF_LINES
   } = window.PaperChessLines;
+
+  function detectSpecialMotifFromSans(cleanSans, lastMoveObj) {
+    if (!Array.isArray(cleanSans) || !cleanSans.length) return null;
+    const seq = cleanSans.join(" ");
+    const n = cleanSans.length;
+    const lastSan = cleanSans[n - 1] || "";
+    // Mates first!
+    if (lastMoveObj?.isMate || (lastMoveObj?.san && lastMoveObj.san.endsWith("#"))) {
+      if (n <= 4 && /^(f3|f4)\s+\S+\s+g4\s+Qh4$/.test(seq)) return "fools_mate";
+      if (n <= 8 && (lastSan === "Qxf7" || lastSan === "Bxf7") && cleanSans.slice(0, 6).some(s => s === "Qh5" || s === "Qf3")) return "scholars_mate";
+      // Smothered mate: knight delivers checkmate and all adjacent squares around enemy king are occupied/offboard
+      if (lastMoveObj.piece && lastMoveObj.piece.toLowerCase() === "n" && lastMoveObj.nextState) {
+        const ek = findKing(lastMoveObj.nextState.board, lastMoveObj.nextState.turn);
+        if (ek) {
+          let blocked = true;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const rr = ek[0] + dr, cc = ek[1] + dc;
+            if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+              const sqp = lastMoveObj.nextState.board[rr][cc];
+              if (!sqp || pieceColor(sqp) !== lastMoveObj.nextState.turn) blocked = false;
+            }
+          }
+          if (blocked) return "smothered_mate";
+        }
+      }
+      // Back-rank mate: rook/queen mates on rank 0 or 7 with enemy king boxed on its back rank
+      if (lastMoveObj.piece && ["r", "q"].includes(lastMoveObj.piece.toLowerCase()) && lastMoveObj.nextState) {
+        const ek = findKing(lastMoveObj.nextState.board, lastMoveObj.nextState.turn);
+        const br = lastMoveObj.nextState.turn === "w" ? 7 : 0;
+        const fwd = lastMoveObj.nextState.turn === "w" ? 6 : 1;
+        if (ek && ek[0] === br && lastMoveObj.tr === br) {
+          const pCh = lastMoveObj.nextState.turn === "w" ? "P" : "p";
+          let wall = 0;
+          for (let dc = -1; dc <= 1; dc++) {
+            const cc = ek[1] + dc;
+            if (cc >= 0 && cc < 8 && lastMoveObj.nextState.board[fwd][cc] === pCh) wall++;
+          }
+          if (wall >= 2) return "backrank_mate";
+        }
+      }
+    }
+    // Opening gambits / memes on exact trigger ply
+    if (seq === "e4 e5 Ke2" || seq === "e4 e5 Ke2 Ke7") return "bongcloud";
+    if (seq === "e4 e5 Qh5") return "wayward_queen";
+    if (seq === "f4 e5 Nf3") return "paper_gambit";
+    if (seq === "e4 e5 Nf3 Nf6 Nxe5 Nc6") return "stafford_gambit";
+    if (seq === "d4 e5 dxe5 Nc6") return "englund_gambit";
+    if (seq === "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7" || seq === "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Ng5 Ngf6 Nxf7") return "alien_gambit";
+    return null;
+  }
   let activeCoachId = localStorage.getItem(COACH_KEY) || "paper";
   if (!COACHES[activeCoachId]) activeCoachId = "paper";
 
@@ -2178,8 +2230,10 @@
       if (!window.speechSynthesis) return;
       stop();
       const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-GB";
       const voices = window.speechSynthesis.getVoices() || [];
-      const enVoices = voices.filter(v => /^en/i.test(v.lang));
+      const gbVoices = voices.filter(v => /^en-GB/i.test(v.lang));
+      const enVoices = gbVoices.length ? gbVoices : voices.filter(v => /^en/i.test(v.lang) && !v.lang.toLowerCase().endsWith("us"));
       // Detect hype/scream lines ("THE ROOOOOOK", "THE QUEEEEEEN", "OH MY GOD", etc.)
       const isScream = /RO{3,}K|QUE{3,}N|BISHO{3,}P|KNII{3,}GHT|OH MY GOD|CHECKMATE IN|NO{3,}|IT'S OVER|STOP THE STREAM|MY VOICE IS GONE|DANGER LEVELS|FAMILY FORK|LOUDEST HISS|MEOWWW/i.test(text);
       // Web Speech API hard-caps volume at 1.0 in all browsers
@@ -2187,7 +2241,7 @@
       if (coachId === "shrimp") {
         u.rate = isScream ? 1.24 : 1.15;
         u.pitch = isScream ? 1.50 : 1.38;
-        const v = enVoices.find(x => /zira|aria|jenny|samantha|female|google us/i.test(x.name));
+        const v = enVoices.find(x => /hazel|sonia|libby|serena|kate|google uk english female|female/i.test(x.name));
         if (v) u.voice = v;
       } else if (coachId === "levy") {
         u.rate = isScream ? 1.28 : 1.20;
@@ -2453,14 +2507,27 @@
 
     const bubble = document.getElementById("coachBubble");
     if (!bubble) return;
+    const i18n = window.PaperChessI18n;
+    const trMoveLine = move && i18n?.coachMoveLine ? i18n.coachMoveLine(move.san, move.badge, BADGES[move.badge]?.label || move.badge) : null;
     if (!move) {
-      bubble.innerHTML = c.start();
+      bubble.innerHTML = (i18n?.coachStartLine && i18n.coachStartLine(c.id)) || c.start();
+    } else if (trMoveLine) {
+      bubble.style.animation = "none";
+      void bubble.offsetWidth;
+      bubble.style.animation = "";
+      bubble.innerHTML = trMoveLine;
+      triggerCoachTalk(avEl, trMoveLine.replace(/<[^>]+>/g, "").length);
+      CoachTTS.speak(trMoveLine, c.id, avEl, false);
     } else {
       const ctx = analyzeMoveContext(move);
+      const specSans = game?.moves ? game.moves.slice(0, move.ply).map(x => String(x.san || "").replace(/[+#!?]+$/g, "")) : [];
+      const specMotif = detectSpecialMotifFromSans(specSans, move);
       let pool = c.lines[move.badge] || c.lines.good;
       const evalForMover = move.color === "w" ? move.evalWhite : -move.evalWhite;
       const prevEvalForMoverCheck = m => (m.color === "w" ? (m.prevEvalWhite || 0) : -(m.prevEvalWhite || 0));
-      if (move.badge === "brilliant") {
+      if (specMotif && SPECIAL_MOTIF_LINES?.[specMotif]?.[c.id]) {
+        pool = SPECIAL_MOTIF_LINES[specMotif][c.id].map(txt => () => txt);
+      } else if (move.badge === "brilliant") {
         if (ctx.mateIn && SAC_MATE_LINES[c.id]) pool = SAC_MATE_LINES[c.id];
         else if (SAC_PIECE_LINES[c.id] && ((move.ply + move.tr + move.tc) % 2 === 0 || ctx.sacPiece === "rook" || ctx.sacPiece === "queen")) pool = SAC_PIECE_LINES[c.id];
       } else if (ctx.isStalemate && prevEvalForMoverCheck(move) >= 150) {
@@ -2735,7 +2802,7 @@
         <td>
           <div class="col-name">
             <span class="mini-badge" style="background:${b.color};color:${b.darkText ? "#111316" : "#fff"}">${badgeInnerHtml(k)}</span>
-            <span>${b.label}</span>
+            <span>${window.PaperChessI18n?.badgeLabel ? window.PaperChessI18n.badgeLabel(k, b.label) : b.label}</span>
           </div>
         </td>
         <td class="col-num ${cw ? "" : "count-zero"}" style="${cw ? `color:${b.color}` : ""}">${cw}</td>
@@ -2881,8 +2948,21 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v3.0.0";
+  const NEWS_VER = "v4.0.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v4.0.0",
+      date: "Dec 28, 2026",
+      kind: "feature",
+      title: "Season 4: \"Chess is FREE!!!\"",
+      items: [
+        "<strong>♟ Learn → Chess Hub:</strong> Brand-new <strong>Rules</strong> guide, searchable <strong>32-term glossary</strong>, and a <strong>9-game Famous Games</strong> database (including the 2021 Carlsen vs. Nakamura Double Bongcloud!) with one-click <strong>Analyse →</strong>.",
+        "<strong>Opponent Board Theme &amp; Piece Set Reveal:</strong> Games open with your opponent's board theme and exact piece set sliding off the top half, then finish with the winner's board taking over — or a clean 50/50 split on a draw.",
+        "<strong>Board-Centred Post-Game Popup:</strong> Crisp, unblurred end-of-game summary with live rating change, animated coach reactions, 3 fast-scanned best move badges, a golden <strong>★ Analysis</strong> button, and quick <strong>Rematch</strong> / <strong>New</strong> actions.",
+        "<strong>Special Gambits &amp; Mates Coach Reactions:</strong> Custom reactions from Paper, Shrimp, Levy &amp; Maggy for Fool's Mate, Scholar's Mate, Wayward Queen, Bongcloud, Alien, Stafford, Englund &amp; Paper Gambits, Smothered Mate &amp; Back-Rank Mate — plus positional commentary for Double Pawns, Double Rooks, Bishop Pair &amp; more.",
+        "<strong>5 Languages (Zero American Locales!):</strong> Switch in <strong>Settings → Play → Language</strong> between <strong>English (UK)</strong>, <strong>Español (España)</strong>, <strong>Oʻzbekcha (UZ)</strong>, <strong>Gaeilge (Éire)</strong>, and <strong>Gàidhlig (Alba)</strong>."
+      ]
+    },
     {
       ver: "v3.0.0",
       date: "Dec 28, 2026",
@@ -4112,6 +4192,7 @@
       botThinking = false;
       gameOver = false;
       endResult = "*";
+      lastOnlineEloMeta = null;
       selectedSq = null;
       legalForSelected = [];
       premoveQueue = [];
@@ -4505,6 +4586,261 @@
       }
     }
 
+    function getBotThemePalette(botId) {
+      const map = {
+        cpu:         { light: "#cbd5e1", dark: "#475569", pieceSet: "neo" },
+        bezkitty:    { light: "#fbcfe8", dark: "#9d174d", pieceSet: "classic" },
+        superfrog:   { light: "#b6f0a3", dark: "#2a6f35", pieceSet: "minimal" },
+        shrimp:      { light: "#f5e6d3", dark: "#8b5e3c", pieceSet: "classic" },
+        paper:       { light: "#e5e7eb", dark: "#4b5563", pieceSet: "classic" },
+        joe:         { light: "#e7d3b8", dark: "#6f4e37", pieceSet: "classic" },
+        bord:        { light: "#fde68a", dark: "#92400e", pieceSet: "minimal" },
+        jonathan:    { light: "#bfdbfe", dark: "#1d4ed8", pieceSet: "classic" },
+        alien:       { light: "#d8b4fe", dark: "#581c87", pieceSet: "minimal" },
+        secret_hero: { light: "#94a3b8", dark: "#1f2937", pieceSet: "neo" },
+        chatgpt:     { light: "#ccfbf1", dark: "#0f766e", pieceSet: "minimal" },
+        maggy:       { light: "#dbeafe", dark: "#1e40af", pieceSet: "classic" },
+        dr_nakamura: { light: "#fed7aa", dark: "#9a3412", pieceSet: "neo" },
+        paperbot:    { light: "#d6b495", dark: "#914e22", pieceSet: "classic" },
+        fisherman:   { light: "#e6eed6", dark: "#4b7b4c", pieceSet: "classic" },
+        papermaster: { light: "#e9d5ff", dark: "#581c87", pieceSet: "neo" },
+        dr_boom:     { light: "#fde68a", dark: "#9a3412", pieceSet: "neo" },
+        drook:       { light: "#d8c3a5", dark: "#5c4028", pieceSet: "classic" },
+        platinumman: { light: "#e2e8f0", dark: "#64748b", pieceSet: "neo" },
+        catman:      { light: "#64748b", dark: "#1e293b", pieceSet: "neo" },
+        jolly_paper: { light: "#f7d9d9", dark: "#9b1c1c", pieceSet: "classic" }
+      };
+      return map[botId] || { light: "#e0c49a", dark: "#8f623d", pieceSet: "neo" };
+    }
+
+    let _oppThemeTimer1 = null, _oppThemeTimer2 = null;
+    function playOppThemeIntro(light, dark, label = "Opponent's Theme", oppPieceSet = "") {
+      if (!wrapEl || !light || !dark) return;
+      if (typeof prefs !== "undefined" && prefs.anims === false) return;
+      clearTimeout(_oppThemeTimer1);
+      clearTimeout(_oppThemeTimer2);
+      wrapEl.querySelectorAll(".opp-theme-reveal").forEach(n => n.remove());
+      const cur = typeof themeSummaryFromCode === "function" ? themeSummaryFromCode("") : null;
+      const pSet = ["classic", "neo", "minimal"].includes(oppPieceSet) ? oppPieceSet : (cur?.pieceSet || activePieceSet || "classic");
+
+      const ov = document.createElement("div");
+      ov.className = "opp-theme-reveal";
+      ov.style.setProperty("--ot-light", light);
+      ov.style.setProperty("--ot-dark", dark);
+      let sqHtml = "";
+      for (let vr = 0; vr < 4; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const [br, bc] = visToRC(vr, vc);
+          const pc = state?.board?.[br]?.[bc];
+          const pHtml = pc ? pieceSvg(pc, pSet) : "";
+          sqHtml += `<div class="ot-sq ${(vr + vc) % 2 === 0 ? "l" : "d"}">${pHtml}</div>`;
+        }
+      }
+      const pCap = pSet.charAt(0).toUpperCase() + pSet.slice(1);
+      const safeLbl = String(label || "Opponent's Theme").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
+      ov.innerHTML = `${sqHtml}<div class="opp-theme-pill">🎨 ${safeLbl} · ${pCap}</div>`;
+      wrapEl.appendChild(ov);
+
+      _oppThemeTimer1 = setTimeout(() => ov.classList.add("slide-off"), 1150);
+      _oppThemeTimer2 = setTimeout(() => ov.remove(), 1950);
+    }
+
+    function playOppThemeEnding(outcome, light, dark, label, oppPieceSet = "") {
+      if (!wrapEl || !light || !dark || outcome === "win") return;
+      if (typeof prefs !== "undefined" && prefs.anims === false) return;
+      clearTimeout(_oppThemeTimer1);
+      clearTimeout(_oppThemeTimer2);
+      wrapEl.querySelectorAll(".opp-theme-reveal").forEach(n => n.remove());
+      const cur = typeof themeSummaryFromCode === "function" ? themeSummaryFromCode("") : null;
+      const pSet = ["classic", "neo", "minimal"].includes(oppPieceSet) ? oppPieceSet : (cur?.pieceSet || activePieceSet || "classic");
+      const rows = outcome === "lose" ? 8 : 4;
+
+      const ov = document.createElement("div");
+      ov.className = `opp-theme-reveal ${outcome === "lose" ? "end-full" : "end-half"}`;
+      ov.style.setProperty("--ot-light", light);
+      ov.style.setProperty("--ot-dark", dark);
+      let sqHtml = "";
+      for (let vr = 0; vr < rows; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const [br, bc] = visToRC(vr, vc);
+          const pc = state?.board?.[br]?.[bc];
+          const pHtml = pc ? pieceSvg(pc, pSet) : "";
+          sqHtml += `<div class="ot-sq ${(vr + vc) % 2 === 0 ? "l" : "d"}">${pHtml}</div>`;
+        }
+      }
+      const pCap = pSet.charAt(0).toUpperCase() + pSet.slice(1);
+      const safeLbl = String(label || "Opponent").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
+      const pillTxt = outcome === "lose" ? `👑 ${safeLbl}'s Board · ${pCap}` : `½ Split Board · ${safeLbl}`;
+      ov.innerHTML = `${sqHtml}<div class="opp-theme-pill">${pillTxt}</div>`;
+      wrapEl.appendChild(ov);
+      // Force reflow so the slide-in transition always animates smoothly from top edge
+      void ov.offsetWidth;
+      requestAnimationFrame(() => ov.classList.add("slide-in"));
+    }
+
+    function clearOppThemeOverlay() {
+      clearTimeout(_oppThemeTimer1);
+      clearTimeout(_oppThemeTimer2);
+      clearTimeout(_goModalTimer);
+      if (wrapEl) wrapEl.querySelectorAll(".opp-theme-reveal").forEach(n => n.remove());
+      document.getElementById("gameOverModal")?.classList.remove("open");
+    }
+
+    let _goModalTimer = null;
+    let _goScanTok = 0;
+    let lastOnlineEloMeta = null;
+    async function runFastPostGameScan(myColor, tok) {
+      const counts = { brilliant: 0, great: 0, best: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+      const slice = history.slice(0, 80);
+      for (let i = 0; i < slice.length; i++) {
+        if (tok !== _goScanTok) return null;
+        const h = slice[i];
+        if (h.color !== myColor) continue;
+        const legal = generateLegalMoves(h.prevState);
+        if (!legal.length) continue;
+        const playedKey = moveToUci(h.move);
+        const scored = legal.map(cand => {
+          const ns = applyMoveFast(h.prevState, cand);
+          return { uci: moveToUci(cand), sc: -negamax(ns, 0, -30000, 30000, 0), cand };
+        }).sort((a, b) => b.sc - a.sc);
+        const bestSc = scored[0].sc;
+        const secSc = (scored[1] || scored[0]).sc;
+        const playedEntry = scored.find(x => x.uci === playedKey) || scored[0];
+        const loss = Math.max(0, bestSc - playedEntry.sc);
+        const san = h.san || "";
+        const matB = materialBalance(h.prevState.board);
+        const matA = materialBalance(h.nextState.board);
+        const matDrop = myColor === "w" ? (matB.diff - matA.diff) : (matA.diff - matB.diff);
+
+        if (i >= 4 && matDrop >= 180 && loss <= 60 && (playedEntry.sc >= 20 || san.includes("+") || san.includes("#"))) counts.brilliant++;
+        else if (playedKey === scored[0].uci && bestSc - secSc >= 140) counts.great++;
+        else if (loss <= 15 || san.endsWith("#")) counts.best++;
+        else if (loss >= 220) counts.blunder++;
+        else if (loss >= 110) counts.mistake++;
+        else if (loss >= 55) counts.inaccuracy++;
+        if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+      }
+      const defs = [
+        { k: "brilliant", sym: "!!", color: "#26c2a3", lbl: "Brilliant", count: counts.brilliant },
+        { k: "great",     sym: "!",  color: "#5b9bd5", lbl: "Great",     count: counts.great },
+        { k: "best",      sym: "★",  color: "#81b64c", lbl: "Best",      count: counts.best },
+        { k: "mistake",   sym: "?",  color: "#f59e0b", lbl: "Mistake",   count: counts.mistake },
+        { k: "blunder",   sym: "??", color: "#ef4444", lbl: "Blunder",   count: counts.blunder },
+        { k: "inaccuracy",sym: "?!", color: "#eab308", lbl: "Inacc.",    count: counts.inaccuracy }
+      ];
+      const top = defs.filter(d => d.count > 0).slice(0, 3);
+      while (top.length < 3) {
+        const next = defs.find(d => !top.includes(d));
+        if (!next) break;
+        top.push(next);
+      }
+      return top;
+    }
+
+    function openGameOverModal(ending) {
+      const modal = document.getElementById("gameOverModal");
+      if (!modal) return;
+      const head = document.getElementById("goHead");
+      const titleEl = document.getElementById("goTitle");
+      const subEl = document.getElementById("goSub");
+      const isDraw = ending.kind === "draw";
+      const userWon = !isDraw && ending.winner === userColor;
+      let outcome = isDraw ? "draw" : (userWon ? "win" : "lose");
+      const _t = s => window.PaperChessI18n ? window.PaperChessI18n.t(s) : s;
+      const rawTitle = isDraw ? _t("Draw!") : (userWon ? _t("You Won!") : _t("You Lost"));
+      let titleTxt = isDraw ? `🤝 ${rawTitle}` : (userWon ? `🏆 ${rawTitle}` : `💀 ${rawTitle}`);
+      if (playMode === "pass" && !isDraw) {
+        const wNm = ending.winner === "w" ? (passP1Name.trim() || "White") : (passP2Name.trim() || "Black");
+        titleTxt = `🏆 ${wNm} Won!`;
+        outcome = "win";
+      }
+      const rawReason = isDraw ? (ending.reason || "Agreement") : (ending.winLabel === "Time" || ending.loseLabel === "Flagged" ? "Timeout" : ending.loseLabel === "Resign" ? "Resignation" : ending.loseLabel === "Abandon" ? "Abandonment" : "Checkmate");
+      head.className = `go-head ${outcome}`;
+      titleEl.textContent = titleTxt;
+      subEl.textContent = _t(`By ${rawReason}`);
+
+      const rRow = document.getElementById("goRatingRow");
+      const uObj = typeof AuthApp !== "undefined" ? AuthApp.getUser() : null;
+      if (rRow && uObj && (playMode === "online" || playMode === "bots")) {
+        const cat = lastOnlineEloMeta?.category || "rapid";
+        const key = `elo_${cat}`;
+        const eloVal = uObj[key] || uObj.elo_rapid || 1200;
+        const delta = playMode === "online" ? (lastOnlineEloMeta?.eloDelta || 0) : 0;
+        document.getElementById("goRatingIcon").textContent = cat === "bullet" ? "⚡" : cat === "blitz" ? "🔥" : "⏱";
+        document.getElementById("goRatingVal").textContent = String(eloVal);
+        const dEl = document.getElementById("goRatingDelta");
+        if (delta) {
+          dEl.textContent = delta > 0 ? `+${delta}` : String(delta);
+          dEl.className = `go-rating-delta ${delta > 0 ? "pos" : "neg"}`;
+        } else {
+          dEl.textContent = "";
+          dEl.className = "go-rating-delta";
+        }
+        document.getElementById("goRatingLabel").textContent = `${cat.charAt(0).toUpperCase() + cat.slice(1)} Rating`;
+        rRow.style.display = "inline-flex";
+      } else if (rRow) {
+        rRow.style.display = "none";
+      }
+
+      const cId = typeof activeCoachId !== "undefined" ? activeCoachId : "paper";
+      const lastHist = history.length ? history[history.length - 1] : null;
+      const endSans = history.map(h => String(h.san || "").replace(/[+#!?]+$/g, ""));
+      const endMotifRaw = lastHist ? detectSpecialMotifFromSans(endSans, { ...lastHist.move, san: lastHist.san, nextState: lastHist.nextState, isMate: ending.kind === "mate" }) : null;
+      const endMotif = (endMotifRaw && userWon && window.PaperChessLines?.SPECIAL_MOTIF_LINES?.[`${endMotifRaw}_win`])
+        ? `${endMotifRaw}_win`
+        : endMotifRaw;
+      let line = "";
+      const trPg = window.PaperChessI18n?.postGameLine
+        ? window.PaperChessI18n.postGameLine(isDraw && /stalemate/i.test(rawReason) ? "stalemate" : /timeout|time/i.test(rawReason) ? "timeout" : /resign/i.test(rawReason) ? "resign" : outcome)
+        : null;
+      if (trPg) {
+        line = trPg;
+      } else if (endMotif && window.PaperChessLines?.SPECIAL_MOTIF_LINES?.[endMotif]?.[cId]) {
+        const sp = window.PaperChessLines.SPECIAL_MOTIF_LINES[endMotif][cId];
+        line = sp[Math.floor(Math.random() * sp.length)];
+      } else {
+        const bank = (window.PaperChessLines?.POST_GAME_LINES || {})[cId] || window.PaperChessLines?.POST_GAME_LINES?.paper;
+        let bucket = outcome;
+        if (isDraw && /stalemate/i.test(rawReason)) bucket = "stalemate";
+        else if (/timeout|time/i.test(rawReason)) bucket = "timeout";
+        else if (/resign/i.test(rawReason)) bucket = "resign";
+        const pool = bank?.[bucket] || bank?.[outcome] || ["GG!"];
+        line = pool[Math.floor(Math.random() * pool.length)];
+      }
+      const avEl = document.getElementById("goCoachAvatar");
+      if (avEl && typeof setCoachAvatarEl === "function") setCoachAvatarEl(avEl, cId);
+      document.getElementById("goCoachText").textContent = line;
+
+      const badgesBox = document.getElementById("goBadges");
+      const myColor = playMode === "pass" ? (endResult === "0-1" ? "b" : "w") : userColor;
+      const scanTok = ++_goScanTok;
+      badgesBox.innerHTML = [0, 1, 2].map(() =>
+        `<div class="go-badge-pill" title="May change in analysis."><div class="go-badge-top" style="color:var(--text-muted);font-size:13px;">⚡</div><div class="go-badge-lbl" style="color:var(--text-muted);">Scanning…</div></div>`
+      ).join("");
+      runFastPostGameScan(myColor, scanTok).then(top3 => {
+        if (!top3 || scanTok !== _goScanTok) return;
+        badgesBox.innerHTML = top3.map(b =>
+          `<div class="go-badge-pill" title="May change in analysis." style="cursor:help;">
+            <div class="go-badge-top">
+              <span class="go-badge-circ" style="background:${b.color};">${b.sym}</span>
+              <span style="color:${b.color};">${b.count}</span>
+            </div>
+            <div class="go-badge-lbl" style="color:${b.color};">${window.PaperChessI18n?.badgeLabel ? window.PaperChessI18n.badgeLabel(b.k, b.lbl) : b.lbl}</div>
+          </div>`
+        ).join("");
+      });
+
+      const tcRaw = document.getElementById("timeControlSelect")?.value || "unlimited";
+      const tcDisp = tcRaw === "unlimited" ? "Casual" : tcRaw.replace(/(\d+)\+(\d+)/, (_, s, i) => Number(i) > 0 ? `${Math.max(1, Math.round(Number(s) / 60))}+${i}` : `${Math.max(1, Math.round(Number(s) / 60))} min`);
+      const newBtn = document.getElementById("btnGoNew");
+      if (newBtn) newBtn.textContent = `New ${tcDisp}`;
+
+      const remBtn = document.getElementById("btnGoRematch");
+      if (remBtn) remBtn.style.display = onlineSpectating ? "none" : "";
+
+      modal.classList.add("open");
+    }
+
     function fmtScoreNum(n) {
       return Number.isInteger(n) ? String(n) : Number(n || 0).toFixed(1);
     }
@@ -4823,6 +5159,7 @@
       bFxTimers.forEach(t => clearTimeout(t));
       bFxTimers = [];
       fxEl.innerHTML = "";
+      clearOppThemeOverlay();
       if (botAnnots) botAnnots.clear();
     }
 
@@ -4871,6 +5208,28 @@
         if (winK) spawnBotKingFx(winK[0], winK[1], "win", ending.winLabel || "Mate");
         if (loseK) spawnBotKingFx(loseK[0], loseK[1], "lose", ending.loseLabel || "Mated");
       }
+      // End-of-game winner / split-board theme takeover animation (bots & online — handles BOTH draw & loss!)
+      if (playMode === "bots" || playMode === "online") {
+        const endOutcome = ending.kind === "draw" ? "draw" : (ending.winner === userColor ? "win" : "lose");
+        if (endOutcome !== "win") {
+          let oLight = "", oDark = "", oSet = "", oName = "Opponent";
+          if (playMode === "bots") {
+            const bt = getBotThemePalette(selectedBot.id);
+            oLight = bt.light; oDark = bt.dark; oSet = bt.pieceSet; oName = selectedBot.name;
+          } else if (onlineOpp) {
+            const ot = (onlineOpp.themeCode && typeof themeSummaryFromCode === "function")
+              ? themeSummaryFromCode(onlineOpp.themeCode)
+              : { light: "#a8adb5", dark: "#4b5059", pieceSet: "classic" };
+            oLight = ot.light; oDark = ot.dark; oSet = ot.pieceSet;
+            oName = (typeof prefs !== "undefined" && prefs.streamerMode) ? "Opponent" : (onlineOpp.username || "Opponent");
+          }
+          if (oLight && oDark) setTimeout(() => playOppThemeEnding(endOutcome, oLight, oDark, oName, oSet), 160);
+        }
+      }
+      clearTimeout(_goModalTimer);
+      _goModalTimer = setTimeout(() => {
+        if (gameOver) openGameOverModal(ending);
+      }, 1050);
       document.getElementById("btnBotAnalyze").classList.add("primary");
       document.getElementById("btnBotDraw").style.display = "none";
 
@@ -5624,6 +5983,7 @@
       botThinking = false;
       gameOver = false;
       endResult = "*";
+      lastOnlineEloMeta = null;
       selectedSq = null;
       legalForSelected = [];
       premoveQueue = [];
@@ -5679,6 +6039,10 @@
       renderClocks();
       if (playMode === "bots") say(pickQuote(selectedBot, "start"));
       renderBoard();
+      if (playMode === "bots") {
+        const bt = getBotThemePalette(selectedBot.id);
+        playOppThemeIntro(bt.light, bt.dark, `${selectedBot.name}'s Theme`, bt.pieceSet);
+      }
       if (playMode === "bots" && state.turn !== userColor) scheduleBotMove();
       return true;
     }
@@ -5689,6 +6053,7 @@
       clearBotFx();
       gameOver = false;
       endResult = "*";
+      lastOnlineEloMeta = null;
       // Pop 1 move in Pass & Play, or bot + player move in Play vs. Bots
       const popOne = () => {
         const popped = history.pop();
@@ -6109,6 +6474,13 @@
             renderClocks();
             renderBoard();
             Sound.check();
+            if (onlineOpp) {
+              const ot = (onlineOpp.themeCode && typeof themeSummaryFromCode === "function")
+                ? themeSummaryFromCode(onlineOpp.themeCode)
+                : { light: "#a8adb5", dark: "#4b5059", pieceSet: "classic" };
+              const safeNm = (typeof prefs !== "undefined" && prefs.streamerMode) ? "Opponent" : (onlineOpp.username || "Opponent");
+              requestAnimationFrame(() => playOppThemeIntro(ot.light, ot.dark, `${safeNm}'s Theme`, ot.pieceSet));
+            }
             document.querySelector('[data-botside="moves"]')?.click();
           } else if (m.type === "rejoin_match") {
             onlineQueued = false;
@@ -6223,6 +6595,7 @@
               showBotEnding({ kind: m.kind, winner, winLabel: m.winLabel || "Win", loseLabel: m.loseLabel || "Resign" }, true);
             }
             if (m.user && typeof AuthApp !== "undefined") AuthApp.setUser(m.user);
+            lastOnlineEloMeta = { eloDelta: m.eloDelta || 0, category: m.category || "rapid" };
             if (m.eloDelta) {
               const d = m.eloDelta >= 0 ? `+${m.eloDelta}` : `${m.eloDelta}`;
               document.getElementById("botGameStateLbl").textContent += ` · ${d} ${m.category} Elo`;
@@ -6518,6 +6891,31 @@
       });
       document.getElementById("btnBotAnalyze").addEventListener("click", sendToAnalyze);
       document.getElementById("btnBotAnalyzePanel").addEventListener("click", sendToAnalyze);
+      document.getElementById("btnCloseGoModal")?.addEventListener("click", () => document.getElementById("gameOverModal")?.classList.remove("open"));
+      document.getElementById("gameOverModal")?.addEventListener("click", e => { if (e.target.id === "gameOverModal") e.target.classList.remove("open"); });
+      document.getElementById("btnGoReview")?.addEventListener("click", () => {
+        document.getElementById("gameOverModal")?.classList.remove("open");
+        sendToAnalyze();
+      });
+      document.getElementById("btnGoRematch")?.addEventListener("click", () => {
+        document.getElementById("gameOverModal")?.classList.remove("open");
+        if (playMode === "online") {
+          if (ws && wsConnected && !onlineInMatch) ws.send(JSON.stringify({ type: "rematch_offer" }));
+        } else {
+          startNewGame();
+        }
+      });
+      document.getElementById("btnGoNew")?.addEventListener("click", () => {
+        document.getElementById("gameOverModal")?.classList.remove("open");
+        if (playMode === "online") {
+          document.querySelector('[data-botside="roster"]')?.click();
+          if (ws && wsConnected && !onlineInMatch) {
+            ws.send(JSON.stringify({ type: "queue_join", tc: document.getElementById("timeControlSelect").value }));
+          }
+        } else {
+          startNewGame();
+        }
+      });
 
       window.addEventListener("keydown", e => {
         if (currentView !== "bots") return;
@@ -8971,6 +9369,8 @@
       });
     }
     function mistakePick(kind, vars = {}) {
+      const trMs = window.PaperChessI18n?.mistakeLine ? window.PaperChessI18n.mistakeLine(kind, vars) : null;
+      if (trMs) return trMs;
       const bank = (window.PaperChessLines?.MISTAKE_LINES || {})[activeCoachId] || window.PaperChessLines?.MISTAKE_LINES?.paper;
       const arr = bank?.[kind] || [];
       let tpl = arr.length ? arr[Math.floor(Math.random() * arr.length)] : "";
@@ -9418,6 +9818,8 @@
             loadLesson(curLesson.id);
           } else if (btn.dataset.lnside === "guide") {
             if (typeof SkillsApp !== "undefined") SkillsApp.renderVault();
+          } else if (btn.dataset.lnside === "chess") {
+            renderChessHub();
           }
         });
       });
@@ -9591,6 +9993,162 @@
       renderMistakeList();
       if (typeof SkillsApp !== "undefined") SkillsApp.renderVault();
       loadLesson(LESSONS[0].id);
+      initChessHub();
+    }
+
+    /* ── Learn → ♟ Chess Hub (Rules · 32 Terms · Famous Games DB) ── */
+    const CHESS_RULES = [
+      { title: "♟ Goal of Chess", body: "Trap the enemy king so it is attacked and has zero legal escapes — that's <b>checkmate</b>. Stalemate (no legal moves, NOT in check) is a draw." },
+      { title: "🧩 Piece Values & Moves", body: "<b>Pawn (1)</b> forward 1 (2 from start), captures diagonally. <b>Knight (3)</b> L-shape, jumps pieces. <b>Bishop (3)</b> diagonals. <b>Rook (5)</b> ranks &amp; files. <b>Queen (9)</b> rook + bishop. <b>King (∞)</b> 1 square any way." },
+      { title: "🏰 Castling (O-O / O-O-O)", body: "Move your king 2 squares toward a rook, and the rook jumps over. Allowed only if: neither moved, squares between are empty, you're NOT in check, and the king doesn't cross or land in check." },
+      { title: "⚡ En Passant", body: "If an enemy pawn pushes 2 squares right next to your pawn (landing beside it), you may capture it diagonally <i>as if it moved 1 square</i> — ONLY on the very next turn." },
+      { title: "👑 Pawn Promotion", body: "When a pawn reaches the last rank (8th for White, 1st for Black), it immediately promotes into a Queen, Rook, Bishop, or Knight (even if you already have one)." },
+      { title: "½ Draws", body: "A game ends in a draw by: <b>Stalemate</b>, <b>Threefold Repetition</b> (same position 3 times), <b>50-Move Rule</b> (50 moves with no pawn push or capture), <b>Insufficient Material</b> (e.g. K vs K+B), or mutual agreement." },
+      { title: "📝 Algebraic Notation", body: "<code>K</code>=King, <code>Q</code>=Queen, <code>R</code>=Rook, <code>B</code>=Bishop, <code>N</code>=Knight (pawns have no letter). <code>x</code>=capture, <code>+</code>=check, <code>#</code>=mate, <code>=Q</code>=promotion, <code>O-O</code>=castle kingside." }
+    ];
+
+    const CHESS_TERMS = [
+      { term: "Fork", cat: "Tactic", def: "One piece attacks two or more enemy pieces at the same time (classic knight Royal Fork!)." },
+      { term: "Pin", cat: "Tactic", def: "A piece can't move because doing so exposes a more valuable piece (or the king) behind it." },
+      { term: "Skewer", cat: "Tactic", def: "Reverse pin: you attack a valuable piece first, forcing it to move and expose the piece behind it." },
+      { term: "Discovered Attack", cat: "Tactic", def: "Moving one piece reveals an attack from another piece hiding behind it." },
+      { term: "Double Check", cat: "Tactic", def: "Two pieces give check simultaneously — the enemy king MUST move." },
+      { term: "Zwischenzug", cat: "Tactic", def: "German for 'in-between move' — inserting a surprising check or threat before recapturing." },
+      { term: "Deflection", cat: "Tactic", def: "Forcing an overloaded defender away from its crucial duty." },
+      { term: "Decoy", cat: "Tactic", def: "Luring an enemy piece (usually the king) onto a terrible square." },
+      { term: "Overloading", cat: "Tactic", def: "When one defender is asked to guard two separate threats at once." },
+      { term: "Back-Rank Mate", cat: "Mate", def: "Checkmate delivered on the 1st or 8th rank because the king is trapped behind its own pawns." },
+      { term: "Smothered Mate", cat: "Mate", def: "A knight checkmates a king completely boxed in by its own pieces." },
+      { term: "Zugzwang", cat: "Endgame", def: "When ANY move you make worsens your position — you'd rather pass, if chess allowed it." },
+      { term: "Tempo", cat: "Strategy", def: "One single move or unit of time. Gaining a tempo means developing while forcing the opponent to react." },
+      { term: "Gambit", cat: "Opening", def: "Voluntarily sacrificing a pawn or piece in the opening for fast development or an attack." },
+      { term: "Fianchetto", cat: "Opening", def: "Developing a bishop to b2/g2 (or b7/g7) along the longest diagonal on the board." },
+      { term: "Opposition", cat: "Endgame", def: "Two kings staring directly at each other with one square between them — crucial in pawn endgames." },
+      { term: "Passed Pawn", cat: "Endgame", def: "A pawn with zero enemy pawns ahead of it on the same or adjacent files." },
+      { term: "Doubled Pawns", cat: "Structure", def: "Two friendly pawns stacked on the same file — usually easier to target long-term." },
+      { term: "Isolated Pawn", cat: "Structure", def: "A pawn with no friendly pawns on neighboring files to defend it." },
+      { term: "Outpost", cat: "Strategy", def: "A safe, strong square (often for a knight) that no enemy pawn can kick you off." },
+      { term: "Open File", cat: "Strategy", def: "A vertical column with zero pawns from either side — ideal highway for rooks." },
+      { term: "Pig on the 7th", cat: "Strategy", def: "A rook invading the opponent's 2nd rank (your 7th), gobbling pawns and trapping the king." },
+      { term: "Bishop Pair", cat: "Strategy", def: "Keeping both light- and dark-squared bishops while your opponent has lost one." },
+      { term: "Battery", cat: "Tactic", def: "Two aligned pieces attacking the same line (like doubled rooks or queen + bishop)." },
+      { term: "X-Ray", cat: "Tactic", def: "Attacking or defending a square *through* another piece along a line." },
+      { term: "Prophylaxis", cat: "Strategy", def: "Preventing your opponent's idea before they even get to execute it." },
+      { term: "Transposition", cat: "Opening", def: "Reaching the exact same position through a different move order." },
+      { term: "Perpetual Check", cat: "Draw", def: "Forcing a draw by giving unstoppable checks forever." },
+      { term: "Fortress", cat: "Endgame", def: "An unbreakable defensive wall that draws even when down material." },
+      { term: "Sacrifice", cat: "Tactic", def: "Giving up material deliberately for checkmate, a fierce attack, or a winning comeback." },
+      { term: "Hope Chess", cat: "Habit", def: "Playing a sneaky move hoping your opponent misses the obvious refutation." },
+      { term: "Blunder", cat: "Rating", def: "A big mistake (??) that hangs material, mate, or blows a winning advantage." }
+    ];
+
+    const FAMOUS_GAMES = [
+      {
+        id: "fg_opera", title: "The Opera Game", year: "1858", white: "Paul Morphy", black: "Duke Karl / Count Isouard",
+        result: "1-0", eco: "C41", note: "Played during an opera in Paris — the textbook lesson in development & queen sacrifice (16. Qb8+!).",
+        pgn: `[Event "Opera Game"]\n[Site "Paris"]\n[Date "1858"]\n[White "Paul Morphy"]\n[Black "Duke Karl / Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`
+      },
+      {
+        id: "fg_immortal", title: "The Immortal Game", year: "1851", white: "Adolf Anderssen", black: "Lionel Kieseritzky",
+        result: "1-0", eco: "C33", note: "Anderssen sacrifices a bishop, BOTH rooks, and his queen to deliver mate with 3 minor pieces!",
+        pgn: `[Event "The Immortal Game"]\n[Site "London"]\n[Date "1851"]\n[White "Adolf Anderssen"]\n[Black "Lionel Kieseritzky"]\n[Result "1-0"]\n\n1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5 5. Bxb5 Nf6 6. Nf3 Qh6 7. d3 Nh5 8. Nh4 Qg5 9. Nf5 c6 10. g4 Nf6 11. Rg1 cxb5 12. h4 Qg6 13. h5 Qg5 14. Qf3 Ng8 15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7# 1-0`
+      },
+      {
+        id: "fg_evergreen", title: "The Evergreen Game", year: "1852", white: "Adolf Anderssen", black: "Jean Dufresne",
+        result: "1-0", eco: "C52", note: "Evans Gambit chaos culminating in the legendary 21. Qxd7+! deflection sacrifice.",
+        pgn: `[Event "The Evergreen Game"]\n[Site "Berlin"]\n[Date "1852"]\n[White "Adolf Anderssen"]\n[Black "Jean Dufresne"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O d3 8. Qb3 Qf6 9. e5 Qg6 10. Re1 Nge7 11. Ba3 b5 12. Qxb5 Rb8 13. Qa4 Bb6 14. Nbd2 Bb7 15. Ne4 Qf5 16. Bxd3 Qh5 17. Nf6+ gxf6 18. exf6 Rg8 19. Rad1 Qxf3 20. Rxe7+ Nxe7 21. Qxd7+ Kxd7 22. Bf5+ Ke8 23. Bd7+ Kf8 24. Bxe7# 1-0`
+      },
+      {
+        id: "fg_century", title: "Game of the Century", year: "1956", white: "Donald Byrne", black: "Bobby Fischer",
+        result: "0-1", eco: "D92", note: "13-year-old Bobby Fischer (Fisherman lore!) shocks the world with 17... Be6!! hanging his queen.",
+        pgn: `[Event "Game of the Century"]\n[Site "New York"]\n[Date "1956"]\n[White "Donald Byrne"]\n[Black "Bobby Fischer"]\n[Result "0-1"]\n\n1. Nf3 Nf6 2. c4 g6 3. Nc3 Bg7 4. d4 O-O 5. Bf4 d5 6. Qb3 dxc4 7. Qxc4 c6 8. e4 Nbd7 9. Rd1 Nb6 10. Qc5 Bg4 11. Bg5 Na4 12. Qa3 Nxc3 13. bxc3 Nxe4 14. Bxe7 Qb6 15. Bc4 Nxc3 16. Bc5 Rfe8+ 17. Kf1 Be6 18. Bxb6 Bxc4+ 19. Kg1 Ne2+ 20. Kf1 Nxd4+ 21. Kg1 Ne2+ 22. Kf1 Nc3+ 23. Kg1 axb6 24. Qb4 Ra4 25. Qxb6 Nxd1 26. h3 Rxa2 27. Kh2 Nxf2 28. Re1 Rxe1 29. Qd8+ Bf8 30. Nxe1 Bd5 31. Nf3 Ne4 32. Qb8 b5 33. h4 h5 34. Ne5 Kg7 35. Kg1 Bc5+ 36. Kf1 Ng3+ 37. Ke1 Bb4+ 38. Kd1 Bb3+ 39. Kc1 Ne2+ 40. Kb1 Nc3+ 41. Kc1 Rc2# 0-1`
+      },
+      {
+        id: "fg_legal", title: "Legal's Trap", year: "1750", white: "Sire de Legal", black: "Saint Brie",
+        result: "1-0", eco: "C41", note: "The original 'Oh no my queen!' trap — punishing an unguarded knight pin with a 2-move mate.",
+        pgn: `[Event "Legal's Trap"]\n[Site "Paris"]\n[Date "1750"]\n[White "Sire de Legal"]\n[Black "Saint Brie"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`
+      },
+      {
+        id: "fg_paulsen", title: "Paulsen vs. Morphy", year: "1857", white: "Louis Paulsen", black: "Paul Morphy",
+        result: "0-1", eco: "C48", note: "Morphy's jaw-dropping 17... Qxf3!! queen sacrifice tearing open the white king.",
+        pgn: `[Event "First American Chess Congress"]\n[Site "New York"]\n[Date "1857"]\n[White "Louis Paulsen"]\n[Black "Paul Morphy"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bc5 5. O-O O-O 6. Nxe5 Re8 7. Nxc6 dxc6 8. Bc4 b5 9. Be2 Nxe4 10. Nxe4 Rxe4 11. Bf3 Re6 12. c3 Qd3 13. b4 Bb6 14. a4 bxa4 15. Qxa4 Bd7 16. Ra2 Rae8 17. Qa6 Qxf3 18. gxf3 Rg6+ 19. Kh1 Bh3 20. Rd1 Bg2+ 21. Kg1 Bxf3+ 22. Kf1 Bg2+ 23. Kg1 Bh3+ 24. Kh1 Bxf2 25. Qf1 Bxf1 26. Rxf1 Re2 27. Ra1 Rh6 28. d4 Be3 0-1`
+      },
+      {
+        id: "fg_scholars", title: "Scholar's Mate", year: "Classic", white: "Wayward Queen", black: "Victim",
+        result: "1-0", eco: "C20", note: "The classic 4-move mate every beginner hits — and learns to shut down with ...Qe7 or ...g6.",
+        pgn: `[Event "Scholar's Mate"]\n[White "Wayward Queen"]\n[Black "Victim"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0`
+      },
+      {
+        id: "fg_bongcloud", title: "Double Bongcloud", year: "2021", white: "Magnus Carlsen", black: "Hikaru Nakamura",
+        result: "1/2-1/2", eco: "C20", note: "Peak modern chess history — both legends march their kings up and back into a threefold draw by move 6.",
+        pgn: `[Event "Magnus Carlsen Invitational"]\n[Site "Online"]\n[Date "2021.03.15"]\n[White "Magnus Carlsen"]\n[Black "Hikaru Nakamura"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 4. Ke2 Ke7 5. Ke1 Ke8 6. Ke2 Ke7 1/2-1/2`
+      },
+      {
+        id: "fg_fools", title: "Fool's Mate (Fastest)", year: "Classic", white: "White", black: "Black",
+        result: "0-1", eco: "A00", note: "The shortest possible checkmate in chess — 2 moves flat!",
+        pgn: `[Event "Fool's Mate"]\n[White "White"]\n[Black "Black"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1`
+      }
+    ];
+
+    function renderChessRules() {
+      const box = document.getElementById("chessRulesPane");
+      if (!box) return;
+      box.innerHTML = CHESS_RULES.map(r => `<div class="ch-card"><strong>${r.title}</strong><p>${r.body}</p></div>`).join("");
+    }
+    function renderChessTerms() {
+      const box = document.getElementById("chessTermsList");
+      if (!box) return;
+      const q = (document.getElementById("chessTermSearch")?.value || "").trim().toLowerCase();
+      const list = CHESS_TERMS.filter(t => !q || t.term.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q) || t.def.toLowerCase().includes(q));
+      if (!list.length) { box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:6px;">No matching terms.</div>`; return; }
+      box.innerHTML = list.map(t => `<div class="ch-card"><div class="ch-game-meta"><strong>${t.term}</strong><span class="ch-term-tag">${t.cat}</span></div><p>${t.def}</p></div>`).join("");
+    }
+    function renderFamousGames() {
+      const box = document.getElementById("chessGamesList");
+      if (!box) return;
+      const q = (document.getElementById("chessGameSearch")?.value || "").trim().toLowerCase();
+      const list = FAMOUS_GAMES.filter(g => !q || g.title.toLowerCase().includes(q) || g.white.toLowerCase().includes(q) || g.black.toLowerCase().includes(q) || g.year.toLowerCase().includes(q) || g.eco.toLowerCase().includes(q));
+      if (!list.length) { box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:6px;">No matching famous games.</div>`; return; }
+      box.innerHTML = list.map(g => `
+        <div class="ch-card">
+          <div class="ch-game-meta">
+            <strong>${g.title} <span style="color:var(--text-muted);font-weight:600;">(${g.year})</span></strong>
+            <span class="ch-term-tag">${g.eco} · ${g.result}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text);font-weight:700;margin-bottom:2px;">${g.white} vs. ${g.black}</div>
+          <p>${g.note}</p>
+          <div style="margin-top:6px;display:flex;justify-content:flex-end;">
+            <button type="button" class="btn accent" data-fg-load="${g.id}" style="padding:4px 10px;font-size:11px;">Analyze →</button>
+          </div>
+        </div>`).join("");
+      box.querySelectorAll("[data-fg-load]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const found = FAMOUS_GAMES.find(x => x.id === btn.dataset.fgLoad);
+          if (!found) return;
+          switchView("analyze");
+          document.querySelector('[data-side="moves"]')?.click();
+          loadAndAnalyze(found.pgn, null);
+        });
+      });
+    }
+    function renderChessHub() {
+      renderChessRules();
+      renderChessTerms();
+      renderFamousGames();
+    }
+    function initChessHub() {
+      renderChessHub();
+      document.querySelectorAll("#chessSubTabs [data-chtab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.chtab;
+          document.querySelectorAll("#chessSubTabs [data-chtab]").forEach(b => b.classList.toggle("active", b === btn));
+          document.getElementById("chessRulesPane").style.display = tab === "rules" ? "block" : "none";
+          document.getElementById("chessTermsPane").style.display = tab === "terms" ? "block" : "none";
+          document.getElementById("chessGamesPane").style.display = tab === "games" ? "block" : "none";
+        });
+      });
+      document.getElementById("chessTermSearch")?.addEventListener("input", renderChessTerms);
+      document.getElementById("chessGameSearch")?.addEventListener("input", renderFamousGames);
     }
 
     return { ensureInit, recordGameMistakes, refreshPieces: () => { if (initialized) renderBoard(); } };
@@ -9760,7 +10318,7 @@
     };
     const tName = d.theme.charAt(0).toUpperCase() + d.theme.slice(1);
     const pName = d.pieceSet.charAt(0).toUpperCase() + d.pieceSet.slice(1);
-    return { label: `${tName} · ${pName}`, light: d.customBoard.light, dark: d.customBoard.dark };
+    return { label: `${tName} · ${pName}`, light: d.customBoard.light, dark: d.customBoard.dark, pieceSet: d.pieceSet };
   }
 
   function applyThemeCode(code) {
@@ -9972,6 +10530,16 @@
     if (tcReadout) tcReadout.value = encodeThemeCode();
   }
 
+  if (window.PaperChessI18n?.onChange) {
+    window.PaperChessI18n.onChange(() => {
+      if (game) {
+        updateCoachUI(currentPly > 0 ? game.moves[currentPly - 1] : null);
+        renderSummary();
+      } else {
+        updateCoachUI(null);
+      }
+    });
+  }
   const { COACH_QUOTES } = window.PaperChessLines;
   function renderCoachPickerGrid() {
     const grid = document.getElementById("coachPickerGrid");
@@ -10706,7 +11274,7 @@
         const fmtTime = iso => {
           if (!iso) return "";
           const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z");
-          return isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+          return isNaN(d.getTime()) ? "" : d.toLocaleDateString((window.PaperChessI18n?.getLang() || "en-GB"), { month: "short", day: "numeric" });
         };
         box.innerHTML = posts.map(p => {
           const allowDel = canDelete || (user && user.role === "admin");

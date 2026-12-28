@@ -3352,6 +3352,206 @@
   };
 
 
+  /* ───── Post-Game Pop-Up Modal Coach Reactions ───── */
+  const POST_GAME_LINES = {
+    paper: {
+      win: [
+        "Clean win! Let's check the Game Review and see if any of those tactics were actually Brilliant (!!).",
+        "GG! You cooked them — now hit Game Review for the receipts (still $0.00).",
+        "Huge W! Drop a Shareable Card in the group chat before they claim lag."
+      ],
+      lose: [
+        "Rough one — happens to everyone. Hit Game Review and let's turn those blunders into Blunder Shield wins!",
+        "Pain. Still cheaper than paying $6.92/mo to find out where it went wrong.",
+        "Tough loss! Review the turning point and run the rematch right back."
+      ],
+      draw: [
+        "Dead even — respectable fight! Both sides split the board 50/50.",
+        "Draw! Run the rematch and settle who actually owns the whole board."
+      ],
+      stalemate: [
+        "No way… a STALEMATE?! Please tell me you didn't have five queens on the board 😭",
+        "Tragic stalemate! Always leave the enemy king one legal square — or checkmate them!"
+      ],
+      timeout: [
+        "Flagged! Clock management is a real piece on the board too — run a faster rematch!",
+        "Out of time! Either you flagged them like a demon or got lost in calculation."
+      ],
+      resign: [
+        "Early resignation! Always check if there's one sneaky stalemate trap left before clicking resign.",
+        "GG — next game we fight till mate!"
+      ]
+    },
+    shrimp: {
+      win: [
+        "PURRRR!! Victory zoomies! You knocked their king straight off the table!",
+        "MEOW YES! Extra salmon treats earned — now sniff the Game Review!"
+      ],
+      lose: [
+        "Tiny sad meow… we hiss at the blunders in Game Review and come back with sharper claws!",
+        "Okay who let the dog play that endgame?! Rematch right now!"
+      ],
+      draw: [
+        "Half the cardboard box is yours, half is theirs. Acceptable nap truce.",
+        "Stare-down draw! Two fluffy cats blinking at each other."
+      ],
+      stalemate: [
+        "HISS!! You really stalemated instead of biting the king?! Go sit in the timeout box!",
+        "NOOO! Shrimp dropped the mouse! That stalemate hurt my whiskers!"
+      ],
+      timeout: [
+        "TICK-TOCK MEOW! Someone ran out of zoomies before the finish line!",
+        "Clock went bonk! Faster paws next match!"
+      ],
+      resign: [
+        "White flag raised! Nap time now, revenge rematch later!",
+        "Smart retreat… live to scratch another day!"
+      ]
+    },
+    levy: {
+      win: [
+        "BOOM!! THAT'S how you farm Elo! Hit Game Review and count those Brilliants!!",
+        "W in the chat!! Go frame that checkmate before it cools down!"
+      ],
+      lose: [
+        "OH NO, MY ELO!! Don't tilt — hit Game Review right now and see what happened!",
+        "Criminal loss. Deep breath, review the blunder, smash Rematch!"
+      ],
+      draw: [
+        "Half a point, half a board! Honestly super entertaining game!",
+        "Draw! That's just a mandatory best-of-three now!"
+      ],
+      stalemate: [
+        "BRO… DID THAT JUST END IN STALEMATE?! YOU HAD HALF THE BOARD!! MY VOICE IS GONE!!",
+        "STALEMATE?! Throw the laptop in the river, delete the app, see you tomorrow!!"
+      ],
+      timeout: [
+        "FLAGGED!! Dirty flagger or time-trouble addict — either way, CLOCK WINS!",
+        "Oh no, the clock! Move faster next game or play 10+0!"
+      ],
+      resign: [
+        "Respectable resign — or did you just leave mate in 3 hanging on the board?! Check Review!",
+        "Tossed the towel! Let's check if there was a miracle tactic!"
+      ]
+    },
+    maggy: {
+      win: [
+        "Good win. Clean enough — let's check Game Review to make sure it wasn't lucky.",
+        "Simple. You converted the advantage and didn't blunder. Respect."
+      ],
+      lose: [
+        "Sloppy. You gave away too much for free. Review it and fix it immediately.",
+        "Not your best day. Shake it off and play the rematch with focus."
+      ],
+      draw: [
+        "Fair draw. Neither side blinked — split board.",
+        "Solid half point. In a rematch, I'd press the endgame harder."
+      ],
+      stalemate: [
+        "Stalemate. Honestly impressive to throw away a won game like that.",
+        "Never stalemate a winning position. Check every reply twice."
+      ],
+      timeout: [
+        "Flagged. Strong players manage both the board and the clock.",
+        "Time ran out. Play faster or pick a longer time control."
+      ],
+      resign: [
+        "Sensible resignation. Save energy for the next game.",
+        "Fine — let's review what actually went wrong."
+      ]
+    }
+  };
+
+
+  /* ───── Special Gambits & Iconic Mates Coach Reactions ───── */
+  const SPECIAL_MOTIF_LINES = {
+    fools_mate: {
+      paper:  ["That's the Fool's Mate. The fastest checkmate in chess!"],
+      shrimp: ["HISS! Fool's Mate in 2 moves?! Even Shrimp takes at least 3!"],
+      levy:   ["THAT'S THE FOOL'S MATE!! Literally the fastest checkmate in history!"],
+      maggy:  ["Fool's Mate. Two moves. I have no words."]
+    },
+    fools_mate_win: {
+      paper:  ["You just hit the Fool's Mate — the fastest checkmate in chess!"],
+      shrimp: ["MEOW-BOOM! Fool's Mate in 2 moves! Fastest zoomies ever!"],
+      levy:   ["NO WAY YOU ACTUALLY LANDED THE FOOL'S MATE!! Frame that game immediately!"],
+      maggy:  ["Fool's Mate. Fastest win possible. Not sure how they allowed that."]
+    },
+    scholars_mate: {
+      paper:  ["Scholar's Mate! Always guard f7!"],
+      shrimp: ["Mrow! Scholar's Mate! Bonked right on f7!"],
+      levy:   ["SCHOLAR'S MATE?! Qxf7# in the big 2026!!"],
+      maggy:  ["Scholar's Mate. Never ignore f7 — basic chess hygiene."]
+    },
+    scholars_mate_win: {
+      paper:  ["Nice! They walked straight into the Scholar's Mate — clean Qxf7#!"],
+      shrimp: ["POUNCE!! Scholar's Mate! You bonked their king right on f7!"],
+      levy:   ["BOOM! Scholar's Mate in 4 moves — thank them for ignoring f7!!"],
+      maggy:  ["Scholar's Mate. Effective when your opponent forgets f7 exists."]
+    },
+    wayward_queen: {
+      paper:  ["Woah. Is that the Wayward Queen? Spicy!"],
+      shrimp: ["Zoomies! Early queen sortie! Go poke it with a knight!"],
+      levy:   ["OH! The Wayward Queen Attack! Spicy — punish it with Nc6 and Nf6!"],
+      maggy:  ["Wayward Queen. Cute against beginners, dubious if you develop cleanly."]
+    },
+    bongcloud: {
+      paper:  ["THE BONGCLOUD?! Peak Magnus & Hikaru energy right there!"],
+      shrimp: ["King went for a little walkies on move 2! Meow-respect!"],
+      levy:   ["OH MY GOD — THE BONGCLOUD!! Pure 3500 Elo disrespect!!"],
+      maggy:  ["Ah, the Bongcloud. A personal favorite against Hikaru."]
+    },
+    alien_gambit: {
+      paper:  ["THE ALIEN GAMBIT! Brilliant coz I said so! 👽"],
+      shrimp: ["UFO spotted over f7! Purr-fect cosmic chaos!"],
+      levy:   ["IT'S THE ALIEN GAMBIT!! Nxf7!! Pure outer-space lunacy!!"],
+      maggy:  ["The Alien Gambit. Objectively wild, practically terrifying in blitz."]
+    },
+    stafford_gambit: {
+      paper:  ["Stafford Gambit alert! Watch out for Bg5?? traps!"],
+      shrimp: ["Goblin trap armed! Stafford Gambit time!"],
+      levy:   ["OH NO MY PAWN — IT'S THE STAFFORD GAMBIT!!"],
+      maggy:  ["Stafford Gambit. Don't get greedy and it's easily refuted."]
+    },
+    englund_gambit: {
+      paper:  ["Englund Gambit! Watch out for ...Qe7 and ...Qb4+!"],
+      shrimp: ["Spicy 1…e5 vs 1.d4! Cardboard trap armed!"],
+      levy:   ["THE ENGLUND GAMBIT! Pure blitz disrespect against 1. d4!"],
+      maggy:  ["Englund Gambit. Questionable, yet people still blunder Qb4+."]
+    },
+    paper_gambit: {
+      paper:  ["THE PAPER GAMBIT!! Don't take the pawn — Nf3! If greedy, d4!"],
+      shrimp: ["CAW! Paper Gambit! Ignore the bait and bonk the center!"],
+      levy:   ["WAIT A SECOND — 1. f4 e5 2. Nf3! That's the signature PAPER GAMBIT!"],
+      maggy:  ["The Paper Gambit. Unorthodox, I'll give you that."]
+    },
+    smothered_mate: {
+      paper:  ["SMOTHERED MATE! You got completely boxed in by your own pieces!"],
+      shrimp: ["Mrow! Smothered by your own cuddle pile — rough way to go!"],
+      levy:   ["OH NO! You got SMOTHERED MATED!! That's ending up on YouTube!"],
+      maggy:  ["Smothered mate. Embarrassing to be trapped by your own army."]
+    },
+    smothered_mate_win: {
+      paper:  ["SMOTHERED MATE!! Boxed them in with their own pieces — masterpiece!"],
+      shrimp: ["PURRRR!! Smothered Mate! Knight jumped right over the whole cuddle pile!"],
+      levy:   ["BOOM! SMOTHERED MATE!! THAT'S GOING ON YOUTUBE RIGHT NOW!!"],
+      maggy:  ["A smothered mate. Always a joy to deliver."]
+    },
+    backrank_mate: {
+      paper:  ["BACK-RANK MATE! Always push a pawn for luft next time!"],
+      shrimp: ["Trapped behind your own cardboard wall! Back-rank meow-mate!"],
+      levy:   ["BACK-RANK CHECKMATE!! Make a window for your king!!"],
+      maggy:  ["Back-rank mate. Textbook punishment for neglecting king safety."]
+    },
+    backrank_mate_win: {
+      paper:  ["BACK-RANK MATE! Clean punish — they forgot to make luft!"],
+      shrimp: ["Bonk! Caught them behind their own cardboard wall! Purr-fect!"],
+      levy:   ["BOOM! BACK-RANK CHECKMATE!! No luft, no mercy!!"],
+      maggy:  ["Clean back-rank mate. Always punish lazy pawn structures."]
+    }
+  };
+
+
   window.PaperChessLines = {
     COACHES,
     SAC_MATE_LINES,
@@ -3373,6 +3573,8 @@
     OPEN_FILE_LINES,
     PASSED_PAWN_LINES,
     SEVENTH_RANK_LINES,
+    POST_GAME_LINES,
+    SPECIAL_MOTIF_LINES,
     COACH_QUOTES
   };
 })();

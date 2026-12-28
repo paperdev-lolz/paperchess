@@ -1721,6 +1721,7 @@ function clientPublic(c) {
     tagColor: c.user ? c.user.tag_color : "grey",
     avatar: c.user ? (c.user.avatar || "") : "",
     flair: c.user ? (c.user.flair || "") : "",
+    themeCode: c.user ? (c.user.theme_code || "") : "",
     elo: c.user ? (c.user[cat] || c.user.elo_rapid) : 1200,
     isGuest: !c.user
   };

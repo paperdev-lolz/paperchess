@@ -4218,3 +4218,276 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   gap: 7px;
   align-items: center;
 }
+
+/* ───── Learn → Chess Hub (Rules · Terms · Famous Games) ───── */
+.ch-card {
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  margin-bottom: 6px;
+}
+.ch-card strong { font-size: 12.2px; color: var(--text); }
+.ch-card p { margin: 3px 0 0; font-size: 11.2px; line-height: 1.42; color: var(--text-dim); }
+.ch-game-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.ch-term-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.14);
+  color: var(--green-bright);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+/* ───── Opponent Half-Board Theme Reveal (Slides Off to Your Theme!) ───── */
+.opp-theme-reveal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  pointer-events: none;
+  overflow: hidden;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  transform: translateY(0);
+  opacity: 1;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+.opp-theme-reveal.slide-off {
+  transform: translateY(-106%);
+  opacity: 0;
+}
+.opp-theme-reveal .ot-sq {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.opp-theme-reveal .ot-sq svg {
+  width: 84%;
+  height: 84%;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.opp-theme-reveal .ot-sq.l { background: var(--ot-light); }
+.opp-theme-reveal .ot-sq.d { background: var(--ot-dark); }
+.opp-theme-pill {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(11, 13, 17, 0.82);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+.opp-theme-reveal.slide-off .opp-theme-pill { opacity: 0; }
+.opp-theme-reveal.end-full {
+  height: 100%;
+  grid-template-rows: repeat(8, 1fr);
+  border-bottom: none;
+  transform: translateY(-102%);
+  opacity: 0;
+  transition: transform 0.88s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+.opp-theme-reveal.end-half {
+  height: 50%;
+  grid-template-rows: repeat(4, 1fr);
+  transform: translateY(-104%);
+  opacity: 0;
+  transition: transform 0.82s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+.opp-theme-reveal.end-full.slide-in,
+.opp-theme-reveal.end-half.slide-in {
+  transform: translateY(0);
+  opacity: 1;
+}
+.board-wrap:has(.go-overlay.open) .opp-theme-pill {
+  opacity: 0;
+}
+
+/* ───── Post-Game Popup Modal (Centered on Board, Zero Blur!) ───── */
+.go-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.22);
+  backdrop-filter: none;
+}
+.go-overlay.open { display: flex; }
+.go-modal {
+  width: 100%;
+  max-width: 376px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 0;
+  background: #22211e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  animation: modalPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.go-head {
+  position: relative;
+  text-align: center;
+  padding: 20px 18px 14px;
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.18), transparent);
+}
+.go-head.lose { background: linear-gradient(180deg, rgba(239, 68, 68, 0.2), transparent); }
+.go-head.draw { background: linear-gradient(180deg, rgba(245, 158, 11, 0.18), transparent); }
+.go-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+}
+.go-title {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.go-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+.go-rating-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  text-align: left;
+}
+.go-rating-icon { font-size: 26px; line-height: 1; }
+.go-rating-val { font-size: 24px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+.go-rating-delta { font-size: 14px; font-weight: 900; }
+.go-rating-delta.pos { color: #81b64c; }
+.go-rating-delta.neg { color: #f87171; }
+.go-rating-lbl { font-size: 11px; font-weight: 700; color: #94a3b8; margin-top: 2px; }
+.go-coach-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.go-coach-av {
+  width: 62px !important;
+  height: 62px !important;
+  border-radius: 14px !important;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+}
+.go-coach-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: #ffffff;
+  color: #1a1c20;
+  border-radius: 13px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.go-coach-bubble::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-right: 9px solid #ffffff;
+}
+.go-coach-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: #181a1f;
+}
+.go-badges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.go-badge-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 11px;
+  background: #2f2e2a;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.go-badge-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 900;
+}
+.go-badge-circ {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff;
+}
+.go-badge-lbl {
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.go-review-btn {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 900;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #fde047 0%, #eab308 100%) !important;
+  box-shadow: 0 4px 0 #a16207, 0 8px 18px rgba(0, 0, 0, 0.35) !important;
+  color: #18181b !important;
+  border: none !important;
+}
+.go-review-btn:hover { filter: brightness(1.06); }
+.go-sec-btn {
+  padding: 11px;
+  font-size: 13.5px;
+  font-weight: 800;
+  border-radius: 10px;
+  background: #363531;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+}
+.go-sec-btn:hover { background: #43413c; }
