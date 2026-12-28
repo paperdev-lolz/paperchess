@@ -9704,6 +9704,104 @@
      ══════════════════════════════════════════════════════════════ */
   const LESSONS = [
     {
+      id: "basics-pawn", cat: "How Pieces Move", icon: "♙", title: "The Pawn",
+      bio: "Forward 1 square (or 2 on its first move), captures diagonally.",
+      startFen: "6k1/8/5p2/3p4/8/8/4P3/6K1 w - - 0 1", flip: false,
+      steps: [
+        { uci: "e2e4", auto: false, paper: "Pawns march straight forward. On their very first move from the starting rank, they can leap <b>2 squares</b> — play <b>e4</b>!", shrimp: "Tiny footsoldier gets a turbo jump on turn one! Push <b>e4</b>!", levy: "Pawns can move <b>2 squares</b> on their first move. Push <b>e4</b>!" },
+        { uci: "f6f5", auto: true,  paper: "Black pushes their pawn forward 1 square. After leaving the starting rank, pawns only move 1 square at a time.", shrimp: "Hooman pawn took a tiny baby step forward.", levy: "See? After moving once, pawns only go 1 square." },
+        { uci: "e4d5", auto: false, paper: "Pawns move straight, but they <b>capture diagonally</b>! Grab the Black pawn with <b>exd5</b>.", shrimp: "CHOMP sideways! Pawns eat diagonally — <b>exd5</b>!", levy: "Pawns walk straight, bite diagonally! Take <b>exd5</b>!" },
+        { uci: "g8h7", auto: true,  paper: "Nice capture! Black steps aside.", shrimp: "Nom nom! Pawn snagged!", levy: "Clean capture!" },
+        { uci: "d5d6", auto: false, paper: "Now push forward <b>1 square</b> to <b>d6</b>. Pawns can never move backwards!", shrimp: "One more step forward to <b>d6</b>! No reversing allowed!", levy: "Push <b>d6</b>! Pawns only march forward — never backwards!" }
+      ]
+    },
+    {
+      id: "basics-rook", cat: "How Pieces Move", icon: "♖", title: "The Rook",
+      bio: "Slides any distance straight up, down, left, or right.",
+      startFen: "7k/8/8/p3p1p1/8/8/8/R5K1 w - - 0 1", flip: false,
+      steps: [
+        { uci: "a1a5", auto: false, paper: "The Rook slides any number of squares straight along a file or rank. Capture the pawn with <b>Rxa5</b>!", shrimp: "Castle go ZOOM straight up! Smash <b>Rxa5</b>!", levy: "Rooks own straight lines. Rip straight up to <b>Rxa5</b>!" },
+        { uci: "h8g8", auto: true,  paper: "Black shifts their king. Now let's slide horizontally.", shrimp: "Easy prey! Now go sideways!", levy: "Now go horizontal!" },
+        { uci: "a5e5", auto: false, paper: "Sweep across the 5th rank to capture <b>Rxe5</b>!", shrimp: "DRIFT across the rank! <b>Rxe5</b>!", levy: "Slide across the 5th rank — <b>Rxe5</b>!" },
+        { uci: "g8f8", auto: true,  paper: "One pawn left on the same rank!", shrimp: "One snack left!", levy: "Finish the sweep!" },
+        { uci: "e5g5", auto: false, paper: "Grab <b>Rxg5</b>! Remember: Rooks cannot jump over pieces.", shrimp: "YOINK <b>Rxg5</b>! Rooks own files and ranks!", levy: "BOOM! <b>Rxg5</b>! Rook basics mastered!" }
+      ]
+    },
+    {
+      id: "basics-bishop", cat: "How Pieces Move", icon: "♗", title: "The Bishop",
+      bio: "Diagonal sniper — stays on its starting colour forever.",
+      startFen: "7k/6p1/8/4p3/8/2p5/8/B5K1 w - - 0 1", flip: false,
+      steps: [
+        { uci: "a1c3", auto: false, paper: "The Bishop glides any distance <b>diagonally</b>. Notice it starts on a dark square, so it stays on dark squares forever! Play <b>Bxc3</b>.", shrimp: "Laser beam diagonally! Zap <b>Bxc3</b>!", levy: "Bishops slice diagonally! Snipe <b>Bxc3</b>!" },
+        { uci: "h8g8", auto: true,  paper: "Keep following that long dark diagonal.", shrimp: "Keep laser-beaming!", levy: "Keep marching up the diagonal!" },
+        { uci: "c3e5", auto: false, paper: "Slide diagonally again to take <b>Bxe5</b>!", shrimp: "ZAP <b>Bxe5</b>!", levy: "Take <b>Bxe5</b>!" },
+        { uci: "g8f8", auto: true,  paper: "One more diagonal capture!", shrimp: "One more zap!", levy: "Deliver the check!" },
+        { uci: "e5g7", auto: false, paper: "Capture <b>Bxg7+</b> — with check! Every player has one light-squared and one dark-squared bishop.", shrimp: "CHECK!! <b>Bxg7+</b>! Sniper cat!", levy: "<b>Bxg7+</b>! Check! Diagonal mastery!" }
+      ]
+    },
+    {
+      id: "basics-queen", cat: "How Pieces Move", icon: "♕", title: "The Queen",
+      bio: "Rook + Bishop combined — the strongest piece on the board.",
+      startFen: "k7/8/6p1/3p4/8/8/6p1/3Q2K1 w - - 0 1", flip: false,
+      steps: [
+        { uci: "d1d5", auto: false, paper: "The Queen moves like a <b>Rook AND a Bishop</b> — straight or diagonal, any distance! First go straight up to <b>Qxd5</b>.", shrimp: "Big boss lady time! Straight up: <b>Qxd5</b>!", levy: "The Queen is a Rook + Bishop in one! Play <b>Qxd5</b>!" },
+        { uci: "a8b8", auto: true,  paper: "Now switch to diagonal mode!", shrimp: "Now slice diagonally!", levy: "Now show off the Bishop side!" },
+        { uci: "d5g2", auto: false, paper: "Cut diagonally across the board to capture <b>Qxg2</b>!", shrimp: "SWOOSH! <b>Qxg2</b>!", levy: "Slice diagonally — <b>Qxg2</b>!" },
+        { uci: "b8c8", auto: true,  paper: "Back to Rook mode for the final pawn!", shrimp: "One more nom!", levy: "Back up the file!" },
+        { uci: "g2g6", auto: false, paper: "Finish with <b>Qxg6</b>! Straight and diagonal — just don't hang your Queen for free!", shrimp: "<b>Qxg6</b>! Just keep her safe from snacks-hunters!", levy: "<b>Qxg6</b>! Most powerful piece on the board!" }
+      ]
+    },
+    {
+      id: "basics-knight", cat: "How Pieces Move", icon: "♘", title: "The Knight",
+      bio: "Moves in an L-shape and is the ONLY piece that can jump!",
+      startFen: "7k/8/5p2/3p4/8/8/PPPPPPPP/1N4K1 w - - 0 1", flip: false,
+      steps: [
+        { uci: "b1c3", auto: false, paper: "The Knight moves in an <b>L-shape</b> (2 squares one way, 1 square sideways) — and it's the <b>ONLY</b> piece that can jump over others! Hop over your pawn wall with <b>Nc3</b>.", shrimp: "BOING!! Horse jumps straight over the wall to <b>Nc3</b>!", levy: "The Knight is the ONLY jumper! Hop over the pawns with <b>Nc3</b>!" },
+        { uci: "h8g8", auto: true,  paper: "Notice how a Knight lands on the opposite colour square every single jump!", shrimp: "From dark to light, light to dark!", levy: "Every jump flips the square colour!" },
+        { uci: "c3d5", auto: false, paper: "Another L-shape (2 up, 1 right) captures the pawn: <b>Nxd5</b>!", shrimp: "Hop and CHOMP: <b>Nxd5</b>!", levy: "Play <b>Nxd5</b>!" },
+        { uci: "g8f8", auto: true,  paper: "Now try an L-shape going sideways!", shrimp: "Sideways hop time!", levy: "Now jump sideways!" },
+        { uci: "d5f6", auto: false, paper: "2 squares right, 1 square up — capture <b>Nxf6</b>! Master the L-shape!", shrimp: "PARKOUR! <b>Nxf6</b>!", levy: "<b>Nxf6</b>! Knight L-shape unlocked!" }
+      ]
+    },
+    {
+      id: "basics-king", cat: "How Pieces Move", icon: "♔", title: "The King",
+      bio: "Moves 1 square in any direction — protect him at all costs!",
+      startFen: "7k/8/8/4r3/8/3p4/3K4/8 w - - 0 1", flip: false,
+      steps: [
+        { uci: "d2d3", auto: false, paper: "The King can only move <b>1 square</b> in any direction — up, down, left, right, or diagonal. Capture the pawn with <b>Kxd3</b>!", shrimp: "Slow royal shuffle! Grab <b>Kxd3</b>!", levy: "One square at a time — take <b>Kxd3</b>!" },
+        { uci: "e5e3", auto: true,  paper: "<b>CHECK!</b> The Black rook attacks your King on the 3rd rank. You MUST get out of check!", shrimp: "HISSS! ROOK ALERT! Get the King out of check!", levy: "CHECK! When your King is attacked, you MUST escape!" },
+        { uci: "d3c4", auto: false, paper: "Step 1 square diagonally off the 3rd rank to <b>Kc4</b>! Remember: a King can never move into check or stand next to the enemy King.", shrimp: "Whew! Safe on <b>Kc4</b>! If you can't escape check, it's checkmate!", levy: "<b>Kc4</b> — out of check! Protect the King at all costs!" }
+      ]
+    },
+    {
+      id: "basics-castle", cat: "How Pieces Move", icon: "🏰", title: "Castling",
+      bio: "The special King + Rook move that tucks your King to safety.",
+      startFen: "4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1", flip: false,
+      steps: [
+        { uci: "e1g1", auto: false, paper: "<b>Castling</b> is the only move where two pieces move at once! Move your King <b>2 squares</b> toward the Rook (<b>e1→g1</b>), and the Rook hops right beside it on f1. (Requires: neither piece has moved, empty path, not in or through check!)", shrimp: "Tuck the King in his cardboard fortress! Castle with <b>O-O</b>!", levy: "Castle kingside! Drag the King 2 squares to <b>g1</b> — the Rook hops over automatically!" },
+        { uci: "e8d8", auto: true,  paper: "Safe behind a cosy wall of pawns, with your Rook activated towards the centre! Works on the Queenside too (<b>O-O-O</b>).", shrimp: "Cosy fortress achieved! King is safe and Rook is awake!", levy: "Textbook castling! Your King is safe and your Rook is in the game!" }
+      ]
+    },
+    {
+      id: "basics-enpassant", cat: "How Pieces Move", icon: "⚡", title: "En Passant",
+      bio: "The sneaky pawn capture everyone thinks is a glitch.",
+      startFen: "7k/3p4/8/4P3/8/8/8/6K1 b - - 0 1", flip: false,
+      steps: [
+        { uci: "d7d5", auto: true,  paper: "Watch closely! Black just double-pushed their pawn from d7 to d5 — right past your pawn on e5!", shrimp: "WHOA! They tried to sneak right past our pawn!", levy: "OHH! Black double-pushed right past your pawn! You know what time it is…" },
+        { uci: "e5d6", auto: false, paper: "<b>EN PASSANT!</b> Capture diagonally onto <b>d6</b> — removing the Black pawn on d5! You can ONLY do this immediately on the very next turn.", shrimp: "SNEAK ATTACK!! <b>exd6</b>! It's NOT hacks, it's real chess!", levy: "<b>EN PASSANT!</b> Capture to <b>d6</b>! Real rule, zero hacks!" },
+        { uci: "h8g7", auto: true,  paper: "Wait — you really just pulled off en passant! Keep that in your pocket for when someone thinks they can sneak past you.", shrimp: "Purr-fect! Now go confuse your friends with that rule!", levy: "Legendary! En passant unlocked forever!" }
+      ]
+    },
+    {
+      id: "basics-promo", cat: "How Pieces Move", icon: "👑", title: "Pawn Promotion",
+      bio: "Reach the far end of the board and turn your pawn into a Queen!",
+      startFen: "7k/4P3/8/8/8/8/8/6K1 w - - 0 1", flip: false,
+      steps: [
+        { uci: "e7e8q", auto: false, paper: "When a pawn reaches the far back rank, it MUST <b>promote</b> into a Queen, Rook, Bishop, or Knight! Push to <b>e8</b> to crown a brand-new <b>Queen</b>!", shrimp: "From humble kitten to ROYAL QUEEN! Push <b>e8=Q</b>!", levy: "Reach the 8th rank and BOOM — promote to a Queen with <b>e8=Q</b>!" },
+        { uci: "h8g7", auto: true,  paper: "Brand-new Queen with check! (You can even promote to a Knight for sneaky underpromotion forks!)", shrimp: "BOW DOWN! We got a brand-new Queen!", levy: "Instant Queen! That's all 9 chess basics mastered!" }
+      ]
+    },
+    {
       id: "scandi", cat: "Opening", icon: "🛡️", title: "Scandinavian Defence",
       bio: "Immediate central challenge vs 1. e4 with tempo.",
       startFen: null, flip: true,
@@ -10735,7 +10833,7 @@
       const q = (qEl?.value || "").trim().toLowerCase();
       box.innerHTML = "";
       let shownTotal = 0;
-      for (const cat of ["Opening", "Core Tactics", "Endgames"]) {
+      for (const cat of ["How Pieces Move", "Opening", "Core Tactics", "Endgames"]) {
         const items = LESSONS.filter(l => {
           if (l.cat !== cat) return false;
           if (!q) return true;
@@ -11040,7 +11138,11 @@
       if (!curStep || curStep.auto) return;
       if (selectedSq) {
         const matches = legalForSelected.filter(m => m.tr === r && m.tc === c);
-        if (matches.length) { checkLessonMove(matches[0]); return; }
+        if (matches.length) {
+          const pick = matches.find(m => m.promo === "q") || matches[0];
+          checkLessonMove(pick);
+          return;
+        }
       }
       const p = state.board[r][c];
       if (p && pieceColor(p) === state.turn) {
