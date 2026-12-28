@@ -8174,6 +8174,7 @@
       });
       document.getElementById("onlineChatForm").addEventListener("submit", e => {
         e.preventDefault();
+        if (window.ParentalControls?.isNoChat?.()) return;
         const inp = document.getElementById("onlineChatInput");
         const txt = inp.value.trim();
         if (!txt || !ws || !wsConnected || (!onlineInMatch && !onlineSpectating)) return;
@@ -17651,7 +17652,220 @@
   })();
   window.NetStatus = NetStatus;
 
+  /* ── Parental Controls (PIN-Protected · 100% Offline localStorage) ── */
+  const ParentalControls = (() => {
+    const KEY = "paperchess_parental_v1";
+    const USAGE_KEY = "paperchess_parental_usage_v1";
+    const DEFAULTS = { enabled: false, pinHash: "", noChat: true, noOnline: false, kidCoach: true, dailyLimitMin: 0 };
+    let cfg = { ...DEFAULTS };
+    let sessionUnlocked = false;
+    let tickTimer = null;
+
+    function hashPin(pin) {
+      const s = "pc_pin_v1:" + String(pin || "").trim();
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function loadCfg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+        if (raw && typeof raw === "object") cfg = { ...DEFAULTS, ...raw };
+      } catch {}
+    }
+    function saveCfg() {
+      try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {}
+    }
+    function loadUsage() {
+      const t = todayStr();
+      try {
+        const raw = JSON.parse(localStorage.getItem(USAGE_KEY) || "null");
+        if (raw && raw.date === t) return { date: t, seconds: Number(raw.seconds) || 0, bonusMin: Number(raw.bonusMin) || 0 };
+      } catch {}
+      return { date: t, seconds: 0, bonusMin: 0 };
+    }
+    function saveUsage(u) {
+      try { localStorage.setItem(USAGE_KEY, JSON.stringify(u)); } catch {}
+    }
+    function isLocked() {
+      return !!(cfg.enabled && cfg.pinHash && !sessionUnlocked);
+    }
+    function enforceBody() {
+      const on = !!cfg.enabled;
+      document.body.classList.toggle("pc-no-chat", on && !!cfg.noChat);
+      document.body.classList.toggle("pc-no-online", on && !!cfg.noOnline);
+      document.body.classList.toggle("pc-kid-coach", on && !!cfg.kidCoach);
+      if (on && cfg.kidCoach && activeCoachId !== "paper") {
+        activeCoachId = "paper";
+        try { localStorage.setItem(COACH_KEY, "paper"); } catch {}
+        try {
+          const mv = (typeof game !== "undefined" && game && currentPly > 0) ? game.moves[currentPly - 1] : null;
+          if (typeof updateCoachUI === "function") updateCoachUI(mv);
+          if (typeof LearnApp !== "undefined") LearnApp.syncCoachHeader?.();
+        } catch {}
+      }
+      if (on && cfg.noOnline) {
+        try {
+          const onlineBtn = document.querySelector('[data-playmode="online"]');
+          if (onlineBtn?.classList.contains("active")) {
+            document.querySelector('[data-playmode="bots"]')?.click();
+          }
+        } catch {}
+      }
+    }
+    function checkTimeLimit() {
+      const overlay = document.getElementById("pcTimeLockOverlay");
+      const lbl = document.getElementById("pcTimeLeftLbl");
+      if (!cfg.enabled || !cfg.dailyLimitMin) {
+        if (overlay) overlay.style.display = "none";
+        if (lbl) lbl.textContent = "No daily limit";
+        return;
+      }
+      const u = loadUsage();
+      const totalAllowedSec = (Number(cfg.dailyLimitMin) + u.bonusMin) * 60;
+      const remSec = Math.max(0, totalAllowedSec - u.seconds);
+      const remMin = Math.ceil(remSec / 60);
+      if (lbl) lbl.textContent = remSec > 0 ? `${remMin} min left today` : "Daily limit reached";
+      if (overlay) overlay.style.display = remSec <= 0 ? "flex" : "none";
+    }
+    function renderUI() {
+      const badge = document.getElementById("pcStatusBadge");
+      const enEl = document.getElementById("pcEnabled");
+      const pinRow = document.getElementById("pcPinRow");
+      const pinStatus = document.getElementById("pcPinStatus");
+      const pinClear = document.getElementById("pcPinClearBtn");
+      const opts = document.getElementById("pcOptionsWrap");
+      const lockNotice = document.getElementById("pcLockNotice");
+      const locked = isLocked();
+
+      if (badge) {
+        badge.textContent = cfg.enabled ? "ON" : "OFF";
+        badge.className = "utag " + (cfg.enabled ? "green" : "");
+      }
+      if (enEl) { enEl.checked = !!cfg.enabled; enEl.disabled = locked; }
+      if (pinRow) pinRow.style.display = locked ? "none" : "flex";
+      if (pinStatus) pinStatus.textContent = cfg.pinHash ? "PIN protection active" : "No PIN set yet";
+      if (pinClear) pinClear.style.display = cfg.pinHash ? "inline-flex" : "none";
+      if (opts) opts.style.display = (cfg.enabled && !locked) ? "block" : "none";
+      if (lockNotice) lockNotice.style.display = locked ? "block" : "none";
+
+      const setChk = (id, v) => { const e = document.getElementById(id); if (e) { e.checked = !!v; e.disabled = locked; } };
+      setChk("pcNoChat", cfg.noChat);
+      setChk("pcNoOnline", cfg.noOnline);
+      setChk("pcKidCoach", cfg.kidCoach);
+      const lim = document.getElementById("pcDailyLimit");
+      if (lim) { lim.value = String(cfg.dailyLimitMin || 0); lim.disabled = locked; }
+      enforceBody();
+      checkTimeLimit();
+    }
+    function init() {
+      loadCfg();
+      renderUI();
+
+      document.getElementById("pcEnabled")?.addEventListener("change", e => {
+        if (isLocked()) { e.target.checked = !!cfg.enabled; return; }
+        cfg.enabled = !!e.target.checked;
+        if (cfg.enabled && cfg.pinHash) sessionUnlocked = true;
+        saveCfg();
+        renderUI();
+      });
+      document.getElementById("pcPinSaveBtn")?.addEventListener("click", () => {
+        if (isLocked()) return;
+        const inp = document.getElementById("pcPinInput");
+        const val = String(inp?.value || "").replace(/\D/g, "");
+        if (val.length !== 4) {
+          if (typeof showSettingsToast === "function") showSettingsToast("Enter a 4-digit PIN first!");
+          return;
+        }
+        cfg.pinHash = hashPin(val);
+        sessionUnlocked = true;
+        saveCfg();
+        if (inp) inp.value = "";
+        renderUI();
+        if (typeof showSettingsToast === "function") showSettingsToast("Parent PIN saved!");
+      });
+      document.getElementById("pcPinClearBtn")?.addEventListener("click", () => {
+        if (isLocked()) return;
+        cfg.pinHash = "";
+        sessionUnlocked = false;
+        saveCfg();
+        renderUI();
+        if (typeof showSettingsToast === "function") showSettingsToast("Parent PIN removed.");
+      });
+      document.getElementById("pcNoChat")?.addEventListener("change", e => {
+        if (isLocked()) { e.target.checked = !!cfg.noChat; return; }
+        cfg.noChat = !!e.target.checked; saveCfg(); enforceBody();
+      });
+      document.getElementById("pcNoOnline")?.addEventListener("change", e => {
+        if (isLocked()) { e.target.checked = !!cfg.noOnline; return; }
+        cfg.noOnline = !!e.target.checked; saveCfg(); enforceBody();
+      });
+      document.getElementById("pcKidCoach")?.addEventListener("change", e => {
+        if (isLocked()) { e.target.checked = !!cfg.kidCoach; return; }
+        cfg.kidCoach = !!e.target.checked; saveCfg(); enforceBody();
+      });
+      document.getElementById("pcDailyLimit")?.addEventListener("change", e => {
+        if (isLocked()) { e.target.value = String(cfg.dailyLimitMin || 0); return; }
+        cfg.dailyLimitMin = Number(e.target.value) || 0; saveCfg(); checkTimeLimit();
+      });
+      document.getElementById("pcUnlockBtn")?.addEventListener("click", () => {
+        const inp = document.getElementById("pcUnlockPinInput");
+        const err = document.getElementById("pcUnlockErr");
+        const val = String(inp?.value || "").trim();
+        if (hashPin(val) === cfg.pinHash) {
+          sessionUnlocked = true;
+          if (err) err.textContent = "";
+          if (inp) inp.value = "";
+          renderUI();
+        } else {
+          if (err) err.textContent = "Wrong PIN.";
+        }
+      });
+      document.getElementById("pcOverlayUnlockBtn")?.addEventListener("click", () => {
+        const inp = document.getElementById("pcOverlayPinInput");
+        const err = document.getElementById("pcOverlayErr");
+        const val = String(inp?.value || "").trim();
+        if (!cfg.pinHash || hashPin(val) === cfg.pinHash) {
+          const u = loadUsage();
+          u.bonusMin += 30;
+          saveUsage(u);
+          if (err) err.textContent = "";
+          if (inp) inp.value = "";
+          checkTimeLimit();
+        } else {
+          if (err) err.textContent = "Wrong PIN.";
+        }
+      });
+
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        if (!cfg.enabled || !cfg.dailyLimitMin) return;
+        if (document.visibilityState === "hidden") return;
+        const u = loadUsage();
+        u.seconds += 15;
+        saveUsage(u);
+        checkTimeLimit();
+      }, 15000);
+    }
+    return {
+      init,
+      isNoChat: () => !!(cfg.enabled && cfg.noChat),
+      isNoOnline: () => !!(cfg.enabled && cfg.noOnline),
+      isKidCoach: () => !!(cfg.enabled && cfg.kidCoach),
+      renderUI
+    };
+  })();
+  window.ParentalControls = ParentalControls;
+
   (async () => {
+    try { ParentalControls.init(); } catch {}
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");
     const joinCode = params.get("room");

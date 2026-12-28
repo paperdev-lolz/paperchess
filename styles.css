@@ -2394,6 +2394,40 @@ select:focus-visible {
   border-color: var(--green-bright);
   box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.16);
 }
+/* ───── Parental Controls ───── */
+body.pc-no-chat #onlineChatWrap { display: none !important; }
+body.pc-no-online [data-playmode="online"],
+body.pc-no-online #onlineConfigBox,
+body.pc-no-online #homePlayOnlineBtn { display: none !important; }
+body.pc-kid-coach .coach-opt[data-coach="shrimp"],
+body.pc-kid-coach .coach-opt[data-coach="levy"],
+body.pc-kid-coach .coach-opt[data-coach="maggy"],
+body.pc-kid-coach .coach-opt[data-lncoach="shrimp"],
+body.pc-kid-coach .coach-opt[data-lncoach="levy"],
+body.pc-kid-coach .coach-opt[data-lncoach="maggy"] {
+  display: none !important;
+}
+.pc-timelock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(11, 12, 14, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.pc-timelock-card {
+  max-width: 420px;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
 #lnLessonList .bot-card,
 #chessGamesList .ch-card {
   content-visibility: auto;

@@ -5,10 +5,12 @@
  *   - uz-UZ: Oʻzbekcha (Oʻzbekiston)
  *   - ga-IE: Gaeilge (Éire)
  *   - gd-GB: Gàidhlig (Alba)
+ *   - de-DE: Deutsch (Deutschland)
+ *   - fil-PH: Filipino (Pilipinas)
  */
 (() => {
   const LANG_KEY = "paperchess_lang_v1";
-  const SUPPORTED = ["en-GB", "es-ES", "uz-UZ", "ga-IE", "gd-GB"];
+  const SUPPORTED = ["en-GB", "es-ES", "uz-UZ", "ga-IE", "gd-GB", "de-DE", "fil-PH"];
   const listeners = new Set();
 
   // Badge / Move-Label translations for all 13 badges
@@ -37,6 +39,16 @@
       brilliant: "Sàr-mhath", great: "Mìorbhaileach", best: "As fheàrr", excellent: "Air leth",
       good: "Math", okay: "Ceart gu leòr", book: "Leabhar", forced: "Èignichte", tricky: "Cleasach",
       inaccuracy: "Mì-chruinneas", mistake: "Mearachd", miss: "Caillte", blunder: "Mòr-mhearachd", worst: "As miosa"
+    },
+    "de-DE": {
+      brilliant: "Brillant", great: "Großartig", best: "Bester", excellent: "Ausgezeichnet",
+      good: "Gut", okay: "Okay", book: "Buchzug", forced: "Erzwungen", tricky: "Knifflig",
+      inaccuracy: "Ungenauigkeit", mistake: "Fehler", miss: "Verpasst", blunder: "Grober Patzer", worst: "Schlechtester"
+    },
+    "fil-PH": {
+      brilliant: "Napakagaling", great: "Husay", best: "Pinakamaganda", excellent: "Mahusay",
+      good: "Maganda", okay: "Ayos lang", book: "Aklat", forced: "Sapilitan", tricky: "Mautak",
+      inaccuracy: "Di-tumpak", mistake: "Pagkakamali", miss: "Pinalampas", blunder: "Malaking Mali", worst: "Pinakamalala"
     }
   };
 
@@ -65,6 +77,18 @@
       shrimp: "Mìau! Is mise Shrimp. Seall dhomh na geamannan agad agus nì mi siosarnach air na mearachdan!",
       levy:   "Halò! Deiseil airson a' gheama a sgrùdadh beò. Lorgamaid na gluasadan sàr-mhath!",
       maggy:  "Chì sinn dè th' agad. Luchdaich geama agus innsidh mi dhut càit an do rinn thu mearachd."
+    },
+    "de-DE": {
+      paper:  "Willkommen bei PaperChess! Wähle eine Partie oder füge dein PGN ein — wir analysieren kostenlos.",
+      shrimp: "Miau! Ich bin Shrimp. Zeig mir deine Partien, damit ich deine Patzer anfauchen kann!",
+      levy:   "Hallo zusammen! Bereit für die Live-Analyse. Lass uns die brillanten Züge finden!",
+      maggy:  "Mal sehen, was du hast. Lade eine Partie und ich zeige dir, wo es schiefging."
+    },
+    "fil-PH": {
+      paper:  "Maligayang pagdating sa PaperChess! Pumili ng laro o i-paste ang PGN mo at susuriin natin nang libre.",
+      shrimp: "Meow! Ako si Shrimp. Ipakita mo ang mga laro mo para masungitan ko ang mga blunder mo!",
+      levy:   "Kamusta! Handa na tayong suriin nang live ang laro. Hanapin natin ang mga Brilliant moves!",
+      maggy:  "Tingnan natin ang laro mo. Mag-load ng laban at sasabihin ko kung saan ka nagkamali."
     }
   };
 
@@ -101,6 +125,22 @@
       stalemate: ["Stad-shàth! Bi faiceallach mu bhith a' fàgail an rìgh gun ghluasad.", "Stad-shàth? Abair deireadh neònach!"],
       timeout: ["Àm seachad! Tha an uaireadair sa gheama cuideachd.", "Dh'fhalbh an t-àm. Nas luaithe an ath thuras!"],
       resign: ["Ghabh thu seachad tràth. Brùth Mion-sgrùdadh gus an suidheachadh a sgrùdadh.", "GG — sabaididh sinn gu mate an ath thuras."]
+    },
+    "de-DE": {
+      win: ["Starker Sieg! Klicke auf Analyse für deine besten Züge.", "GG! Großartige Partie — schau dir deine Brillanten gratis an."],
+      lose: ["Bittere Niederlage. Klicke auf Analyse und starte die Revanche.", "Kein Problem. Fehler checken und weiter geht's!"],
+      draw: ["Remis! Sehr ausgeglichene Partie. Noch eine?", "Ein halber Punkt für jeden. Revanche?"],
+      stalemate: ["Patt! Pass auf, den gegnerischen König nicht einzumauern.", "Patt? Was für ein verrücktes Ende."],
+      timeout: ["Zeit abgelaufen! Die Uhr spielt immer mit.", "Die Zeit war um. Nächstes Mal schneller!"],
+      resign: ["Früh aufgegeben. Klicke auf Analyse für die Stellung.", "GG — nächstes Mal bis zum Matt!"]
+    },
+    "fil-PH": {
+      win: ["Ang galing ng panalo! Pindutin ang Pagsusuri para makita ang pinakamagaganda mong tira.", "GG! Astig ang laro — tingnan nang libre ang mga Brilliant mo."],
+      lose: ["Mahirap na talo. Pindutin ang Pagsusuri para makita ang mali at bumawi.", "Ayos lang 'yan! Suriin ang mali at laban ulit."],
+      draw: ["Tabla! Pantay ang laban. Isa pa?", "Kalahating puntos bawat isa. Rematch na!"],
+      stalemate: ["Stalemate! Ingat na huwag ma-trap ang kalabang hari nang walang legal na tira.", "Stalemate? Ang lupet ng dulo!"],
+      timeout: ["Ubos ang oras! Kasama sa laro ang orasan.", "Naubusan ng oras. Mas mabilis sa susunod!"],
+      resign: ["Maagang sumuko. Pindutin ang Pagsusuri para tingnan ang posisyon.", "GG — laban hanggang checkmate sa susunod!"]
     }
   };
 
@@ -141,93 +181,121 @@
       wrong: "Chan eil sin ceart — feuch gluasad eile no brùth Sanas.",
       hint: "Sanas: gluais bho <b>{from}</b> gu <b>{to}</b>.",
       reveal: "B' e <b>{best}</b> an gluasad as fheàrr (an àite <b>{played}</b>)."
+    },
+    "de-DE": {
+      empty: "Analysiere eine beliebige Partie, um deine Fehler hier kostenlos zu üben.",
+      intro: "In dieser Stellung wurde <b>{played}</b>{drop} gespielt. Finde den besten Zug!",
+      solved: "Stark! <b>{best}</b> behebt den Fehler.",
+      repeatBlunder: "<b>{played}</b> ist genau der Patzer, den du gespielt hast! Versuche einen anderen Zug.",
+      wrong: "Nicht ganz — probiere einen anderen Zug oder klicke auf Hinweis.",
+      hint: "Hinweis: Ziehe von <b>{from}</b> nach <b>{to}</b>.",
+      reveal: "Der beste Zug war <b>{best}</b> (statt <b>{played}</b>)."
+    },
+    "fil-PH": {
+      empty: "Suriin ang kahit anong laro para mapag-aralan nang libre ang mga pagkakamali mo.",
+      intro: "Sa posisyong ito, <b>{played}</b>{drop} ang itinira. Hanapin ang pinakamagandang tira!",
+      solved: "Magaling! Inaayos ng <b>{best}</b> ang pagkakamali.",
+      repeatBlunder: "Ang <b>{played}</b> ang mismong maling tira mo! Subukan ang ibang tira.",
+      wrong: "Hindi tama — subukan ang ibang tira o pindutin ang Pahiwatig.",
+      hint: "Pahiwatig: itira mula <b>{from}</b> papuntang <b>{to}</b>.",
+      reveal: "Ang pinakamagandang tira ay <b>{best}</b> (sa halip na <b>{played}</b>)."
     }
   };
 
-  // Exact selector -> { "en-GB", "es-ES", "uz-UZ", "ga-IE", "gd-GB" }
+  // Exact selector -> { "en-GB", "es-ES", "uz-UZ", "ga-IE", "gd-GB", "de-DE", "fil-PH" }
   const UI_MAP = [
-    ['.nav-tab[data-view="bots"]',    { "en-GB": "Play",     "es-ES": "Jugar",     "uz-UZ": "Oʻynash",     "ga-IE": "Imir",      "gd-GB": "Cluich" }],
-    ['.nav-tab[data-view="analyze"]', { "en-GB": "Analyse",  "es-ES": "Analizar",  "uz-UZ": "Tahlil",      "ga-IE": "Anailís",   "gd-GB": "Mion-sgrùdadh" }],
-    ['.nav-tab[data-view="puzzles"]', { "en-GB": "Puzzles",  "es-ES": "Puzles",    "uz-UZ": "Boshqotirma", "ga-IE": "Puzail",    "gd-GB": "Tòimhseachain" }],
-    ['.nav-tab[data-view="learn"]',   { "en-GB": "Learn",    "es-ES": "Aprender",  "uz-UZ": "Oʻrganish",   "ga-IE": "Foghlaim",  "gd-GB": "Ionnsaich" }],
-    ['.nav-tab[data-view="chess"]',   { "en-GB": "Chess",    "es-ES": "Ajedrez",   "uz-UZ": "Shaxmat",     "ga-IE": "Ficheall",  "gd-GB": "Tàileasg" }],
-    ['.nav-tab[data-view="news"]',    { "en-GB": "News",     "es-ES": "Novedades", "uz-UZ": "Yangiliklar", "ga-IE": "Nuacht",    "gd-GB": "Naidheachdan" }],
+    ['.nav-tab[data-view="home"]',      { "en-GB": "Home",       "es-ES": "Inicio",     "uz-UZ": "Bosh sahifa",  "ga-IE": "Baile",       "gd-GB": "Dachaigh",       "de-DE": "Start",       "fil-PH": "Home" }],
+    ['.nav-tab[data-view="bots"]',      { "en-GB": "Play",       "es-ES": "Jugar",      "uz-UZ": "Oʻynash",      "ga-IE": "Imir",        "gd-GB": "Cluich",         "de-DE": "Spielen",     "fil-PH": "Maglaro" }],
+    ['.nav-tab[data-view="analyze"]',   { "en-GB": "Analyse",    "es-ES": "Analizar",   "uz-UZ": "Tahlil",       "ga-IE": "Anailís",     "gd-GB": "Mion-sgrùdadh",  "de-DE": "Analysieren", "fil-PH": "Suriin" }],
+    ['.nav-tab[data-view="puzzles"]',   { "en-GB": "Puzzles",    "es-ES": "Puzles",     "uz-UZ": "Boshqotirma",  "ga-IE": "Puzail",      "gd-GB": "Tòimhseachain",  "de-DE": "Aufgaben",    "fil-PH": "Palaisipan" }],
+    ['.nav-tab[data-view="learn"]',     { "en-GB": "Learn",      "es-ES": "Aprender",   "uz-UZ": "Oʻrganish",    "ga-IE": "Foghlaim",    "gd-GB": "Ionnsaich",      "de-DE": "Lernen",      "fil-PH": "Matuto" }],
+    ['.nav-tab[data-view="minigames"]', { "en-GB": "Mini Games", "es-ES": "Minijuegos", "uz-UZ": "Mini oʻyinlar","ga-IE": "Mionchluichí","gd-GB": "Meanbh-gheamannan","de-DE": "Minispiele","fil-PH": "Mini Games" }],
+    ['.nav-tab[data-view="chess"]',     { "en-GB": "Chess",      "es-ES": "Ajedrez",    "uz-UZ": "Shaxmat",      "ga-IE": "Ficheall",    "gd-GB": "Tàileasg",       "de-DE": "Schach",      "fil-PH": "Ahedres" }],
+    ['.nav-tab[data-view="news"]',      { "en-GB": "News",       "es-ES": "Novedades",  "uz-UZ": "Yangiliklar",  "ga-IE": "Nuacht",      "gd-GB": "Naidheachdan",   "de-DE": "Neuigkeiten", "fil-PH": "Balita" }],
+    ['.nav-tab[data-view="download"]',  { "en-GB": "Download",   "es-ES": "Descargar",  "uz-UZ": "Yuklab olish", "ga-IE": "Íoslódáil",   "gd-GB": "Luchdaich a-nuas","de-DE": "Download",   "fil-PH": "I-download" }],
 
-    ['.msb-link[data-msb-view="bots"]',    { "en-GB": "▶ Play",     "es-ES": "▶ Jugar",     "uz-UZ": "▶ Oʻynash",     "ga-IE": "▶ Imir",      "gd-GB": "▶ Cluich" }],
-    ['.msb-link[data-msb-view="analyze"]', { "en-GB": "📊 Analyse",  "es-ES": "📊 Analizar",  "uz-UZ": "📊 Tahlil",      "ga-IE": "📊 Anailís",   "gd-GB": "📊 Mion-sgrùdadh" }],
-    ['.msb-link[data-msb-view="puzzles"]', { "en-GB": "🧩 Puzzles",  "es-ES": "🧩 Puzles",    "uz-UZ": "🧩 Boshqotirma", "ga-IE": "🧩 Puzail",    "gd-GB": "🧩 Tòimhseachain" }],
-    ['.msb-link[data-msb-view="learn"]',   { "en-GB": "🎓 Learn",    "es-ES": "🎓 Aprender",  "uz-UZ": "🎓 Oʻrganish",   "ga-IE": "🎓 Foghlaim",  "gd-GB": "🎓 Ionnsaich" }],
-    ['.msb-link[data-msb-view="chess"]',   { "en-GB": "♟ Chess",    "es-ES": "♟ Ajedrez",   "uz-UZ": "♟ Shaxmat",     "ga-IE": "♟ Ficheall",  "gd-GB": "♟ Tàileasg" }],
-    ['.msb-link[data-msb-view="news"]',    { "en-GB": "📰 News",     "es-ES": "📰 Novedades", "uz-UZ": "📰 Yangiliklar", "ga-IE": "📰 Nuacht",    "gd-GB": "📰 Naidheachdan" }],
+    ['.msb-link[data-msb-view="home"]',      { "en-GB": "🏠 Home",       "es-ES": "🏠 Inicio",     "uz-UZ": "🏠 Bosh sahifa",  "ga-IE": "🏠 Baile",        "gd-GB": "🏠 Dachaigh",        "de-DE": "🏠 Start",       "fil-PH": "🏠 Home" }],
+    ['.msb-link[data-msb-view="bots"]',      { "en-GB": "▶ Play",        "es-ES": "▶ Jugar",      "uz-UZ": "▶ Oʻynash",      "ga-IE": "▶ Imir",         "gd-GB": "▶ Cluich",          "de-DE": "▶ Spielen",     "fil-PH": "▶ Maglaro" }],
+    ['.msb-link[data-msb-view="analyze"]',   { "en-GB": "📊 Analyse",    "es-ES": "📊 Analizar",   "uz-UZ": "📊 Tahlil",       "ga-IE": "📊 Anailís",      "gd-GB": "📊 Mion-sgrùdadh",   "de-DE": "📊 Analysieren", "fil-PH": "📊 Suriin" }],
+    ['.msb-link[data-msb-view="puzzles"]',   { "en-GB": "🧩 Puzzles",    "es-ES": "🧩 Puzles",     "uz-UZ": "🧩 Boshqotirma",  "ga-IE": "🧩 Puzail",       "gd-GB": "🧩 Tòimhseachain",   "de-DE": "🧩 Aufgaben",    "fil-PH": "🧩 Palaisipan" }],
+    ['.msb-link[data-msb-view="learn"]',     { "en-GB": "🎓 Learn",      "es-ES": "🎓 Aprender",   "uz-UZ": "🎓 Oʻrganish",    "ga-IE": "🎓 Foghlaim",     "gd-GB": "🎓 Ionnsaich",       "de-DE": "🎓 Lernen",      "fil-PH": "🎓 Matuto" }],
+    ['.msb-link[data-msb-view="minigames"]', { "en-GB": "🎮 Mini Games", "es-ES": "🎮 Minijuegos", "uz-UZ": "🎮 Mini oʻyinlar","ga-IE": "🎮 Mionchluichí", "gd-GB": "🎮 Meanbh-gheamannan","de-DE": "🎮 Minispiele", "fil-PH": "🎮 Mini Games" }],
+    ['.msb-link[data-msb-view="chess"]',     { "en-GB": "♟ Chess",       "es-ES": "♟ Ajedrez",    "uz-UZ": "♟ Shaxmat",      "ga-IE": "♟ Ficheall",     "gd-GB": "♟ Tàileasg",        "de-DE": "♟ Schach",      "fil-PH": "♟ Ahedres" }],
+    ['.msb-link[data-msb-view="news"]',      { "en-GB": "📰 News",       "es-ES": "📰 Novedades",  "uz-UZ": "📰 Yangiliklar",  "ga-IE": "📰 Nuacht",       "gd-GB": "📰 Naidheachdan",    "de-DE": "📰 Neuigkeiten", "fil-PH": "📰 Balita" }],
+    ['.msb-link[data-msb-view="download"]',  { "en-GB": "⬇ Download",    "es-ES": "⬇ Descargar",  "uz-UZ": "⬇ Yuklab olish", "ga-IE": "⬇ Íoslódáil",    "gd-GB": "⬇ Luchdaich a-nuas", "de-DE": "⬇ Download",    "fil-PH": "⬇ I-download" }],
 
-    ['[data-side="moves"]',   { "en-GB": "Moves",   "es-ES": "Jugadas",  "uz-UZ": "Yurishlar", "ga-IE": "Bogtha",     "gd-GB": "Gluasadan" }],
-    ['[data-side="summary"]', { "en-GB": "Summary", "es-ES": "Resumen",  "uz-UZ": "Xulosa",    "ga-IE": "Achoimre",   "gd-GB": "Geàrr-chunntas" }],
-    ['[data-side="import"]',  { "en-GB": "Import",  "es-ES": "Importar", "uz-UZ": "Import",    "ga-IE": "Iompórtáil", "gd-GB": "Ion-phortaich" }],
-    ['[data-side="saved"]',   { "en-GB": "Saved",   "es-ES": "Guardados","uz-UZ": "Saqlangan", "ga-IE": "Sábháilte",  "gd-GB": "Air a shàbhaladh" }],
+    ['[data-side="moves"]',   { "en-GB": "Moves",   "es-ES": "Jugadas",  "uz-UZ": "Yurishlar", "ga-IE": "Bogtha",     "gd-GB": "Gluasadan",       "de-DE": "Züge",          "fil-PH": "Mga Tira" }],
+    ['[data-side="summary"]', { "en-GB": "Summary", "es-ES": "Resumen",  "uz-UZ": "Xulosa",    "ga-IE": "Achoimre",   "gd-GB": "Geàrr-chunntas",  "de-DE": "Überblick",     "fil-PH": "Buod" }],
+    ['[data-side="import"]',  { "en-GB": "Import",  "es-ES": "Importar", "uz-UZ": "Import",    "ga-IE": "Iompórtáil", "gd-GB": "Ion-phortaich",   "de-DE": "Importieren",   "fil-PH": "I-import" }],
+    ['[data-side="saved"]',   { "en-GB": "Saved",   "es-ES": "Guardados","uz-UZ": "Saqlangan", "ga-IE": "Sábháilte",  "gd-GB": "Air a shàbhaladh","de-DE": "Gespeichert",   "fil-PH": "Naka-save" }],
 
-    ['#btnPlay .ctrl-label',          { "en-GB": "Play",      "es-ES": "Reproducir", "uz-UZ": "Ijro",     "ga-IE": "Seinn",       "gd-GB": "Cluich" }],
-    ['#btnSaveAnalysis .ctrl-label',  { "en-GB": "Save",      "es-ES": "Guardar",    "uz-UZ": "Saqlash",  "ga-IE": "Sábháil",     "gd-GB": "Sàbhail" }],
-    ['#btnShareAnalysis .ctrl-label', { "en-GB": "Share",     "es-ES": "Compartir",  "uz-UZ": "Ulashish", "ga-IE": "Roinn",       "gd-GB": "Roinn" }],
-    ['#btnReviewCard .ctrl-label',    { "en-GB": "Card",      "es-ES": "Tarjeta",    "uz-UZ": "Karta",    "ga-IE": "Cárta",       "gd-GB": "Cairt" }],
-    ['#btnReplayFx .ctrl-label',      { "en-GB": "Replay FX", "es-ES": "Repetir FX", "uz-UZ": "FX qayta", "ga-IE": "Athsheinn FX","gd-GB": "Ath-chluich FX" }],
+    ['#btnPlay .ctrl-label',          { "en-GB": "Play",      "es-ES": "Reproducir", "uz-UZ": "Ijro",     "ga-IE": "Seinn",       "gd-GB": "Cluich",        "de-DE": "Abspielen",   "fil-PH": "I-play" }],
+    ['#btnSaveAnalysis .ctrl-label',  { "en-GB": "Save",      "es-ES": "Guardar",    "uz-UZ": "Saqlash",  "ga-IE": "Sábháil",     "gd-GB": "Sàbhail",       "de-DE": "Speichern",   "fil-PH": "I-save" }],
+    ['#btnShareAnalysis .ctrl-label', { "en-GB": "Share",     "es-ES": "Compartir",  "uz-UZ": "Ulashish", "ga-IE": "Roinn",       "gd-GB": "Roinn",         "de-DE": "Teilen",      "fil-PH": "Ibahagi" }],
+    ['#btnReviewCard .ctrl-label',    { "en-GB": "Card",      "es-ES": "Tarjeta",    "uz-UZ": "Karta",    "ga-IE": "Cárta",       "gd-GB": "Cairt",         "de-DE": "Karte",       "fil-PH": "Kard" }],
+    ['#btnReplayFx .ctrl-label',      { "en-GB": "Replay FX", "es-ES": "Repetir FX", "uz-UZ": "FX qayta", "ga-IE": "Athsheinn FX","gd-GB": "Ath-chluich FX","de-DE": "FX nochmal",  "fil-PH": "Ulitin FX" }],
 
-    ['[data-playmode="bots"]',   { "en-GB": "🤖 Bots",         "es-ES": "🤖 Bots",           "uz-UZ": "🤖 Botlar",     "ga-IE": "🤖 Botaí",          "gd-GB": "🤖 Botaichean" }],
-    ['[data-playmode="pass"]',   { "en-GB": "👥 Pass & Play",  "es-ES": "👥 Dos Jugadores",  "uz-UZ": "👥 2 oʻyinchi", "ga-IE": "👥 Beirt Imreoirí", "gd-GB": "👥 Dà Chluicheadair" }],
-    ['[data-playmode="online"]', { "en-GB": "🌐 Online",       "es-ES": "🌐 En línea",       "uz-UZ": "🌐 Onlayn",     "ga-IE": "🌐 Ar líne",        "gd-GB": "🌐 Air loidhne" }],
+    ['[data-playmode="bots"]',   { "en-GB": "🤖 Bots",         "es-ES": "🤖 Bots",           "uz-UZ": "🤖 Botlar",     "ga-IE": "🤖 Botaí",          "gd-GB": "🤖 Botaichean",      "de-DE": "🤖 Bots",           "fil-PH": "🤖 Mga Bot" }],
+    ['[data-playmode="pass"]',   { "en-GB": "👥 Pass & Play",  "es-ES": "👥 Dos Jugadores",  "uz-UZ": "👥 2 oʻyinchi", "ga-IE": "👥 Beirt Imreoirí", "gd-GB": "👥 Dà Chluicheadair","de-DE": "👥 Zu zweit",       "fil-PH": "👥 Pass & Play" }],
+    ['[data-playmode="online"]', { "en-GB": "🌐 Online",       "es-ES": "🌐 En línea",       "uz-UZ": "🌐 Onlayn",     "ga-IE": "🌐 Ar líne",        "gd-GB": "🌐 Air loidhne",     "de-DE": "🌐 Online",         "fil-PH": "🌐 Online" }],
 
-    ['#btnQuickMatch',  { "en-GB": "⚡ Quick Match", "es-ES": "⚡ Partida rápida", "uz-UZ": "⚡ Tezkor oʻyin", "ga-IE": "⚡ Cluiche tapa", "gd-GB": "⚡ Geama luath" }],
-    ['#btnCreateRoom',  { "en-GB": "Create Room",   "es-ES": "Crear sala",       "uz-UZ": "Xona ochish",   "ga-IE": "Cruthaigh seomra","gd-GB": "Cruthaich seòmar" }],
-    ['#btnJoinRoom',    { "en-GB": "Join",          "es-ES": "Unirse",           "uz-UZ": "Qoʻshilish",    "ga-IE": "Bí páirteach",   "gd-GB": "Gabh pàirt" }],
+    ['#btnQuickMatch',  { "en-GB": "⚡ Quick Match", "es-ES": "⚡ Partida rápida", "uz-UZ": "⚡ Tezkor oʻyin", "ga-IE": "⚡ Cluiche tapa", "gd-GB": "⚡ Geama luath",     "de-DE": "⚡ Schnelles Spiel", "fil-PH": "⚡ Mabilis na Laban" }],
+    ['#btnCreateRoom',  { "en-GB": "Create Room",   "es-ES": "Crear sala",       "uz-UZ": "Xona ochish",   "ga-IE": "Cruthaigh seomra","gd-GB": "Cruthaich seòmar",  "de-DE": "Raum erstellen",    "fil-PH": "Gumawa ng Silid" }],
+    ['#btnJoinRoom',    { "en-GB": "Join",          "es-ES": "Unirse",           "uz-UZ": "Qoʻshilish",    "ga-IE": "Bí páirteach",   "gd-GB": "Gabh pàirt",        "de-DE": "Beitreten",         "fil-PH": "Sumali" }],
 
-    ['#btnBotNewGame .ctrl-label',  { "en-GB": "New",     "es-ES": "Nueva",    "uz-UZ": "Yangi",       "ga-IE": "Nua",       "gd-GB": "Ùr" }],
-    ['#btnBotUndo .ctrl-label',     { "en-GB": "Undo",    "es-ES": "Deshacer", "uz-UZ": "Bekor",       "ga-IE": "Cealaigh",  "gd-GB": "Neo-dhèan" }],
-    ['#btnBotFlip .ctrl-label',     { "en-GB": "Flip",    "es-ES": "Girar",    "uz-UZ": "Aylantirish", "ga-IE": "Smeach",    "gd-GB": "Tionndaidh" }],
-    ['#btnBotResign .ctrl-label',   { "en-GB": "Resign",  "es-ES": "Rendirse", "uz-UZ": "Taslim",      "ga-IE": "Géill",     "gd-GB": "Gabh seachad" }],
-    ['#btnBotDraw .ctrl-label',     { "en-GB": "Draw",    "es-ES": "Tablas",   "uz-UZ": "Durang",      "ga-IE": "Comhscór",  "gd-GB": "Co-ionann" }],
-    ['#btnBotRematch .ctrl-label',  { "en-GB": "Rematch", "es-ES": "Revancha", "uz-UZ": "Revansh",     "ga-IE": "Athimirt",  "gd-GB": "Geama eile" }],
-    ['#btnBotAnalyze .ctrl-label',  { "en-GB": "Analyse Game", "es-ES": "Analizar partida", "uz-UZ": "Oʻyinni tahlil qilish", "ga-IE": "Anailís ar an gCluiche", "gd-GB": "Mion-sgrùd an Geama" }],
+    ['#btnBotNewGame .ctrl-label',  { "en-GB": "New",          "es-ES": "Nueva",            "uz-UZ": "Yangi",                 "ga-IE": "Nua",                   "gd-GB": "Ùr",                   "de-DE": "Neu",                "fil-PH": "Bago" }],
+    ['#btnBotUndo .ctrl-label',     { "en-GB": "Undo",         "es-ES": "Deshacer",         "uz-UZ": "Bekor",                 "ga-IE": "Cealaigh",              "gd-GB": "Neo-dhèan",            "de-DE": "Zurück",             "fil-PH": "I-undo" }],
+    ['#btnBotFlip .ctrl-label',     { "en-GB": "Flip",         "es-ES": "Girar",            "uz-UZ": "Aylantirish",           "ga-IE": "Smeach",                "gd-GB": "Tionndaidh",           "de-DE": "Drehen",             "fil-PH": "Ibalik" }],
+    ['#btnBotResign .ctrl-label',   { "en-GB": "Resign",       "es-ES": "Rendirse",         "uz-UZ": "Taslim",                "ga-IE": "Géill",                 "gd-GB": "Gabh seachad",         "de-DE": "Aufgeben",           "fil-PH": "Sumuko" }],
+    ['#btnBotDraw .ctrl-label',     { "en-GB": "Draw",         "es-ES": "Tablas",           "uz-UZ": "Durang",                "ga-IE": "Comhscór",              "gd-GB": "Co-ionann",            "de-DE": "Remis",              "fil-PH": "Tabla" }],
+    ['#btnBotRematch .ctrl-label',  { "en-GB": "Rematch",      "es-ES": "Revancha",         "uz-UZ": "Revansh",               "ga-IE": "Athimirt",              "gd-GB": "Geama eile",           "de-DE": "Revanche",           "fil-PH": "Rematch" }],
+    ['#btnBotAnalyze .ctrl-label',  { "en-GB": "Analyse Game", "es-ES": "Analizar partida", "uz-UZ": "Oʻyinni tahlil qilish", "ga-IE": "Anailís ar an gCluiche","gd-GB": "Mion-sgrùd an Geama",  "de-DE": "Partie analysieren", "fil-PH": "Suriin ang Laro" }],
 
-    ['[data-lnside="lessons"]',  { "en-GB": "Lessons",   "es-ES": "Lecciones",    "uz-UZ": "Darslar",    "ga-IE": "Ceachtanna",  "gd-GB": "Leasanan" }],
-    ['[data-lnside="trainer"]',  { "en-GB": "Trainer",   "es-ES": "Entrenador",   "uz-UZ": "Trener",     "ga-IE": "Traenálaí",   "gd-GB": "Trèanair" }],
-    ['[data-lnside="mistakes"]', { "en-GB": "Mistakes",  "es-ES": "Errores",      "uz-UZ": "Xatolar",    "ga-IE": "Botúin",      "gd-GB": "Mearachdan" }],
-    ['[data-lnside="vscoach"]',  { "en-GB": "Vs. Coach", "es-ES": "Vs. Coach",    "uz-UZ": "Murabbiy",   "ga-IE": "Vs. Cóitseálaí","gd-GB": "Vs. Coidse" }],
-    ['[data-lnside="guide"]',    { "en-GB": "⭐ Skills",  "es-ES": "⭐ Habilidades","uz-UZ": "⭐ Koʻnikma", "ga-IE": "⭐ Scileanna", "gd-GB": "⭐ Sgilean" }],
-    ['[data-lnside="chess"]',    { "en-GB": "♟ Chess",   "es-ES": "♟ Ajedrez",    "uz-UZ": "♟ Shaxmat",  "ga-IE": "♟ Ficheall",  "gd-GB": "♟ Tàileasg" }],
+    ['[data-lnside="lessons"]',  { "en-GB": "Lessons",   "es-ES": "Lecciones",    "uz-UZ": "Darslar",    "ga-IE": "Ceachtanna",   "gd-GB": "Leasanan",   "de-DE": "Lektionen",   "fil-PH": "Mga Aralin" }],
+    ['[data-lnside="trainer"]',  { "en-GB": "Trainer",   "es-ES": "Entrenador",   "uz-UZ": "Trener",     "ga-IE": "Traenálaí",    "gd-GB": "Trèanair",   "de-DE": "Trainer",     "fil-PH": "Tagasanay" }],
+    ['[data-lnside="mistakes"]', { "en-GB": "Mistakes",  "es-ES": "Errores",      "uz-UZ": "Xatolar",    "ga-IE": "Botúin",       "gd-GB": "Mearachdan", "de-DE": "Fehler",      "fil-PH": "Mga Mali" }],
+    ['[data-lnside="vscoach"]',  { "en-GB": "Vs. Coach", "es-ES": "Vs. Coach",    "uz-UZ": "Murabbiy",   "ga-IE": "Vs. Cóitseálaí","gd-GB": "Vs. Coidse","de-DE": "Vs. Coach",   "fil-PH": "Vs. Coach" }],
+    ['[data-lnside="guide"]',    { "en-GB": "⭐ Skills",  "es-ES": "⭐ Habilidades","uz-UZ": "⭐ Koʻnikma", "ga-IE": "⭐ Scileanna",  "gd-GB": "⭐ Sgilean",  "de-DE": "⭐ Fähigkeiten","fil-PH": "⭐ Kasanayan" }],
+    ['[data-lnside="chess"]',    { "en-GB": "♟ Chess",   "es-ES": "♟ Ajedrez",    "uz-UZ": "♟ Shaxmat",  "ga-IE": "♟ Ficheall",   "gd-GB": "♟ Tàileasg", "de-DE": "♟ Schach",    "fil-PH": "♟ Ahedres" }],
 
-    ['#chessSubTabs [data-chtab="rules"]', { "en-GB": "📖 Rules",        "es-ES": "📖 Reglas",           "uz-UZ": "📖 Qoidalar",        "ga-IE": "📖 Rialacha",         "gd-GB": "📖 Riaghailtean" }],
-    ['#chessSubTabs [data-chtab="terms"]', { "en-GB": "📚 Terms",        "es-ES": "📚 Términos",         "uz-UZ": "📚 Atamalar",        "ga-IE": "📚 Téarmaí",          "gd-GB": "📚 Briathran" }],
-    ['#chessSubTabs [data-chtab="games"]', { "en-GB": "🏆 Famous Games", "es-ES": "🏆 Partidas famosas", "uz-UZ": "🏆 Mashhur oʻyinlar","ga-IE": "🏆 Cluichí Cáiliúla", "gd-GB": "🏆 Geamannan Ainmeil" }],
+    ['#chessSubTabs [data-chtab="rules"]',   { "en-GB": "📖 Rules",            "es-ES": "📖 Reglas",           "uz-UZ": "📖 Qoidalar",          "ga-IE": "📖 Rialacha",         "gd-GB": "📖 Riaghailtean",      "de-DE": "📖 Regeln",          "fil-PH": "📖 Mga Patakaran" }],
+    ['#chessSubTabs [data-chtab="terms"]',   { "en-GB": "📚 Terms",            "es-ES": "📚 Términos",         "uz-UZ": "📚 Atamalar",          "ga-IE": "📚 Téarmaí",          "gd-GB": "📚 Briathran",         "de-DE": "📚 Begriffe",        "fil-PH": "📚 Mga Termino" }],
+    ['#chessSubTabs [data-chtab="games"]',   { "en-GB": "🏆 Famous Games",     "es-ES": "🏆 Partidas famosas", "uz-UZ": "🏆 Mashhur oʻyinlar",  "ga-IE": "🏆 Cluichí Cáiliúla", "gd-GB": "🏆 Geamannan Ainmeil", "de-DE": "🏆 Berühmte Partien","fil-PH": "🏆 Sikat na Laro" }],
+    ['#chessSubTabs [data-chtab="clock"]',   { "en-GB": "⏱ OTB Clock",        "es-ES": "⏱ Reloj OTB",         "uz-UZ": "⏱ OTB soati",          "ga-IE": "⏱ Clog OTB",          "gd-GB": "⏱ Uaireadair OTB",     "de-DE": "⏱ Schachuhr",        "fil-PH": "⏱ Orasan" }],
+    ['#chessSubTabs [data-chtab="builder"]', { "en-GB": "🧱 Position Builder", "es-ES": "🧱 Constructor",       "uz-UZ": "🧱 Pozitsiya tuzuvchi","ga-IE": "🧱 Tógálaí Suímh",    "gd-GB": "🧱 Togair Suidheachaidh","de-DE": "🧱 Stellungseditor","fil-PH": "🧱 Tagabuo ng Posisyon" }],
 
-    ['#newsPageTabs [data-newspage="changelogs"]', { "en-GB": "Changelogs",      "es-ES": "Cambios",         "uz-UZ": "Yangilanishlar", "ga-IE": "Logaí Athraithe", "gd-GB": "Clàran Atharrachaidh" }],
-    ['#newsPageTabs [data-newspage="bugs"]',       { "en-GB": "🐞 Report a Bug", "es-ES": "🐞 Informar fallo","uz-UZ": "🐞 Xato xabar",    "ga-IE": "🐞 Tuairiscigh Fabht","gd-GB": "🐞 Dèan aithris air mearachd" }],
-    ['#newsFilterPills [data-newsfilter="all"]',     { "en-GB": "All",      "es-ES": "Todo",           "uz-UZ": "Barchasi",  "ga-IE": "Uile",        "gd-GB": "Uile" }],
-    ['#newsFilterPills [data-newsfilter="feature"]', { "en-GB": "Features", "es-ES": "Novedades",      "uz-UZ": "Yangi",     "ga-IE": "Gnéithe",     "gd-GB": "Feartan" }],
-    ['#newsFilterPills [data-newsfilter="fix"]',     { "en-GB": "Fixes",    "es-ES": "Correcciones",   "uz-UZ": "Tuzatish",  "ga-IE": "Ceartúcháin", "gd-GB": "Càraidhean" }],
-    ['#newsFilterPills [data-newsfilter="update"]',  { "en-GB": "Updates",  "es-ES": "Actualizaciones","uz-UZ": "Yangilash", "ga-IE": "Nuashonruithe","gd-GB": "Ùrachaidhean" }],
+    ['#newsPageTabs [data-newspage="changelogs"]',  { "en-GB": "Changelogs",      "es-ES": "Cambios",         "uz-UZ": "Yangilanishlar", "ga-IE": "Logaí Athraithe",   "gd-GB": "Clàran Atharrachaidh",   "de-DE": "Änderungsprotokoll","fil-PH": "Mga Pagbabago" }],
+    ['#newsPageTabs [data-newspage="bugs"]',        { "en-GB": "🐞 Report a Bug", "es-ES": "🐞 Informar fallo","uz-UZ": "🐞 Xato xabar",    "ga-IE": "🐞 Tuairiscigh Fabht","gd-GB": "🐞 Dèan aithris air mearachd","de-DE": "🐞 Fehler melden","fil-PH": "🐞 Mag-ulat ng Bug" }],
+    ['#newsFilterPills [data-newsfilter="all"]',     { "en-GB": "All",      "es-ES": "Todo",           "uz-UZ": "Barchasi",  "ga-IE": "Uile",        "gd-GB": "Uile",         "de-DE": "Alle",          "fil-PH": "Lahat" }],
+    ['#newsFilterPills [data-newsfilter="feature"]', { "en-GB": "Features", "es-ES": "Novedades",      "uz-UZ": "Yangi",     "ga-IE": "Gnéithe",     "gd-GB": "Feartan",      "de-DE": "Funktionen",    "fil-PH": "Mga Tampok" }],
+    ['#newsFilterPills [data-newsfilter="fix"]',     { "en-GB": "Fixes",    "es-ES": "Correcciones",   "uz-UZ": "Tuzatish",  "ga-IE": "Ceartúcháin", "gd-GB": "Càraidhean",   "de-DE": "Fixes",         "fil-PH": "Mga Ayos" }],
+    ['#newsFilterPills [data-newsfilter="update"]',  { "en-GB": "Updates",  "es-ES": "Actualizaciones","uz-UZ": "Yangilash", "ga-IE": "Nuashonruithe","gd-GB": "Ùrachaidhean","de-DE": "Updates",       "fil-PH": "Mga Update" }],
 
-    ['#settingsTabs [data-settab="engine"]',   { "en-GB": "Engine",   "es-ES": "Motor",      "uz-UZ": "Dvigatel",  "ga-IE": "Inneall",     "gd-GB": "Einnsean" }],
-    ['#settingsTabs [data-settab="coach"]',    { "en-GB": "Coach",    "es-ES": "Entrenador", "uz-UZ": "Murabbiy",  "ga-IE": "Cóitseálaí",  "gd-GB": "Coidse" }],
-    ['#settingsTabs [data-settab="board"]',    { "en-GB": "Board",    "es-ES": "Tablero",    "uz-UZ": "Doska",     "ga-IE": "Clár",        "gd-GB": "Bòrd" }],
-    ['#settingsTabs [data-settab="gameplay"]', { "en-GB": "Play",     "es-ES": "Juego",      "uz-UZ": "Oʻyin",     "ga-IE": "Imirt",       "gd-GB": "Cluich" }],
-    ['#settingsTabs [data-settab="labels"]',   { "en-GB": "Labels",   "es-ES": "Etiquetas",  "uz-UZ": "Yorliqlar", "ga-IE": "Lipéid",      "gd-GB": "Leubailean" }],
-    ['#settingsTabs [data-settab="data"]',     { "en-GB": "Data",     "es-ES": "Datos",      "uz-UZ": "Maʼlumot",  "ga-IE": "Sonraí",      "gd-GB": "Dàta" }],
+    ['#settingsTabs [data-settab="engine"]',   { "en-GB": "Engine",   "es-ES": "Motor",      "uz-UZ": "Dvigatel",  "ga-IE": "Inneall",     "gd-GB": "Einnsean",  "de-DE": "Engine",        "fil-PH": "Engine" }],
+    ['#settingsTabs [data-settab="coach"]',    { "en-GB": "Coach",    "es-ES": "Entrenador", "uz-UZ": "Murabbiy",  "ga-IE": "Cóitseálaí",  "gd-GB": "Coidse",    "de-DE": "Coach",         "fil-PH": "Coach" }],
+    ['#settingsTabs [data-settab="board"]',    { "en-GB": "Board",    "es-ES": "Tablero",    "uz-UZ": "Doska",     "ga-IE": "Clár",        "gd-GB": "Bòrd",      "de-DE": "Brett",         "fil-PH": "Board" }],
+    ['#settingsTabs [data-settab="gameplay"]', { "en-GB": "Play",     "es-ES": "Juego",      "uz-UZ": "Oʻyin",     "ga-IE": "Imirt",       "gd-GB": "Cluich",    "de-DE": "Spiel",         "fil-PH": "Laro" }],
+    ['#settingsTabs [data-settab="labels"]',   { "en-GB": "Labels",   "es-ES": "Etiquetas",  "uz-UZ": "Yorliqlar", "ga-IE": "Lipéid",      "gd-GB": "Leubailean","de-DE": "Labels",        "fil-PH": "Mga Label" }],
+    ['#settingsTabs [data-settab="data"]',     { "en-GB": "Data",     "es-ES": "Datos",      "uz-UZ": "Maʼlumot",  "ga-IE": "Sonraí",      "gd-GB": "Dàta",      "de-DE": "Daten",         "fil-PH": "Datos" }],
 
-    ['#authTabs [data-authtab="login"]',       { "en-GB": "Log In",      "es-ES": "Entrar",        "uz-UZ": "Kirish",            "ga-IE": "Logáil isteach",  "gd-GB": "Log a-steach" }],
-    ['#authTabs [data-authtab="signup"]',      { "en-GB": "Sign Up",     "es-ES": "Registrarse",   "uz-UZ": "Roʻyxatdan oʻtish", "ga-IE": "Cláraigh",        "gd-GB": "Clàraich" }],
-    ['#authTabs [data-authtab="profile"]',     { "en-GB": "Profile",     "es-ES": "Perfil",        "uz-UZ": "Profil",            "ga-IE": "Próifíl",         "gd-GB": "Pròifil" }],
-    ['#authTabs [data-authtab="friends"]',     { "en-GB": "Friends",     "es-ES": "Amigos",        "uz-UZ": "Doʻstlar",          "ga-IE": "Cairde",          "gd-GB": "Caraidean" }],
-    ['#authTabs [data-authtab="leaderboard"]', { "en-GB": "Leaderboard", "es-ES": "Clasificación", "uz-UZ": "Reyting",           "ga-IE": "Clár ceannairí",  "gd-GB": "Clàr-stiùiridh" }],
+    ['#authTabs [data-authtab="login"]',       { "en-GB": "Log In",      "es-ES": "Entrar",        "uz-UZ": "Kirish",            "ga-IE": "Logáil isteach",  "gd-GB": "Log a-steach",   "de-DE": "Anmelden",      "fil-PH": "Mag-login" }],
+    ['#authTabs [data-authtab="signup"]',      { "en-GB": "Sign Up",     "es-ES": "Registrarse",   "uz-UZ": "Roʻyxatdan oʻtish", "ga-IE": "Cláraigh",        "gd-GB": "Clàraich",       "de-DE": "Registrieren",  "fil-PH": "Mag-sign up" }],
+    ['#authTabs [data-authtab="profile"]',     { "en-GB": "Profile",     "es-ES": "Perfil",        "uz-UZ": "Profil",            "ga-IE": "Próifíl",         "gd-GB": "Pròifil",        "de-DE": "Profil",        "fil-PH": "Profile" }],
+    ['#authTabs [data-authtab="friends"]',     { "en-GB": "Friends",     "es-ES": "Amigos",        "uz-UZ": "Doʻstlar",          "ga-IE": "Cairde",          "gd-GB": "Caraidean",      "de-DE": "Freunde",       "fil-PH": "Mga Kaibigan" }],
+    ['#authTabs [data-authtab="leaderboard"]', { "en-GB": "Leaderboard", "es-ES": "Clasificación", "uz-UZ": "Reyting",           "ga-IE": "Clár ceannairí",  "gd-GB": "Clàr-stiùiridh", "de-DE": "Bestenliste",   "fil-PH": "Leaderboard" }],
 
-    ['#btnGoReview',  { "en-GB": "★ Analysis", "es-ES": "★ Análisis", "uz-UZ": "★ Tahlil", "ga-IE": "★ Anailís", "gd-GB": "★ Mion-sgrùdadh" }],
-    ['#btnGoRematch', { "en-GB": "Rematch",    "es-ES": "Revancha",   "uz-UZ": "Revansh",  "ga-IE": "Athimirt",  "gd-GB": "Geama eile" }],
-    ['#settingsModal .settings-head h3', { "en-GB": "⚙ Settings", "es-ES": "⚙ Ajustes", "uz-UZ": "⚙ Sozlamalar", "ga-IE": "⚙ Socruithe", "gd-GB": "⚙ Roghainnean" }],
-    ['#lblLanguage',    { "en-GB": "Language", "es-ES": "Idioma", "uz-UZ": "Til", "ga-IE": "Teanga", "gd-GB": "Cànan" }],
+    ['#btnGoReview',  { "en-GB": "★ Analysis", "es-ES": "★ Análisis", "uz-UZ": "★ Tahlil", "ga-IE": "★ Anailís", "gd-GB": "★ Mion-sgrùdadh", "de-DE": "★ Analyse",  "fil-PH": "★ Pagsusuri" }],
+    ['#btnGoRematch', { "en-GB": "Rematch",    "es-ES": "Revancha",   "uz-UZ": "Revansh",  "ga-IE": "Athimirt",  "gd-GB": "Geama eile",      "de-DE": "Revanche",   "fil-PH": "Rematch" }],
+    ['#settingsModal .settings-head h3', { "en-GB": "⚙ Settings", "es-ES": "⚙ Ajustes", "uz-UZ": "⚙ Sozlamalar", "ga-IE": "⚙ Socruithe", "gd-GB": "⚙ Roghainnean", "de-DE": "⚙ Einstellungen", "fil-PH": "⚙ Mga Setting" }],
+    ['#lblLanguage',    { "en-GB": "Language", "es-ES": "Idioma", "uz-UZ": "Til", "ga-IE": "Teanga", "gd-GB": "Cànan", "de-DE": "Sprache", "fil-PH": "Wika" }],
     ['#lblLanguageSub', {
-      "en-GB": "English (UK), Spanish (Spain), Uzbek, Irish & Scottish Gaelic",
-      "es-ES": "Inglés británico, español (España), uzbeko, irlandés y gaélico escocés",
-      "uz-UZ": "Ingliz (UK), ispan, oʻzbek, irland va shotland gael tillari",
-      "ga-IE": "Béarla (RA), Spáinnis (An Spáinn), Úisbéiceastáinis, Gaeilge & Gàidhlig",
-      "gd-GB": "Beurla (RA), Spàinntis (An Spàinn), Usbagais, Gaeilge & Gàidhlig"
+      "en-GB": "English (UK), Spanish (Spain), Uzbek, Irish, Scottish Gaelic, German & Filipino",
+      "es-ES": "Inglés británico, español (España), uzbeko, irlandés, gaélico escocés, alemán y filipino",
+      "uz-UZ": "Ingliz (UK), ispan, oʻzbek, irland, shotland gael, nemis va filippin tillari",
+      "ga-IE": "Béarla (RA), Spáinnis (An Spáinn), Úisbéiceastáinis, Gaeilge, Gàidhlig, Gearmáinis & Filipínis",
+      "gd-GB": "Beurla (RA), Spàinntis (An Spàinn), Usbagais, Gaeilge, Gàidhlig, Gearmailtis & Filipinis",
+      "de-DE": "Englisch (UK), Spanisch (Spanien), Usbekisch, Irisch, Schottisch-Gälisch, Deutsch & Filipino",
+      "fil-PH": "Ingles (UK), Espanyol (Espanya), Uzbek, Irish, Scottish Gaelic, Aleman at Filipino"
     }]
   ];
 
@@ -1144,6 +1212,432 @@
     if (PHRASES[lang]) Object.assign(PHRASES[lang], extra);
   }
 
+  // Season 6.2 (v6.2.x): Full German (de-DE) & Filipino (fil-PH) packs + Mini Games, How Pieces Move & Parental Controls across ALL 7 languages
+  PHRASES["de-DE"] = {
+    "Sign In": "Anmelden", "Log In": "Anmelden", "Sign Up": "Registrieren", "Log Out": "Abmelden",
+    "Create Account": "Konto erstellen", "Save": "Speichern", "Cancel": "Abbrechen", "Close": "Schließen",
+    "Copy": "Kopieren", "Apply": "Übernehmen", "Refresh": "Aktualisieren", "Search": "Suchen",
+    "Post": "Veröffentlichen", "Send": "Senden", "Delete": "Löschen", "Reset": "Zurücksetzen",
+    "Back": "Zurück", "Next": "Weiter", "Hint": "Hinweis", "Flip": "Drehen",
+    "Undo": "Zurück", "Resign": "Aufgeben", "Rematch": "Revanche", "Draw": "Remis",
+    "Starting Position": "Startstellung", "Ready to Analyse": "Bereit zur Analyse",
+    "Analyse Game": "Partie analysieren", "Analyse This Game in PaperChess": "Diese Partie in PaperChess analysieren",
+    "TOP ENGINE LINES (HOVER TO PREVIEW)": "BESTE ENGINE-VARIANTEN (VORSCHAU)",
+    "EVALUATION ADVANTAGE GRAPH": "BEWERTUNGSVERLAUF",
+    "Recent Games": "Letzte Partien", "Linked Accounts": "Verknüpfte Konten",
+    "Active Theme": "Aktives Design", "Copy Code": "Code kopieren", "Notes": "Notizen",
+    "Change Password": "Passwort ändern", "Update Password": "Passwort aktualisieren",
+    "Incoming Requests": "Eingehende Anfragen", "Sent Requests": "Gesendete Anfragen",
+    "Friends": "Freunde", "Users": "Nutzer", "Reports": "Meldungen",
+    "Blocked Players": "Blockierte Spieler", "Gameplay & Audio": "Spiel & Audio",
+    "Sound Effects": "Soundeffekte", "Sound Pack": "Soundpaket",
+    "Board Coordinates": "Brettkoordinaten", "Piece Animations": "Figurenanimationen",
+    "Legal Move Dots": "Erlaubte Züge anzeigen", "Streamer Mode": "Streamer-Modus",
+    "Desktop Notifications": "Desktop-Benachrichtigungen", "Show Owner Badge": "Owner-Abzeichen anzeigen",
+    "Board Theme": "Brettdesign", "Piece Set": "Figurensatz",
+    "Shareable Theme Code": "Teilbarer Design-Code",
+    "Custom Arrow Colours (RMB)": "Pfeilfarben (Rechtsklick)",
+    "Custom Move Label Sounds": "Eigene Zug-Sounds",
+    "Rename Move Labels & Colours": "Labels & Farben anpassen",
+    "Data & Reset": "Daten & Zurücksetzen", "Reset Puzzle Stats": "Aufgaben-Statistik zurücksetzen",
+    "Reset All Settings": "Alle Einstellungen zurücksetzen", "Choose Profile Picture": "Profilbild wählen",
+    "Download PNG": "PNG herunterladen", "Copy Image": "Bild kopieren",
+    "You Won!": "Du hast gewonnen!", "You Lost": "Du hast verloren", "Draw!": "Remis!",
+    "By Checkmate": "Durch Schachmatt", "By Resignation": "Durch Aufgabe",
+    "By Timeout": "Durch Zeitüberschreitung", "By Stalemate": "Durch Patt",
+    "By Threefold": "Durch dreifache Stellungswiederholung", "By Agreement": "Durch Einigung",
+    "By Abandonment": "Durch Verlassen", "Test": "Testen", "All": "Alle",
+    "Unsolved": "Ungelöst", "Blunders": "Grobe Patzer", "Mistakes": "Fehler", "Misses": "Verpasst",
+    "Clear Fixed": "Gelöste leeren", "Start Match": "Partie starten",
+    "Select Difficulty": "Schwierigkeit wählen", "Play As": "Spielen als",
+    "White": "Weiß", "Black": "Schwarz", "Random": "Zufällig",
+    "Rapid": "Schnellschach", "Blitz": "Blitz", "Bullet": "Bullet", "Puzzle": "Aufgabe",
+    "Pro Subscriber": "Pro-Mitglied", "Diamond Subscriber": "Diamond-Mitglied",
+    "Player Profile": "Spielerprofil", "Report Player": "Spieler melden",
+    "Online Lobby": "Online-Lobby", "Find a match or share a room code.": "Suche eine Partie oder teile einen Raumcode.",
+    "Learn from your Mistakes": "Lerne aus deinen Fehlern",
+    "FREE": "GRATIS", "OPEN": "OFFEN", "FIXED": "GELÖST", "UNLOCKED": "FREIGESCHALTET",
+    "Notifications": "Benachrichtigungen", "Clear": "Leeren",
+    "Changelogs": "Änderungsprotokoll", "Report a Bug": "Fehler melden",
+    "Moves Covered": "Gelernte Züge", "Current Idea": "Aktuelle Idee",
+    "Game Review": "Analyse", "Analysis": "Analyse",
+    "Opening": "Eröffnung", "Core Tactics": "Grundtaktiken", "Endgames": "Endspiele",
+    "Main Line": "Hauptvariante", "In progress": "Läuft",
+    "Next Step →": "Nächster Schritt →", "Next Lesson →": "Nächste Lektion →",
+    "Lesson Coach": "Lektions-Coach", "Pick a lesson and let's dive in!": "Wähle eine Lektion und los geht's!",
+    "Lesson Complete! 🎉": "Lektion geschafft! 🎉", "Line Complete!": "Variante fertig!", "Completed!": "Abgeschlossen!",
+    "Demonstrating…": "Zeige Zug…",
+    "Tactic": "Taktik", "Mate": "Matt", "Endgame": "Endspiel", "Strategy": "Strategie",
+    "Structure": "Struktur", "Habit": "Gewohnheit", "Rating": "Wertung",
+    "Woodpecker Cycle Mode": "Woodpecker-Zyklusmodus",
+    "🪵 Woodpecker": "🪵 Woodpecker",
+    "42 Curated": "42 ausgewählt",
+    "Blunder Shield": "Patzer-Schutz",
+    "Cycle": "Zyklus", "Elapsed": "Zeit", "Accuracy": "Genauigkeit", "Best Time": "Bestzeit",
+    "Ready": "Bereit", "Running": "Läuft", "Done!": "Fertig!", "Cycle Complete!": "Zyklus abgeschlossen!",
+    "Start Cycle": "Zyklus starten", "Resume Cycle": "Zyklus fortsetzen", "Exit Cycle": "Zyklus beenden",
+    "Start Next Cycle →": "Nächsten Zyklus starten →",
+    "📷 Scan Board": "📷 Brett scannen", "📷 Scan": "📷 Scannen",
+    "Board Diagram Scanner": "Brettdiagramm-Scanner",
+    "Auto-Detect": "Automatisch erkennen", "New Image": "Neues Bild", "Scan 8×8 Grid →": "8×8-Raster scannen →",
+    "⇅ Flip": "⇅ Drehen", "White to move": "Weiß am Zug", "Black to move": "Schwarz am Zug",
+    "Position Builder": "Stellungseditor", "Analyse w/ SF19 →": "Mit SF19 analysieren →",
+    "FEN copied!": "FEN kopiert!",
+    "Please drop or paste a valid image file.": "Bitte lege eine gültige Bilddatei ab.",
+    "Could not read that image.": "Dieses Bild konnte nicht gelesen werden.",
+    "Stockfish 19 Lite NNUE": "Stockfish 19 Lite NNUE",
+    "Home": "Start", "Welcome back!": "Willkommen zurück!",
+    "Ready for your next game, tactic, or Stockfish 19 Lite review?": "Bereit für deine nächste Partie, Taktik oder Stockfish-19-Lite-Analyse?",
+    "Streak": "Serie", "Daily Puzzle": "Tagesaufgabe", "Fresh tactical challenge for today": "Die heutige Taktik-Herausforderung",
+    "0 Unsolved Mistakes": "0 ungelöste Fehler", "Continue Lesson": "Lektion fortsetzen",
+    "Instant Game Review": "Sofort-Analyse", "Paste PGN or scan a board diagram": "PGN einfügen oder Diagramm scannen",
+    "Recent Games — Chess.com & Lichess": "Letzte Partien — Chess.com & Lichess",
+    "1-click import straight into Stockfish 19 Lite NNUE review.": "1-Klick-Import direkt in die Stockfish-19-Lite-Analyse.",
+    "↻ Refresh": "↻ Aktualisieren",
+    "Connect Chess.com / Lichess": "Chess.com / Lichess verbinden",
+    "Analyse →": "Analysieren →", "Loading recent games…": "Lade letzte Partien…",
+    "No recent games found yet.": "Noch keine letzten Partien gefunden.",
+    "Default Start Page": "Standard-Startseite",
+    "Choose where PaperChess opens (direct links still open straight into Analyse)": "Wähle, wo PaperChess startet (Direktlinks öffnen weiterhin die Analyse)",
+    "Play Online": "Online spielen", "Start Game": "Partie starten", "Play Coach": "Gegen Coach spielen",
+    "Play a Friend": "Gegen einen Freund", "Solve Puzzles": "Aufgaben lösen", "Next Lesson": "Nächste Lektion",
+    "Play Bots": "Gegen Bots spielen", "Recommended Match": "Empfohlene Partie", "NEW OPPONENT": "NEUER GEGNER",
+    "Challenge": "Herausfordern", "Game History": "Partieverlauf", "⚡ Review": "⚡ Analysieren",
+    "Solve Daily Puzzle": "Tagesaufgabe lösen", "Days": "Tage",
+    "Download": "Download", "Download PaperChess": "PaperChess herunterladen", "Coming soon.": "Kommt bald.",
+    "Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner & OTB Clock work offline. Online features are paused.": "Offline-Modus — SF19 Lite, Bots, Aufgaben, Lernen, Scanner & Schachuhr funktionieren offline. Online-Funktionen pausiert.",
+    "Retry": "Nochmal"
+  };
+
+  PHRASES["fil-PH"] = {
+    "Sign In": "Mag-sign in", "Log In": "Mag-login", "Sign Up": "Mag-sign up", "Log Out": "Mag-logout",
+    "Create Account": "Gumawa ng account", "Save": "I-save", "Cancel": "Kanselahin", "Close": "Isara",
+    "Copy": "Kopyahin", "Apply": "Ilapat", "Refresh": "I-refresh", "Search": "Maghanap",
+    "Post": "I-post", "Send": "Ipadala", "Delete": "Tanggalin", "Reset": "I-reset",
+    "Back": "Bumalik", "Next": "Susunod", "Hint": "Pahiwatig", "Flip": "Ibalik",
+    "Undo": "I-undo", "Resign": "Sumuko", "Rematch": "Rematch", "Draw": "Tabla",
+    "Starting Position": "Panimulang Posisyon", "Ready to Analyse": "Handang Suriin",
+    "Analyse Game": "Suriin ang Laro", "Analyse This Game in PaperChess": "Suriin ang Larong Ito sa PaperChess",
+    "TOP ENGINE LINES (HOVER TO PREVIEW)": "MGA PINAKAMAGANDANG LINYA NG ENGINE",
+    "EVALUATION ADVANTAGE GRAPH": "GRAPO NG LAMANG",
+    "Recent Games": "Mga Kamakailang Laro", "Linked Accounts": "Mga Nakakabit na Account",
+    "Active Theme": "Aktibong Tema", "Copy Code": "Kopyahin ang Code", "Notes": "Mga Tala",
+    "Change Password": "Palitan ang Password", "Update Password": "I-update ang Password",
+    "Incoming Requests": "Mga Papasok na Hiling", "Sent Requests": "Mga Ipinadalang Hiling",
+    "Friends": "Mga Kaibigan", "Users": "Mga User", "Reports": "Mga Ulat",
+    "Blocked Players": "Mga Na-block na Manlalaro", "Gameplay & Audio": "Laro at Tunog",
+    "Sound Effects": "Mga Sound Effect", "Sound Pack": "Sound Pack",
+    "Board Coordinates": "Mga Koordina ng Board", "Piece Animations": "Mga Animasyon ng Piyesa",
+    "Legal Move Dots": "Mga Tuldok ng Legal na Tira", "Streamer Mode": "Streamer Mode",
+    "Desktop Notifications": "Mga Abiso sa Desktop", "Show Owner Badge": "Ipakita ang Owner Badge",
+    "Board Theme": "Tema ng Board", "Piece Set": "Set ng Piyesa",
+    "Shareable Theme Code": "Maibabahaging Theme Code",
+    "Custom Arrow Colours (RMB)": "Mga Kulay ng Palaso (Right-click)",
+    "Custom Move Label Sounds": "Mga Custom na Tunog",
+    "Rename Move Labels & Colours": "Palitan ang mga Label at Kulay",
+    "Data & Reset": "Datos at Pag-reset", "Reset Puzzle Stats": "I-reset ang Estadistika ng Palaisipan",
+    "Reset All Settings": "I-reset ang Lahat ng Setting", "Choose Profile Picture": "Pumili ng Larawan",
+    "Download PNG": "I-download ang PNG", "Copy Image": "Kopyahin ang Larawan",
+    "You Won!": "Nanalo Ka!", "You Lost": "Natalo Ka", "Draw!": "Tabla!",
+    "By Checkmate": "Sa Checkmate", "By Resignation": "Sa Pagsuko",
+    "By Timeout": "Naubusan ng Oras", "By Stalemate": "Sa Stalemate",
+    "By Threefold": "Sa Tatlong Beses na Pag-ulit", "By Agreement": "Sa Kasunduan",
+    "By Abandonment": "Sa Pag-iwan ng Laro", "Test": "Subukan", "All": "Lahat",
+    "Unsolved": "Hindi pa Nalulutas", "Blunders": "Mga Malaking Mali", "Mistakes": "Mga Pagkakamali", "Misses": "Mga Pinalampas",
+    "Clear Fixed": "Linisin ang Nalutas", "Start Match": "Simulan ang Laban",
+    "Select Difficulty": "Pumili ng Hirap", "Play As": "Maglaro Bilang",
+    "White": "Puti", "Black": "Itim", "Random": "Random",
+    "Rapid": "Rapid", "Blitz": "Blitz", "Bullet": "Bullet", "Puzzle": "Palaisipan",
+    "Pro Subscriber": "Pro Subscriber", "Diamond Subscriber": "Diamond Subscriber",
+    "Player Profile": "Profile ng Manlalaro", "Report Player": "Iulat ang Manlalaro",
+    "Online Lobby": "Online Lobby", "Find a match or share a room code.": "Maghanap ng laban o magbahagi ng room code.",
+    "Learn from your Mistakes": "Matuto sa Mga Pagkakamali Mo",
+    "FREE": "LIBRE", "OPEN": "BUKAS", "FIXED": "NALUTAS", "UNLOCKED": "BUKAS NA",
+    "Notifications": "Mga Abiso", "Clear": "Linisin",
+    "Changelogs": "Mga Pagbabago", "Report a Bug": "Mag-ulat ng Bug",
+    "Moves Covered": "Mga Tirang Saklaw", "Current Idea": "Kasalukuyang Ideya",
+    "Game Review": "Pagsusuri", "Analysis": "Pagsusuri",
+    "Opening": "Pambungad", "Core Tactics": "Mga Pangunahing Taktika", "Endgames": "Mga Endgame",
+    "Main Line": "Pangunahing Linya", "In progress": "Nagpapatuloy",
+    "Next Step →": "Susunod na Hakbang →", "Next Lesson →": "Susunod na Aralin →",
+    "Lesson Coach": "Coach ng Aralin", "Pick a lesson and let's dive in!": "Pumili ng aralin at magsimula na tayo!",
+    "Lesson Complete! 🎉": "Tapos ang Aralin! 🎉", "Line Complete!": "Tapos ang Linya!", "Completed!": "Tapos Na!",
+    "Demonstrating…": "Ipinapakita…",
+    "Tactic": "Taktika", "Mate": "Mate", "Endgame": "Endgame", "Strategy": "Estratehiya",
+    "Structure": "Estruktura", "Habit": "Ugali", "Rating": "Rating",
+    "Woodpecker Cycle Mode": "Woodpecker Cycle Mode",
+    "🪵 Woodpecker": "🪵 Woodpecker",
+    "42 Curated": "42 Pili",
+    "Blunder Shield": "Kalasag sa Blunder",
+    "Cycle": "Siklo", "Elapsed": "Oras", "Accuracy": "Katumpakan", "Best Time": "Pinakamabilis",
+    "Ready": "Handa", "Running": "Tumatakbo", "Done!": "Tapos!", "Cycle Complete!": "Tapos ang Siklo!",
+    "Start Cycle": "Simulan ang Siklo", "Resume Cycle": "Ituloy ang Siklo", "Exit Cycle": "Lumabas sa Siklo",
+    "Start Next Cycle →": "Simulan ang Susunod na Siklo →",
+    "📷 Scan Board": "📷 I-scan ang Board", "📷 Scan": "📷 I-scan",
+    "Board Diagram Scanner": "Scanner ng Diagram ng Board",
+    "Auto-Detect": "Auto-Detect", "New Image": "Bagong Larawan", "Scan 8×8 Grid →": "I-scan ang 8×8 Grid →",
+    "⇅ Flip": "⇅ Ibalik", "White to move": "Puti ang titira", "Black to move": "Itim ang titira",
+    "Position Builder": "Tagabuo ng Posisyon", "Analyse w/ SF19 →": "Suriin gamit ang SF19 →",
+    "FEN copied!": "Nakopya ang FEN!",
+    "Please drop or paste a valid image file.": "Mangyaring maglagay ng wastong larawan.",
+    "Could not read that image.": "Hindi mabasa ang larawang iyan.",
+    "Stockfish 19 Lite NNUE": "Stockfish 19 Lite NNUE",
+    "Home": "Home", "Welcome back!": "Maligayang pagbabalik!",
+    "Ready for your next game, tactic, or Stockfish 19 Lite review?": "Handa ka na ba sa susunod mong laro, taktika, o pagsusuri sa Stockfish 19 Lite?",
+    "Streak": "Sunod-sunod", "Daily Puzzle": "Araw-araw na Palaisipan", "Fresh tactical challenge for today": "Bagong hamong taktika ngayong araw",
+    "0 Unsolved Mistakes": "0 mali na di pa nalulutas", "Continue Lesson": "Ituloy ang Aralin",
+    "Instant Game Review": "Agarang Pagsusuri", "Paste PGN or scan a board diagram": "I-paste ang PGN o mag-scan ng board",
+    "Recent Games — Chess.com & Lichess": "Mga Kamakailang Laro — Chess.com at Lichess",
+    "1-click import straight into Stockfish 19 Lite NNUE review.": "1-click import diretso sa Stockfish 19 Lite NNUE review.",
+    "↻ Refresh": "↻ I-refresh",
+    "Connect Chess.com / Lichess": "Ikabit ang Chess.com / Lichess",
+    "Analyse →": "Suriin →", "Loading recent games…": "Kinukuha ang mga laro…",
+    "No recent games found yet.": "Wala pang nakitang kamakailang laro.",
+    "Default Start Page": "Unang Pahina sa Pagbukas",
+    "Choose where PaperChess opens (direct links still open straight into Analyse)": "Piliin kung saan bubukas ang PaperChess",
+    "Play Online": "Maglaro Online", "Start Game": "Simulan ang Laro", "Play Coach": "Labanan ang Coach",
+    "Play a Friend": "Makipaglaro sa Kaibigan", "Solve Puzzles": "Lutasin ang Palaisipan", "Next Lesson": "Susunod na Aralin",
+    "Play Bots": "Labanan ang mga Bot", "Recommended Match": "Inirerekomendang Laban", "NEW OPPONENT": "BAGONG KALABAN",
+    "Challenge": "Hamunin", "Game History": "Kasaysayan ng Laro", "⚡ Review": "⚡ Suriin",
+    "Solve Daily Puzzle": "Lutasin ang Palaisipan Ngayon", "Days": "Araw",
+    "Download": "I-download", "Download PaperChess": "I-download ang PaperChess", "Coming soon.": "Malapit na.",
+    "Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner & OTB Clock work offline. Online features are paused.": "Offline Mode — Gumagana offline ang SF19 Lite, Bots, Palaisipan, Matuto, Scanner at Orasan.",
+    "Retry": "Subukan Ulit"
+  };
+
+  // All 6 non-English languages: Mini Games + 9 "How Pieces Move" Lessons + Parental Controls + Misc
+  const UNIVERSAL_UI_PACK = {
+    "es-ES": {
+      "How Pieces Move": "Cómo se mueven las piezas",
+      "The Pawn": "El Peón", "Forward 1 square (or 2 on its first move), captures diagonally.": "Avanza 1 casilla (o 2 en su primer movimiento) y captura en diagonal.",
+      "The Rook": "La Torre", "Slides any distance straight up, down, left, or right.": "Se desliza cualquier distancia en línea recta.",
+      "The Bishop": "El Alfil", "Diagonal sniper — stays on its starting colour forever.": "Francotirador diagonal — siempre permanece en su color.",
+      "The Queen": "La Dama", "Rook + Bishop combined — the strongest piece on the board.": "Torre + Alfil juntos — la pieza más fuerte del tablero.",
+      "The Knight": "El Caballo", "Moves in an L-shape and is the ONLY piece that can jump!": "Se mueve en forma de L y es la ÚNICA pieza que salta.",
+      "The King": "El Rey", "Moves 1 square in any direction — protect him at all costs!": "Avanza 1 casilla en cualquier dirección — ¡protégelo siempre!",
+      "Castling": "El Enroque", "The special King + Rook move that tucks your King to safety.": "Jugada especial de Rey + Torre para poner al Rey a salvo.",
+      "En Passant": "Captura al paso", "The sneaky pawn capture everyone thinks is a glitch.": "La astuta captura de peón que muchos creen que es un error.",
+      "Pawn Promotion": "Coronación del peón", "Reach the far end of the board and turn your pawn into a Queen!": "¡Llega al final del tablero y convierte tu peón en Dama!",
+      "🎮 Chess Mini Games": "🎮 Minijuegos de Ajedrez",
+      "Fast, kid-friendly chess games to build vision, piece moves & board mastery — 100% offline.": "Minijuegos rápidos para niños y adultos para entrenar visión y movimientos — 100% sin conexión.",
+      "🎯 Coord Rush": "🎯 Coordenadas", "🎨 Light or Dark?": "🎨 ¿Clara u Oscura?", "🐴 Knight's Tour": "🐴 Salto del Caballo", "⭐ Piece Catch": "⭐ Atrapaestrellas",
+      "FIND THIS SQUARE": "ENCUENTRA ESTA CASILLA", "WHAT COLOUR IS THIS SQUARE?": "¿DE QUÉ COLOR ES ESTA CASILLA?",
+      "KNIGHT'S TOUR": "RECORRIDO DEL CABALLO", "⭐ PIECE CATCH (KIDS' MODE)": "⭐ ATRAPAESTRELLAS (MODO NIÑOS)",
+      "Score": "Puntos", "Streak": "Racha", "Time": "Tiempo", "Best": "Récord", "Visited": "Visitadas", "Moves Left": "Movimientos", "Stars": "Estrellas",
+      "▶ Start 30s Rush": "▶ Iniciar 30s", "▶ Start 30s": "▶ Iniciar 30s", "Chill Mode": "Modo tranquilo",
+      "Labels: ON": "Etiquetas: SÍ", "Labels: OFF": "Etiquetas: NO", "⇅ White View": "⇅ Vista Blancas", "⇅ Black View": "⇅ Vista Negras",
+      "⬜ Light Square": "⬜ Casilla clara", "⬛ Dark Square": "⬛ Casilla oscura",
+      "↻ New Tour": "↻ Nuevo recorrido", "↶ Undo": "↶ Deshacer",
+      "♛ Queen": "♛ Dama", "♜ Rook": "♜ Torre", "♝ Bishop": "♝ Alfil", "♞ Knight": "♞ Caballo",
+      "Tap the matching square on the board!": "¡Toca la casilla correcta en el tablero!",
+      "Tap any highlighted green dot to jump!": "¡Toca un punto verde para saltar!",
+      "Tap a green dot to jump · Right-click drag to draw arrows!": "Toca un punto verde para saltar · Clic derecho para flechas",
+      "Tap a highlighted square to grab the ⭐ star!": "¡Toca una casilla iluminada para atrapar la ⭐!",
+      "Jump in an L-shape and visit as many unique squares as you can without landing twice!": "Salta en forma de L y visita tantas casillas únicas como puedas sin repetir.",
+      "Pick a piece and capture as many shiny ⭐ stars as you can using legal moves!": "Elige una pieza y atrapa todas las ⭐ estrellas con jugadas legales.",
+      "👨‍👩‍👧 Parental Controls": "👨‍👩‍👧 Control Parental",
+      "Enable Parental Controls": "Activar Control Parental", "Protect settings with an optional 4-digit Parent PIN": "Protege los ajustes con un PIN opcional de 4 dígitos",
+      "Parent PIN (4 digits)": "PIN parental (4 dígitos)", "No PIN set yet": "Aún sin PIN", "Save PIN": "Guardar PIN", "Clear PIN": "Quitar PIN",
+      "Disable Online Chat": "Desactivar chat online", "Hides multiplayer chat logs and message input": "Oculta el chat multijugador y el cuadro de mensajes",
+      "Disable Online Multiplayer": "Desactivar multijugador online", "Keeps play limited to Bots, Pass & Play, Puzzles, Learn & Mini Games": "Limita el juego a Bots, 2 Jugadores, Puzles, Aprender y Minijuegos",
+      "Kid-Safe Coach Mode": "Coach apto para niños", "Locks coaching to gentle Paper lines for younger players": "Fija el coach en el modo amable de Paper",
+      "Daily Play-Time Limit": "Límite diario de tiempo", "No daily limit": "Sin límite diario", "Off": "Desactivado",
+      "🔒 Parental Controls are locked. Enter Parent PIN to change settings.": "🔒 Control parental bloqueado. Introduce el PIN para cambiar ajustes.",
+      "Unlock": "Desbloquear", "Daily Play-Time Limit Reached": "Límite diario alcanzado",
+      "Time for a break! Come back tomorrow or ask a parent to unlock with the Parent PIN.": "¡Hora de descansar! Vuelve mañana o pide a tus padres el PIN.",
+      "Unlock (+30 min)": "Desbloquear (+30 min)"
+    },
+    "uz-UZ": {
+      "How Pieces Move": "Donalar qanday yuradi",
+      "The Pawn": "Piyoda", "Forward 1 square (or 2 on its first move), captures diagonally.": "Oldinga 1 katak (birinchi yurishda 2), diagonal boʻylab uradi.",
+      "The Rook": "Rux", "Slides any distance straight up, down, left, or right.": "Toʻgʻri chiziq boʻylab istalgan masofaga yuradi.",
+      "The Bishop": "Fil", "Diagonal sniper — stays on its starting colour forever.": "Diagonal boʻylab yuradi va doim oʻz rangida qoladi.",
+      "The Queen": "Farzin", "Rook + Bishop combined — the strongest piece on the board.": "Rux + Fil birga — taxtadagi eng kuchli dona.",
+      "The Knight": "Ot", "Moves in an L-shape and is the ONLY piece that can jump!": "L shaklida yuradi va sakray oladigan YAGONA dona!",
+      "The King": "Shoh", "Moves 1 square in any direction — protect him at all costs!": "Har tomonga 1 katak yuradi — uni doim himoya qiling!",
+      "Castling": "Rokirovka", "The special King + Rook move that tucks your King to safety.": "Shoh va Ruxning maxsus himoya yurishi.",
+      "En Passant": "Yoʻlda urish", "The sneaky pawn capture everyone thinks is a glitch.": "Hamma xato deb oʻylaydigan hiylakor piyoda yurishi.",
+      "Pawn Promotion": "Piyodani aylantirish", "Reach the far end of the board and turn your pawn into a Queen!": "Oxirgi qatorga yetib, piyodani Farzinga aylantiring!",
+      "🎮 Chess Mini Games": "🎮 Shaxmat Mini Oʻyinlari",
+      "Fast, kid-friendly chess games to build vision, piece moves & board mastery — 100% offline.": "Bolalar va kattalar uchun tezkor oflayn shaxmat oʻyinlari.",
+      "🎯 Coord Rush": "🎯 Koordinatalar", "🎨 Light or Dark?": "🎨 Oq yoki Qora?", "🐴 Knight's Tour": "🐴 Ot sayohati", "⭐ Piece Catch": "⭐ Yulduz tutish",
+      "FIND THIS SQUARE": "SHU KATAKNI TOPING", "WHAT COLOUR IS THIS SQUARE?": "BU KATAK QANDAY RANGDA?",
+      "KNIGHT'S TOUR": "OT SAYOHATI", "⭐ PIECE CATCH (KIDS' MODE)": "⭐ YULDUZ TUTISH (BOLALAR REJIMI)",
+      "Score": "Ball", "Streak": "Seriya", "Time": "Vaqt", "Best": "Rekord", "Visited": "Koʻrilgan", "Moves Left": "Yurishlar", "Stars": "Yulduzlar",
+      "▶ Start 30s Rush": "▶ 30s boshlash", "▶ Start 30s": "▶ 30s boshlash", "Chill Mode": "Erkin rejim",
+      "Labels: ON": "Yozuvlar: YON", "Labels: OFF": "Yozuvlar: OʻCH", "⇅ White View": "⇅ Oqlar tomoni", "⇅ Black View": "⇅ Qoralar tomoni",
+      "⬜ Light Square": "⬜ Oq katak", "⬛ Dark Square": "⬛ Qora katak",
+      "↻ New Tour": "↻ Yangi sayohat", "↶ Undo": "↶ Bekor",
+      "♛ Queen": "♛ Farzin", "♜ Rook": "♜ Rux", "♝ Bishop": "♝ Fil", "♞ Knight": "♞ Ot",
+      "Tap the matching square on the board!": "Taxtadagi mos katakni bosing!",
+      "Tap any highlighted green dot to jump!": "Sakrash uchun yashil nuqtani bosing!",
+      "Tap a green dot to jump · Right-click drag to draw arrows!": "Yashil nuqtani bosing · Oʻng tugma bilan oʻq chizing!",
+      "Tap a highlighted square to grab the ⭐ star!": "⭐ yulduzni olish uchun yoritilgan katakni bosing!",
+      "Jump in an L-shape and visit as many unique squares as you can without landing twice!": "L shaklida sakrab, bir katakka ikki marta tushmay koʻproq katakni aylanib chiqing!",
+      "Pick a piece and capture as many shiny ⭐ stars as you can using legal moves!": "Dona tanlab, qonuniy yurishlar bilan koʻproq ⭐ yulduz yigʻing!",
+      "👨‍👩‍👧 Parental Controls": "👨‍👩‍👧 Ota-ona nazorati",
+      "Enable Parental Controls": "Ota-ona nazoratini yoqish", "Protect settings with an optional 4-digit Parent PIN": "Sozlamalarni 4 xonali PIN kod bilan himoyalang",
+      "Parent PIN (4 digits)": "Ota-ona PIN kodi (4 raqam)", "No PIN set yet": "PIN oʻrnatilmagan", "Save PIN": "PIN saqlash", "Clear PIN": "PIN oʻchirish",
+      "Disable Online Chat": "Onlayn chatni oʻchirish", "Hides multiplayer chat logs and message input": "Chat xabarlari va yozish oynasini yashiradi",
+      "Disable Online Multiplayer": "Onlayn oʻyinni oʻchirish", "Keeps play limited to Bots, Pass & Play, Puzzles, Learn & Mini Games": "Faqat botlar, 2 oʻyinchi, masalalar va darslarni qoldiradi",
+      "Kid-Safe Coach Mode": "Bolalar uchun murabbiy", "Locks coaching to gentle Paper lines for younger players": "Murabbiyni yumshoq Paper rejimiga qulflaydi",
+      "Daily Play-Time Limit": "Kunlik vaqt chegarasi", "No daily limit": "Chegara yoʻq", "Off": "Oʻchiq",
+      "🔒 Parental Controls are locked. Enter Parent PIN to change settings.": "🔒 Ota-ona nazorati qulflangan. Oʻzgartirish uchun PIN kiriting.",
+      "Unlock": "Ochish", "Daily Play-Time Limit Reached": "Kunlik oʻyin vaqti tugadi",
+      "Time for a break! Come back tomorrow or ask a parent to unlock with the Parent PIN.": "Dam olish vaqti! Ertaga qayting yoki ota-onadan PIN soʻrang.",
+      "Unlock (+30 min)": "Ochish (+30 daq)"
+    },
+    "ga-IE": {
+      "How Pieces Move": "Conas a Bhogann na Píosaí",
+      "The Pawn": "An Ceithearnach", "Forward 1 square (or 2 on its first move), captures diagonally.": "Ar aghaidh 1 chearnóg (nó 2 ar dtús), gabhann go trasnánach.",
+      "The Rook": "An Caisleán", "Slides any distance straight up, down, left, or right.": "Sleamhnaíonn aon fhad go díreach suas, síos, clé nó deas.",
+      "The Bishop": "An tEaspag", "Diagonal sniper — stays on its starting colour forever.": "Fanann sé ar an dath céanna go deo ar na trasnáin.",
+      "The Queen": "An Bhanríon", "Rook + Bishop combined — the strongest piece on the board.": "Caisleán + Easpag le chéile — an píosa is láidre.",
+      "The Knight": "An Ridire", "Moves in an L-shape and is the ONLY piece that can jump!": "Bogann i gcruth L — an t-aon phíosa a fhéadann léim!",
+      "The King": "An Rí", "Moves 1 square in any direction — protect him at all costs!": "1 chearnóg in aon treo — cosain é ar gach costas!",
+      "Castling": "Caisleánú", "The special King + Rook move that tucks your King to safety.": "Bogadh speisialta Rí + Caisleáin chun sábháilteachta.",
+      "En Passant": "En Passant", "The sneaky pawn capture everyone thinks is a glitch.": "An ghabháil cheithearnaigh a cheaptar gur fabht é.",
+      "Pawn Promotion": "Ardú Ceithearnaigh", "Reach the far end of the board and turn your pawn into a Queen!": "Sroich an taobh eile agus déan Banríon de!",
+      "🎮 Chess Mini Games": "🎮 Mionchluichí Fichille",
+      "Fast, kid-friendly chess games to build vision, piece moves & board mastery — 100% offline.": "Mionchluichí tapa fichille — 100% as líne.",
+      "🎯 Coord Rush": "🎯 Rith Comhordanáidí", "🎨 Light or Dark?": "🎨 Geal nó Dorcha?", "🐴 Knight's Tour": "🐴 Turas an Ridire", "⭐ Piece Catch": "⭐ Gabh na Réaltaí",
+      "FIND THIS SQUARE": "AIMSIÚ AN CHEARNÓG SEO", "WHAT COLOUR IS THIS SQUARE?": "CÉN DATH ATÁ AR AN gCEARNÓG SEO?",
+      "KNIGHT'S TOUR": "TURAS AN RIDIRE", "⭐ PIECE CATCH (KIDS' MODE)": "⭐ GABH NA RÉALTAÍ (PÁISTÍ)",
+      "Score": "Scór", "Streak": "Sraith", "Time": "Am", "Best": "Is Fearr", "Visited": "Cuairteanna", "Moves Left": "Bogtha Fágtha", "Stars": "Réaltaí",
+      "▶ Start 30s Rush": "▶ Tosaigh 30s", "▶ Start 30s": "▶ Tosaigh 30s", "Chill Mode": "Mód Suaimhneach",
+      "Labels: ON": "Lipéid: AR", "Labels: OFF": "Lipéid: AS", "⇅ White View": "⇅ Radharc Bán", "⇅ Black View": "⇅ Radharc Dubh",
+      "⬜ Light Square": "⬜ Cearnóg Gheal", "⬛ Dark Square": "⬛ Cearnóg Dhorcha",
+      "↻ New Tour": "↻ Turas Nua", "↶ Undo": "↶ Cealaigh",
+      "♛ Queen": "♛ Banríon", "♜ Rook": "♜ Caisleán", "♝ Bishop": "♝ Easpag", "♞ Knight": "♞ Ridire",
+      "Tap the matching square on the board!": "Tapáil an chearnóg cheart ar an gclár!",
+      "Tap any highlighted green dot to jump!": "Tapáil ponc glas chun léim!",
+      "Tap a green dot to jump · Right-click drag to draw arrows!": "Tapáil ponc glas · Deaschliceáil le haghaidh saigheada!",
+      "Tap a highlighted square to grab the ⭐ star!": "Tapáil cearnóg chun an ⭐ réalta a ghabháil!",
+      "👨‍👩‍👧 Parental Controls": "👨‍👩‍👧 Rialuithe Tuismitheoirí",
+      "Enable Parental Controls": "Cumasaigh Rialuithe Tuismitheoirí", "Protect settings with an optional 4-digit Parent PIN": "Cosain socruithe le UAP 4 dhigit",
+      "Parent PIN (4 digits)": "UAP Tuismitheora (4 dhigit)", "No PIN set yet": "Gan UAP fós", "Save PIN": "Sábháil UAP", "Clear PIN": "Glan UAP",
+      "Disable Online Chat": "Díchumasaigh Comhrá", "Disable Online Multiplayer": "Díchumasaigh Il-imreoir Ar Líne",
+      "Kid-Safe Coach Mode": "Cóitseálaí Sábháilte do Pháistí", "Daily Play-Time Limit": "Teorainn Laethúil Ama", "No daily limit": "Gan teorainn", "Off": "As",
+      "Unlock": "Díghlasáil", "Daily Play-Time Limit Reached": "Teorainn Ama an Lae Sroichte", "Unlock (+30 min)": "Díghlasáil (+30 nóim)"
+    },
+    "gd-GB": {
+      "How Pieces Move": "Mar a Ghluaiseas na Pìosan",
+      "The Pawn": "Am Pàn", "Forward 1 square (or 2 on its first move), captures diagonally.": "Air adhart 1 cheàrnag (no 2 an toiseach), glacaidh gu trastanach.",
+      "The Rook": "An Caisteal", "Slides any distance straight up, down, left, or right.": "Sleamhnaichidh e dìreach suas, sìos, clì no deas.",
+      "The Bishop": "An t-Easbaig", "Diagonal sniper — stays on its starting colour forever.": "Fuirichidh e air an aon dath gu bràth.",
+      "The Queen": "A' Bhanrigh", "Rook + Bishop combined — the strongest piece on the board.": "Caisteal + Easbaig còmhla — am pìos as làidire.",
+      "The Knight": "An Ridire", "Moves in an L-shape and is the ONLY piece that can jump!": "Gluaisidh e ann an cumadh L agus leumaidh e thairis!",
+      "The King": "An Rìgh", "Moves 1 square in any direction — protect him at all costs!": "1 cheàrnag ann an taobh sam bith — dìon e!",
+      "Castling": "Caistealachadh", "The special King + Rook move that tucks your King to safety.": "Gluasad sònraichte Rìgh + Caisteil airson sàbhailteachd.",
+      "En Passant": "En Passant", "The sneaky pawn capture everyone thinks is a glitch.": "Glacadh pàin sònraichte nach e mearachd a th' ann.",
+      "Pawn Promotion": "Àrdachadh Pàin", "Reach the far end of the board and turn your pawn into a Queen!": "Ruig an deireadh is tionndaidh gu Bànrigh!",
+      "🎮 Chess Mini Games": "🎮 Meanbh-gheamannan Tàileisg",
+      "Fast, kid-friendly chess games to build vision, piece moves & board mastery — 100% offline.": "Geamannan luatha tàileisg — 100% far-loidhne.",
+      "🎯 Coord Rush": "🎯 Rèis Co-chomharran", "🎨 Light or Dark?": "🎨 Solas no Dorcha?", "🐴 Knight's Tour": "🐴 Turas an Ridire", "⭐ Piece Catch": "⭐ Glac Rionnagan",
+      "FIND THIS SQUARE": "LORG A' CHEÀRNAG SEO", "WHAT COLOUR IS THIS SQUARE?": "DÈ AN DATH A THA AIR A' CHEÀRNAG SEO?",
+      "KNIGHT'S TOUR": "TURAS AN RIDIRE", "⭐ PIECE CATCH (KIDS' MODE)": "⭐ GLAC RIONNAGAN (CLANN)",
+      "Score": "Sgòr", "Streak": "Sreath", "Time": "Ùine", "Best": "As Fheàrr", "Visited": "Tadhail", "Moves Left": "Gluasadan Air Fàgail", "Stars": "Rionnagan",
+      "▶ Start 30s Rush": "▶ Tòisich 30s", "▶ Start 30s": "▶ Tòisich 30s", "Chill Mode": "Modh Sàmhach",
+      "Labels: ON": "Leubailean: AIR", "Labels: OFF": "Leubailean: DHETH", "⇅ White View": "⇅ Sealladh Geal", "⇅ Black View": "⇅ Sealladh Dubh",
+      "⬜ Light Square": "⬜ Ceàrnag Gheal", "⬛ Dark Square": "⬛ Ceàrnag Dhorcha",
+      "↻ New Tour": "↻ Turas Ùr", "↶ Undo": "↶ Neo-dhèan",
+      "♛ Queen": "♛ Bànrigh", "♜ Rook": "♜ Caisteal", "♝ Bishop": "♝ Easbaig", "♞ Knight": "♞ Ridire",
+      "Tap the matching square on the board!": "Briog air a' cheàrnag cheart air a' bhòrd!",
+      "Tap any highlighted green dot to jump!": "Briog air dot uaine airson leum!",
+      "Tap a green dot to jump · Right-click drag to draw arrows!": "Briog air dot uaine · Deas-bhriog airson saighdean!",
+      "Tap a highlighted square to grab the ⭐ star!": "Briog air ceàrnag airson an ⭐ rionnag fhaighinn!",
+      "👨‍👩‍👧 Parental Controls": "👨‍👩‍👧 Smachd Pàrantan",
+      "Enable Parental Controls": "Cuir an comas Smachd Pàrantan", "Protect settings with an optional 4-digit Parent PIN": "Dìon roghainnean le PIN 4-figear",
+      "Parent PIN (4 digits)": "PIN Pàrant (4 figearan)", "No PIN set yet": "Gun PIN fhathast", "Save PIN": "Sàbhail PIN", "Clear PIN": "Glan PIN",
+      "Disable Online Chat": "Cuir às do Chòmhradh", "Disable Online Multiplayer": "Cuir às do Chluich Air-loidhne",
+      "Kid-Safe Coach Mode": "Coidse Sàbhailte do Chloinn", "Daily Play-Time Limit": "Crìoch Ùine Làitheil", "No daily limit": "Gun chrìoch", "Off": "Dheth",
+      "Unlock": "Fuasgail", "Daily Play-Time Limit Reached": "Crìoch Ùine an Latha air a Ruigsinn", "Unlock (+30 min)": "Fuasgail (+30 mion)"
+    },
+    "de-DE": {
+      "How Pieces Move": "Wie die Figuren ziehen",
+      "The Pawn": "Der Bauer", "Forward 1 square (or 2 on its first move), captures diagonally.": "1 Feld vor (beim ersten Zug 2), schlägt diagonal.",
+      "The Rook": "Der Turm", "Slides any distance straight up, down, left, or right.": "Zieht beliebig weit geradeaus, zurück oder seitwärts.",
+      "The Bishop": "Der Läufer", "Diagonal sniper — stays on its starting colour forever.": "Diagonaler Scharfschütze — bleibt immer auf seiner Farbe.",
+      "The Queen": "Die Dame", "Rook + Bishop combined — the strongest piece on the board.": "Turm + Läufer vereint — die stärkste Figur.",
+      "The Knight": "Der Springer", "Moves in an L-shape and is the ONLY piece that can jump!": "Zieht in L-Form und darf als EINZIGE Figur springen!",
+      "The King": "Der König", "Moves 1 square in any direction — protect him at all costs!": "1 Feld in jede Richtung — schütze ihn um jeden Preis!",
+      "Castling": "Rochade", "The special King + Rook move that tucks your King to safety.": "Spezialzug mit König & Turm für mehr Sicherheit.",
+      "En Passant": "En Passant", "The sneaky pawn capture everyone thinks is a glitch.": "Das Schlagen im Vorbeigehen — kein Bug, echte Regel!",
+      "Pawn Promotion": "Bauernumwandlung", "Reach the far end of the board and turn your pawn into a Queen!": "Erreiche die letzte Reihe und verwandle den Bauern in eine Dame!",
+      "🎮 Chess Mini Games": "🎮 Schach-Minispiele",
+      "Fast, kid-friendly chess games to build vision, piece moves & board mastery — 100% offline.": "Schnelle, kinderfreundliche Schachspiele — 100% offline.",
+      "🎯 Coord Rush": "🎯 Koordinaten-Sprint", "🎨 Light or Dark?": "🎨 Hell oder Dunkel?", "🐴 Knight's Tour": "🐴 Springerrundreise", "⭐ Piece Catch": "⭐ Sternenjagd",
+      "FIND THIS SQUARE": "FINDE DIESES FELD", "WHAT COLOUR IS THIS SQUARE?": "WELCHE FARBE HAT DIESES FELD?",
+      "KNIGHT'S TOUR": "SPRINGERRUNDREISE", "⭐ PIECE CATCH (KIDS' MODE)": "⭐ STERNENJAGD (KINDERMODUS)",
+      "Score": "Punkte", "Streak": "Serie", "Time": "Zeit", "Best": "Rekord", "Visited": "Besucht", "Moves Left": "Züge frei", "Stars": "Sterne",
+      "▶ Start 30s Rush": "▶ 30s starten", "▶ Start 30s": "▶ 30s starten", "Chill Mode": "Entspannt",
+      "Labels: ON": "Beschriftung: AN", "Labels: OFF": "Beschriftung: AUS", "⇅ White View": "⇅ Weiß-Ansicht", "⇅ Black View": "⇅ Schwarz-Ansicht",
+      "⬜ Light Square": "⬜ Helles Feld", "⬛ Dark Square": "⬛ Dunkles Feld",
+      "↻ New Tour": "↻ Neue Tour", "↶ Undo": "↶ Zurück",
+      "♛ Queen": "♛ Dame", "♜ Rook": "♜ Turm", "♝ Bishop": "♝ Läufer", "♞ Knight": "♞ Springer",
+      "Tap the matching square on the board!": "Tippe das passende Feld auf dem Brett an!",
+      "Tap any highlighted green dot to jump!": "Tippe auf einen grünen Punkt, um zu springen!",
+      "Tap a green dot to jump · Right-click drag to draw arrows!": "Grüner Punkt = Sprung · Rechtsklick = Pfeile zeichnen!",
+      "Tap a highlighted square to grab the ⭐ star!": "Tippe ein markiertes Feld an, um den ⭐ zu fangen!",
+      "Jump in an L-shape and visit as many unique squares as you can without landing twice!": "Springe in L-Form und besuche möglichst viele Felder ohne Wiederholung!",
+      "Pick a piece and capture as many shiny ⭐ stars as you can using legal moves!": "Wähle eine Figur und sammle mit legalen Zügen so viele ⭐ wie möglich!",
+      "👨‍👩‍👧 Parental Controls": "👨‍👩‍👧 Kindersicherung",
+      "Enable Parental Controls": "Kindersicherung aktivieren", "Protect settings with an optional 4-digit Parent PIN": "Einstellungen mit optionaler 4-stelliger PIN schützen",
+      "Parent PIN (4 digits)": "Eltern-PIN (4 Ziffern)", "No PIN set yet": "Noch keine PIN gesetzt", "Save PIN": "PIN speichern", "Clear PIN": "PIN löschen",
+      "Disable Online Chat": "Online-Chat deaktivieren", "Hides multiplayer chat logs and message input": "Blendet Chatverlauf und Eingabefeld aus",
+      "Disable Online Multiplayer": "Online-Mehrspieler deaktivieren", "Keeps play limited to Bots, Pass & Play, Puzzles, Learn & Mini Games": "Beschränkt auf Bots, Zu zweit, Aufgaben, Lernen & Minispiele",
+      "Kid-Safe Coach Mode": "Kinderfreundlicher Coach", "Locks coaching to gentle Paper lines for younger players": "Setzt den Coach auf den freundlichen Paper-Modus",
+      "Daily Play-Time Limit": "Tägliches Zeitlimit", "No daily limit": "Kein Limit", "Off": "Aus",
+      "🔒 Parental Controls are locked. Enter Parent PIN to change settings.": "🔒 Kindersicherung gesperrt. Gib die Eltern-PIN ein.",
+      "Unlock": "Entsperren", "Daily Play-Time Limit Reached": "Tageslimit erreicht",
+      "Time for a break! Come back tomorrow or ask a parent to unlock with the Parent PIN.": "Zeit für eine Pause! Komm morgen wieder oder frag nach der Eltern-PIN.",
+      "Unlock (+30 min)": "Entsperren (+30 Min.)"
+    },
+    "fil-PH": {
+      "How Pieces Move": "Paano Gumalaw ang mga Piyesa",
+      "The Pawn": "Ang Pawn", "Forward 1 square (or 2 on its first move), captures diagonally.": "1 parisukat pasulong (o 2 sa unang tira), kumakain nang pahilis.",
+      "The Rook": "Ang Rook", "Slides any distance straight up, down, left, or right.": "Dumudulas nang diretso pataas, pababa, pakaliwa, o pakanan.",
+      "The Bishop": "Ang Bishop", "Diagonal sniper — stays on its starting colour forever.": "Dumudulas nang pahilis — habambuhay sa sariling kulay.",
+      "The Queen": "Ang Queen", "Rook + Bishop combined — the strongest piece on the board.": "Rook + Bishop na pinagsama — pinakamalakas na piyesa.",
+      "The Knight": "Ang Knight", "Moves in an L-shape and is the ONLY piece that can jump!": "Gumagalaw nang L-shape at TANGING piyesang nakakatalon!",
+      "The King": "Ang King", "Moves 1 square in any direction — protect him at all costs!": "1 parisukat kahit saang direksyon — protektahan siya!",
+      "Castling": "Castling", "The special King + Rook move that tucks your King to safety.": "Espesyal na galaw ng Hari + Rook para sa kaligtasan.",
+      "En Passant": "En Passant", "The sneaky pawn capture everyone thinks is a glitch.": "Ang kakaibang huli ng pawn na akala ng iba ay daya.",
+      "Pawn Promotion": "Promosyon ng Pawn", "Reach the far end of the board and turn your pawn into a Queen!": "Abutin ang dulo ng board at gawing Queen ang pawn mo!",
+      "🎮 Chess Mini Games": "🎮 Mga Mini Game sa Ahedres",
+      "Fast, kid-friendly chess games to build vision, piece moves & board mastery — 100% offline.": "Mabilis at pambatang larong ahedres — 100% offline.",
+      "🎯 Coord Rush": "🎯 Coord Rush", "🎨 Light or Dark?": "🎨 Maliwanag o Madilim?", "🐴 Knight's Tour": "🐴 Lakbay ng Kabayo", "⭐ Piece Catch": "⭐ Huli ng Bituin",
+      "FIND THIS SQUARE": "HANAPIN ANG PARISUKAT", "WHAT COLOUR IS THIS SQUARE?": "ANONG KULAY ANG PARISUKAT NA ITO?",
+      "KNIGHT'S TOUR": "LAKBAY NG KABAYO", "⭐ PIECE CATCH (KIDS' MODE)": "⭐ HULI NG BITUIN (PAMBATA)",
+      "Score": "Puntos", "Streak": "Sunod-sunod", "Time": "Oras", "Best": "Pinakamataas", "Visited": "Napuntahan", "Moves Left": "Natitirang Tira", "Stars": "Mga Bituin",
+      "▶ Start 30s Rush": "▶ Simulan 30s", "▶ Start 30s": "▶ Simulan 30s", "Chill Mode": "Relax Mode",
+      "Labels: ON": "Label: BUKAS", "Labels: OFF": "Label: SARADO", "⇅ White View": "⇅ Tingin ng Puti", "⇅ Black View": "⇅ Tingin ng Itim",
+      "⬜ Light Square": "⬜ Maliwanag", "⬛ Dark Square": "⬛ Madilim",
+      "↻ New Tour": "↻ Bagong Lakbay", "↶ Undo": "↶ I-undo",
+      "♛ Queen": "♛ Queen", "♜ Rook": "♜ Rook", "♝ Bishop": "♝ Bishop", "♞ Knight": "♞ Knight",
+      "Tap the matching square on the board!": "Pindutin ang tamang parisukat sa board!",
+      "Tap any highlighted green dot to jump!": "Pindutin ang berdeng tuldok para tumalon!",
+      "Tap a green dot to jump · Right-click drag to draw arrows!": "Pindutin ang berdeng tuldok · Right-click para mag-drawing ng palaso!",
+      "Tap a highlighted square to grab the ⭐ star!": "Pindutin ang parisukat para kunin ang ⭐ bituin!",
+      "Jump in an L-shape and visit as many unique squares as you can without landing twice!": "Tumalon nang L-shape at puntahan ang maraming parisukat nang walang ulit!",
+      "Pick a piece and capture as many shiny ⭐ stars as you can using legal moves!": "Pumili ng piyesa at kunin ang maraming ⭐ bituin gamit ang legal na tira!",
+      "👨‍👩‍👧 Parental Controls": "👨‍👩‍👧 Kontrol ng Magulang",
+      "Enable Parental Controls": "I-on ang Kontrol ng Magulang", "Protect settings with an optional 4-digit Parent PIN": "Protektahan ang settings gamit ang 4-digit na PIN",
+      "Parent PIN (4 digits)": "PIN ng Magulang (4 na numero)", "No PIN set yet": "Wala pang PIN", "Save PIN": "I-save ang PIN", "Clear PIN": "Alisin ang PIN",
+      "Disable Online Chat": "I-off ang Online Chat", "Hides multiplayer chat logs and message input": "Itinatago ang chat at message box sa online",
+      "Disable Online Multiplayer": "I-off ang Online Multiplayer", "Keeps play limited to Bots, Pass & Play, Puzzles, Learn & Mini Games": "Para sa Bots, Pass & Play, Palaisipan, Aral at Mini Games lang",
+      "Kid-Safe Coach Mode": "Pambatang Coach Mode", "Locks coaching to gentle Paper lines for younger players": "Nililimitahan sa mabait na Paper coach",
+      "Daily Play-Time Limit": "Limitasyon sa Oras Bawat Araw", "No daily limit": "Walang limitasyon", "Off": "Naka-off",
+      "🔒 Parental Controls are locked. Enter Parent PIN to change settings.": "🔒 Naka-lock ang Kontrol ng Magulang. Ilagay ang PIN.",
+      "Unlock": "Buksan", "Daily Play-Time Limit Reached": "Naabot na ang Limitasyon Ngayong Araw",
+      "Time for a break! Come back tomorrow or ask a parent to unlock with the Parent PIN.": "Pahinga muna! Bumalik bukas o magpatulong sa magulang para buksan.",
+      "Unlock (+30 min)": "Buksan (+30 min)"
+    }
+  };
+  for (const [lang, extra] of Object.entries(UNIVERSAL_UI_PACK)) {
+    if (PHRASES[lang]) Object.assign(PHRASES[lang], extra);
+  }
+
   // Regex pattern translators for dynamic counters/status text
   const PATTERNS = {
     "es-ES": [
@@ -1164,7 +1658,8 @@
       [/^(\d+)\s+Unsolved Mistakes$/i, "$1 errores sin resolver"],
       [/^(\d+)\s+playable lessons$/i, "$1 lecciones jugables"],
       [/^All\s+(\d+)\s+lessons completed!$/i, "¡Las $1 lecciones completadas!"],
-      [/^(\d+)\s+Day Streak$/i, "Racha de $1 días"]
+      [/^(\d+)\s+Day Streak$/i, "Racha de $1 días"],
+      [/^Show more games\s*\((\d+)\s+left\)$/i, "Mostrar más partidas ($1 restantes)"]
     ],
     "uz-UZ": [
       [/^✓\s*Done$/, "✓ Tayyor"],
@@ -1184,7 +1679,8 @@
       [/^(\d+)\s+Unsolved Mistakes$/i, "$1 ta yechilmagan xato"],
       [/^(\d+)\s+playable lessons$/i, "$1 ta interaktiv dars"],
       [/^All\s+(\d+)\s+lessons completed!$/i, "Barcha $1 ta dars yakunlandi!"],
-      [/^(\d+)\s+Day Streak$/i, "$1 kunlik seriya"]
+      [/^(\d+)\s+Day Streak$/i, "$1 kunlik seriya"],
+      [/^Show more games\s*\((\d+)\s+left\)$/i, "Yana oʻyinlarni koʻrsatish ($1 qoldi)"]
     ],
     "ga-IE": [
       [/^✓\s*Done$/, "✓ Déanta"],
@@ -1203,7 +1699,8 @@
       [/^(\d+)\s+Unsolved Mistakes$/i, "$1 botún gan réiteach"],
       [/^(\d+)\s+playable lessons$/i, "$1 ceacht inimirthe"],
       [/^All\s+(\d+)\s+lessons completed!$/i, "Gach ceacht ($1) críochnaithe!"],
-      [/^(\d+)\s+Day Streak$/i, "Sraith $1 lá"]
+      [/^(\d+)\s+Day Streak$/i, "Sraith $1 lá"],
+      [/^Show more games\s*\((\d+)\s+left\)$/i, "Taispeáin tuilleadh cluichí ($1 fágtha)"]
     ],
     "gd-GB": [
       [/^✓\s*Done$/, "✓ Deiseil"],
@@ -1222,7 +1719,48 @@
       [/^(\d+)\s+Unsolved Mistakes$/i, "$1 mearachdan gun fuasgladh"],
       [/^(\d+)\s+playable lessons$/i, "$1 leasanan cluich"],
       [/^All\s+(\d+)\s+lessons completed!$/i, "A h-uile $1 leasan coileanta!"],
-      [/^(\d+)\s+Day Streak$/i, "Sreath $1 latha"]
+      [/^(\d+)\s+Day Streak$/i, "Sreath $1 latha"],
+      [/^Show more games\s*\((\d+)\s+left\)$/i, "Seall barrachd gheamannan ($1 air fhàgail)"]
+    ],
+    "de-DE": [
+      [/^✓\s*Done$/, "✓ Fertig"],
+      [/^✓\s*Completed$/, "✓ Abgeschlossen"],
+      [/^(\d+)\s+steps?$/i, "$1 Schritte"],
+      [/^Step\s+(\d+)\s*\/\s*(\d+)$/i, "Schritt $1 / $2"],
+      [/^Next Line\s*\(([^)]+)\)\s*→$/i, "Nächste Variante ($1) →"],
+      [/^Your turn\s*\(White\)$/i, "Dein Zug (Weiß)"],
+      [/^Your turn\s*\(Black\)$/i, "Dein Zug (Schwarz)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Demonstrating…$/i, "$1Schritt $2 / $3 · Zeige Zug…"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(White\)$/i, "$1Schritt $2 / $3 · Dein Zug (Weiß)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(Black\)$/i, "$1Schritt $2 / $3 · Dein Zug (Schwarz)"],
+      [/^(.+?)\s+Complete!\s*·\s*(\d+)\s+more lines?$/i, "$1 fertig! · $2 weitere Varianten"],
+      [/^Up next:\s*(.+)$/i, "Als Nächstes: $1"],
+      [/^Welcome back,\s*(.+?)!$/i, "Willkommen zurück, $1!"],
+      [/^(\d+)\s+Unsolved Mistakes$/i, "$1 ungelöste Fehler"],
+      [/^(\d+)\s+playable lessons$/i, "$1 spielbare Lektionen"],
+      [/^All\s+(\d+)\s+lessons completed!$/i, "Alle $1 Lektionen abgeschlossen!"],
+      [/^(\d+)\s+Day Streak$/i, "$1 Tage Serie"],
+      [/^Show more games\s*\((\d+)\s+left\)$/i, "Mehr Partien anzeigen ($1 übrig)"]
+    ],
+    "fil-PH": [
+      [/^✓\s*Done$/, "✓ Tapos"],
+      [/^✓\s*Completed$/, "✓ Kumpleto"],
+      [/^(\d+)\s+steps?$/i, "$1 hakbang"],
+      [/^Step\s+(\d+)\s*\/\s*(\d+)$/i, "Hakbang $1 / $2"],
+      [/^Next Line\s*\(([^)]+)\)\s*→$/i, "Susunod na linya ($1) →"],
+      [/^Your turn\s*\(White\)$/i, "Tira mo (Puti)"],
+      [/^Your turn\s*\(Black\)$/i, "Tira mo (Itim)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Demonstrating…$/i, "$1Hakbang $2 / $3 · Ipinapakita…"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(White\)$/i, "$1Hakbang $2 / $3 · Tira mo (Puti)"],
+      [/^(.*?)Step\s+(\d+)\s*\/\s*(\d+)\s*·\s*Your turn\s*\(Black\)$/i, "$1Hakbang $2 / $3 · Tira mo (Itim)"],
+      [/^(.+?)\s+Complete!\s*·\s*(\d+)\s+more lines?$/i, "$1 tapos na! · $2 linya pa"],
+      [/^Up next:\s*(.+)$/i, "Susunod: $1"],
+      [/^Welcome back,\s*(.+?)!$/i, "Maligayang pagbabalik, $1!"],
+      [/^(\d+)\s+Unsolved Mistakes$/i, "$1 mali na di pa nalulutas"],
+      [/^(\d+)\s+playable lessons$/i, "$1 nalalarong aralin"],
+      [/^All\s+(\d+)\s+lessons completed!$/i, "Tapos na lahat ng $1 aralin!"],
+      [/^(\d+)\s+Day Streak$/i, "$1 araw na sunod-sunod"],
+      [/^Show more games\s*\((\d+)\s+left\)$/i, "Magpakita pa ng laro ($1 natitira)"]
     ]
   };
 
@@ -1352,6 +1890,8 @@
     else if (lang === "uz-UZ") document.title = "PaperChess — Tahlil · PaperPurr Studios";
     else if (lang === "ga-IE") document.title = "PaperChess — Anailís · PaperPurr Studios";
     else if (lang === "gd-GB") document.title = "PaperChess — Mion-sgrùdadh · PaperPurr Studios";
+    else if (lang === "de-DE") document.title = "PaperChess — Analysieren · PaperPurr Studios";
+    else if (lang === "fil-PH") document.title = "PaperChess — Suriin · PaperPurr Studios";
     else document.title = "PaperChess — Analyse · PaperPurr Studios";
 
     listeners.forEach(fn => { try { fn(lang); } catch {} });
@@ -1376,6 +1916,8 @@
     if (curLang === "uz-UZ") return `<b>${san}</b> — <b>${lbl}</b>`;
     if (curLang === "ga-IE") return `Is <b>${lbl}</b> é <b>${san}</b>`;
     if (curLang === "gd-GB") return `Is e <b>${lbl}</b> a th' ann an <b>${san}</b>`;
+    if (curLang === "de-DE") return `<b>${san}</b> ist <b>${lbl}</b>`;
+    if (curLang === "fil-PH") return `Ang <b>${san}</b> ay <b>${lbl}</b>`;
     return null;
   }
 
@@ -1424,6 +1966,18 @@
         shrimp: isAuto ? `Mìau! Faic <b>${san}</b>.` : `Mìau! Cluich <b>${san}</b>!`,
         levy:   isAuto ? `Seall air <b>${san}</b>!` : `BOOM! Cluich <b>${san}</b>!`,
         maggy:  isAuto ? `Gluasad glan: <b>${san}</b>.` : `An seo: <b>${san}</b>.`
+      },
+      "de-DE": {
+        paper:  isAuto ? `Schau dir <b>${san}</b> an.` : `Spiele <b>${san}</b>.`,
+        shrimp: isAuto ? `Miau! Sieh dir <b>${san}</b> an.` : `Miau! Spiele <b>${san}</b>!`,
+        levy:   isAuto ? `Achte auf <b>${san}</b>!` : `BOOM! Spiele <b>${san}</b>!`,
+        maggy:  isAuto ? `Klarer Zug: <b>${san}</b>.` : `Hier passt <b>${san}</b>.`
+      },
+      "fil-PH": {
+        paper:  isAuto ? `Tingnan ang <b>${san}</b>.` : `Itira ang <b>${san}</b>.`,
+        shrimp: isAuto ? `Meow! Tingnan ang <b>${san}</b>.` : `Meow! Itira ang <b>${san}</b>!`,
+        levy:   isAuto ? `Pansinin ang <b>${san}</b>!` : `BOOM! Itira ang <b>${san}</b>!`,
+        maggy:  isAuto ? `Malinaw na tira: <b>${san}</b>.` : `Dito: <b>${san}</b>.`
       }
     };
     return (STEP_VOICE[curLang] && STEP_VOICE[curLang][cid]) || null;
@@ -1455,6 +2009,18 @@
         shrimp: nextLineName ? `PRRR! <b>${lineName}</b> deiseil! A-nis <b>${nextLineName}</b>!` : `PRRR! <b>${lineName}</b> deiseil!`,
         levy:   nextLineName ? `BOOM! <b>${lineName}</b> deiseil! Air adhart gu <b>${nextLineName}</b>!` : `BOOM! <b>${lineName}</b> deiseil!`,
         maggy:  nextLineName ? `Math gu leòr: <b>${lineName}</b>. A-nis <b>${nextLineName}</b>.` : `Math gu leòr. <b>${lineName}</b> deiseil.`
+      },
+      "de-DE": {
+        paper:  nextLineName ? `<b>${lineName}</b> fertig! Klicke <b>Nächste Variante →</b> für <b>${nextLineName}</b>.` : `Gut gemacht! <b>${lineName}</b> abgeschlossen.`,
+        shrimp: nextLineName ? `PRRR! <b>${lineName}</b> fertig! Weiter mit <b>${nextLineName}</b>!` : `PRRR! <b>${lineName}</b> geschafft!`,
+        levy:   nextLineName ? `BOOM! <b>${lineName}</b> zerlegt! Nächste: <b>${nextLineName}</b>!` : `BOOM! <b>${lineName}</b> erledigt!`,
+        maggy:  nextLineName ? `Sauber: <b>${lineName}</b>. Jetzt <b>${nextLineName}</b>.` : `Gut. <b>${lineName}</b> abgeschlossen.`
+      },
+      "fil-PH": {
+        paper:  nextLineName ? `Tapos na ang <b>${lineName}</b>! Pindutin ang <b>Susunod na linya →</b> para sa <b>${nextLineName}</b>.` : `Magaling! Natapos mo ang <b>${lineName}</b>.`,
+        shrimp: nextLineName ? `PRRR! Tapos na ang <b>${lineName}</b>! Sunod: <b>${nextLineName}</b>!` : `PRRR! Tapos na ang <b>${lineName}</b>!`,
+        levy:   nextLineName ? `BOOM! Wasak ang <b>${lineName}</b>! Sunod: <b>${nextLineName}</b>!` : `BOOM! Tapos ang <b>${lineName}</b>!`,
+        maggy:  nextLineName ? `Ayos: <b>${lineName}</b>. Ngayon <b>${nextLineName}</b>.` : `Ayos. Tapos na ang <b>${lineName}</b>.`
       }
     };
     return (DONE_VOICE[curLang] && DONE_VOICE[curLang][cid]) || null;
@@ -1477,11 +2043,13 @@
     const box = document.getElementById("langSvgPicker");
     if (!box) return;
     const items = [
-      ["en-GB", "GB",     "English (UK)"],
-      ["es-ES", "ES",     "Español"],
-      ["uz-UZ", "UZ",     "Oʻzbekcha"],
-      ["ga-IE", "IE",     "Gaeilge"],
-      ["gd-GB", "GB-SCT", "Gàidhlig"]
+      ["en-GB",  "GB",     "English (UK)"],
+      ["es-ES",  "ES",     "Español"],
+      ["uz-UZ",  "UZ",     "Oʻzbekcha"],
+      ["ga-IE",  "IE",     "Gaeilge"],
+      ["gd-GB",  "GB-SCT", "Gàidhlig"],
+      ["de-DE",  "DE",     "Deutsch"],
+      ["fil-PH", "PH",     "Filipino"]
     ];
     const flagFn = window.PaperChessFlags?.getFlagSvg;
     box.innerHTML = items.map(([code, fcode, label]) =>
