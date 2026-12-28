@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PaperChess</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 270px;
+    background: #181512;
+    color: #f3f0ec;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 14px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 11px;
+    margin-bottom: 11px;
+    border-bottom: 1px solid #2e2924;
+  }
+  .logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid rgba(129, 182, 76, 0.4);
+  }
+  .title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+  .title span { color: #81b64c; }
+  .sub { font-size: 10px; color: #9c958c; font-weight: 600; }
+  .cta {
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, #81b64c 0%, #6a9d3a 100%);
+    box-shadow: 0 3px 0 #4d7826;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .cta:hover { filter: brightness(1.07); }
+  .cta:active { transform: translateY(2px); box-shadow: 0 1px 0 #4d7826; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .btn {
+    border: 1px solid #2e2924;
+    background: #231f1a;
+    color: #e8e3dc;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .btn:hover { border-color: rgba(129, 182, 76, 0.6); background: #2b2620; }
+  .status {
+    margin-top: 9px;
+    font-size: 10.5px;
+    color: #9c958c;
+    text-align: center;
+    min-height: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="head">
+    <img class="logo" src="icon-192.png" alt="PaperChess" />
+    <div>
+      <div class="title">Paper<span>Chess</span></div>
+      <div class="sub">SF19 Lite · $0.00 Forever</div>
+    </div>
+  </div>
+
+  <button type="button" class="cta" id="btnAnalyseTab">⚡ Analyse Current Game</button>
+
+  <div class="grid">
+    <button type="button" class="btn" data-url="/home">🏠 Home</button>
+    <button type="button" class="btn" data-url="/puzzles">🧩 Puzzles</button>
+    <button type="button" class="btn" data-url="/chess">🧱 Builder</button>
+    <button type="button" class="btn" data-url="/download">⬇ Download</button>
+  </div>
+
+  <div class="status" id="status">Zero ads · Zero paywalls</div>
+  <script src="popup.js"></script>
+</body>
+</html>

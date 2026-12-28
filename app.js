@@ -16978,6 +16978,23 @@
     const profParam = params.get("profile");
     const routeView = getViewFromPath(location.pathname);
 
+    // Handle 1-click PGN passed from the PaperChess browser extension (#ext_pgn=...)
+    const extHash = String(location.hash || "");
+    if (extHash.startsWith("#ext_pgn=")) {
+      try {
+        const extPgn = decodeURIComponent(extHash.slice("#ext_pgn=".length));
+        if (extPgn.trim()) {
+          switchView("analyze", { replace: true });
+          const pgnEl = document.getElementById("pgnInput");
+          if (pgnEl) pgnEl.value = extPgn;
+          await loadAndAnalyze(extPgn, null);
+          goToPly(0, false, false);
+          HomeApp.render();
+          return;
+        }
+      } catch {}
+    }
+
     if (sharedId) {
       const ok = await SavedAnalyses.loadById(sharedId);
       if (ok) {
