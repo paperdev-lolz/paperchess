@@ -3533,6 +3533,7 @@
     updateBanner(move);
     renderTopLines(move);
     renderSparkline();
+    window.OpeningExplorer?.update?.(stateToFen(state));
 
     document.getElementById("moveCounter").textContent = `Move ${currentPly} / ${game.moves.length}`;
     document.querySelectorAll(".move-btn").forEach(btn => {
@@ -17195,6 +17196,88 @@
     return { render };
   })();
   window.MiniGamesApp = MiniGamesApp;
+
+  // ── Season 6.2: Live Lichess / Masters Opening Explorer (Millions of Games, $0.00!) ──
+  const OpeningExplorer = (() => {
+    let db = "masters"; // "masters" | "lichess"
+    let lastFen = "";
+    let timer = null;
+    const cache = new Map(); // `${db}|${fen}` -> data
+
+    const fmtN = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : (n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n));
+
+    function renderData(data) {
+      const body = document.getElementById("explorerBody");
+      const cnt = document.getElementById("explorerCount");
+      if (!body) return;
+      const tot = (data.white || 0) + (data.draws || 0) + (data.black || 0);
+      if (cnt) cnt.textContent = tot ? `· ${fmtN(tot)} games` : "";
+      const moves = (data.moves || []).slice(0, 6);
+      if (!moves.length) {
+        body.innerHTML = `<div class="pv-empty">Out of ${db === "masters" ? "master" : "Lichess"} book — check our 500 local games in Chess Hub!</div>`;
+        return;
+      }
+      body.innerHTML = moves.map(m => {
+        const g = (m.white || 0) + (m.draws || 0) + (m.black || 0);
+        const wp = g ? (m.white / g) * 100 : 0;
+        const dp = g ? (m.draws / g) * 100 : 0;
+        const bp = g ? (m.black / g) * 100 : 0;
+        return `
+          <div class="exp-row" title="White ${wp.toFixed(0)}% · Draw ${dp.toFixed(0)}% · Black ${bp.toFixed(0)}%">
+            <span class="exp-san">${m.san}</span>
+            <span class="exp-games">${fmtN(g)}</span>
+            <div class="exp-bar">
+              <span class="exp-w" style="width:${wp.toFixed(1)}%"></span>
+              <span class="exp-d" style="width:${dp.toFixed(1)}%"></span>
+              <span class="exp-b" style="width:${bp.toFixed(1)}%"></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function fetchExplorer(fen) {
+      const body = document.getElementById("explorerBody");
+      if (!body) return;
+      if (window.NetStatus?.isOffline?.()) {
+        const cnt = document.getElementById("explorerCount");
+        if (cnt) cnt.textContent = "· Offline";
+        body.innerHTML = `<div class="pv-empty">Offline — using local 500 Historic Games &amp; 351 Opening Lines.</div>`;
+        return;
+      }
+      const key = `${db}|${fen}`;
+      if (cache.has(key)) { renderData(cache.get(key)); return; }
+      body.innerHTML = `<div class="pv-empty">Loading ${db === "masters" ? "Masters" : "Lichess"} database…</div>`;
+      try {
+        const base = db === "masters" ? "https://explorer.lichess.ovh/masters" : "https://explorer.lichess.ovh/lichess";
+        const res = await fetch(`${base}?fen=${encodeURIComponent(fen)}&moves=6&topGames=0`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        cache.set(key, data);
+        if (lastFen === fen) renderData(data);
+      } catch {
+        body.innerHTML = `<div class="pv-empty">Explorer unavailable right now — local 500-game book active!</div>`;
+      }
+    }
+
+    function update(fen) {
+      if (!fen) return;
+      lastFen = fen;
+      clearTimeout(timer);
+      timer = setTimeout(() => fetchExplorer(fen), 180);
+    }
+
+    document.querySelectorAll("[data-expdb]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        db = btn.dataset.expdb || "masters";
+        document.querySelectorAll("[data-expdb]").forEach(b => b.classList.toggle("active", b === btn));
+        if (lastFen) fetchExplorer(lastFen);
+      });
+    });
+
+    return { update };
+  })();
+  window.OpeningExplorer = OpeningExplorer;
 
   // ── Season 6.1: Live Internet Status Monitor & Offline Feature Lock ──
   const NetStatus = (() => {
