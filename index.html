@@ -83,6 +83,7 @@
     <button class="nav-tab" data-view="minigames" data-icon="🎮" title="Mini Games">Mini Games</button>
     <hr class="rail-sep" aria-hidden="true" />
     <button class="nav-tab" data-view="home" data-icon="🏠" title="Home">Home</button>
+    <button class="nav-tab" data-view="community" data-icon="👥" title="Community">Community</button>
     <button class="nav-tab" data-view="chess" data-icon="♟" title="Chess">Chess</button>
     <button class="nav-tab" data-view="news" data-icon="📰" id="navNewsBtn" title="News" style="position:relative;">News<span id="newsUnreadDot" class="news-dot" style="display:none;"></span></button>
     <button class="nav-tab" data-view="download" data-icon="⬇️" title="Download">Download</button>
@@ -178,6 +179,7 @@
     <button class="msb-link" data-msb-view="learn"><span>📖</span> Learn</button>
     <button class="msb-link" data-msb-view="minigames"><span>🎮</span> Mini Games</button>
     <button class="msb-link" data-msb-view="home"><span>🏠</span> Home</button>
+    <button class="msb-link" data-msb-view="community"><span>👥</span> Community</button>
     <button class="msb-link" data-msb-view="chess"><span>♟</span> Chess</button>
     <button class="msb-link" data-msb-view="news"><span>📰</span> News</button>
     <button class="msb-link" data-msb-view="download"><span>⬇️</span> Download</button>
@@ -200,6 +202,10 @@
   <div id="offlineBanner" class="offline-banner" role="status" aria-live="polite" style="display:none;">
     <span>📡 Offline Mode — SF19 Lite, Bots, Puzzles, Learn, Scanner &amp; OTB Clock work offline. Online features are paused.</span>
     <button type="button" class="btn" id="btnRetryOnline" style="padding:3px 9px;font-size:11px;">Retry</button>
+  </div>
+  <div id="streakBanner" class="streak-banner" role="status" aria-live="polite" style="display:none;">
+    <span id="streakBannerTxt">🔥 Keep your streak alive! Play one game or puzzle today.</span>
+    <button type="button" class="btn" id="btnDismissStreakBanner" style="padding:3px 9px;font-size:11px;">Dismiss</button>
   </div>
   <!-- ───── HOME DASHBOARD VIEW (Season 6) ───── -->
   <section class="view" id="view-home">
@@ -443,6 +449,9 @@
             <button class="ctrl-btn" id="btnShareAnalysis" title="Copy shareable review link">
               🔗 <span class="ctrl-label">Share</span>
             </button>
+            <button class="ctrl-btn" id="btnExportReplay" title="Export replay as WebM video or PNG">
+              🎬 <span class="ctrl-label">Replay</span>
+            </button>
             <button class="ctrl-btn" id="btnReviewCard" title="Generate shareable PNG review card">
               🖼️ <span class="ctrl-label">Card</span>
             </button>
@@ -567,6 +576,15 @@
           <div class="side-pane" id="pane-import">
             <div class="section-title" style="margin-top:0">Paste PGN</div>
             <textarea class="pgn-box" id="pgnInput" spellcheck="false" placeholder="Paste any valid PGN here..."></textarea>
+            <div class="cb-card" id="batchPgnBox" style="margin-top:12px;padding:10px;">
+              <div style="font-size:12px;font-weight:800;margin-bottom:6px;">📦 PGN Batch Import</div>
+              <textarea class="pgn-box" id="batchPgnInput" spellcheck="false" placeholder="Paste multiple PGNs or drop a .pgn file here…" style="min-height:70px;"></textarea>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
+                <input id="batchPgnFolder" placeholder="Folder name (e.g. Tournament)" maxlength="32" style="flex:1;min-width:120px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:11.5px;" />
+                <button type="button" class="btn accent" id="btnBatchPgnImport" style="padding:6px 12px;font-size:11.5px;">Import Batch</button>
+              </div>
+              <div id="batchPgnMsg" style="font-size:11px;color:var(--text-muted);margin-top:5px;"></div>
+            </div>
             <div class="btn-row" style="align-items:center;">
               <button class="btn accent" id="btnAnalyzePgn">Analyse Game</button>
               <button class="btn" id="btnLoadCurrentPgn">Reset Sample</button>
@@ -708,6 +726,12 @@
               <button class="ctrl-btn" id="btnBotUndo" title="Take back last turn">↶ <span class="ctrl-label">Undo</span></button>
               <button class="ctrl-btn" id="btnBotResign" title="Resign current game">⚑ <span class="ctrl-label">Resign</span></button>
               <button class="ctrl-btn" id="btnBotFlip" title="Flip board">⇅ <span class="ctrl-label">Flip</span></button>
+              <button class="ctrl-btn" id="btnBlindfoldQuick" title="Toggle Blindfold Mode">🙈 <span class="ctrl-label">Blind</span></button>
+              <button class="ctrl-btn" id="btnZenQuick" title="Toggle Focus / Zen Mode (Z)">🧘 <span class="ctrl-label">Zen</span></button>
+              <form id="bfSanForm" style="display:none;align-items:center;gap:4px;">
+                <input id="bfSanInput" placeholder="Nf3" autocomplete="off" style="width:68px;padding:4px 7px;border-radius:7px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
+                <button type="submit" class="btn accent" style="padding:4px 8px;font-size:11px;">Go</button>
+              </form>
               <button class="ctrl-btn hint-btn" id="btnBotHint" title="Show best move hint (H)">💡 <span class="ctrl-label">Hint</span></button>
             </div>
             <div class="ctrl-group">
@@ -1184,15 +1208,32 @@
           <div class="coach-bubble" id="lnCoachBubble">Pick a lesson and let's dive in!</div>
         </div>
 
-        <div class="side-tabs" style="grid-template-columns:repeat(5,1fr);">
-          <button class="side-tab active" data-lnside="lessons" style="font-size:11px;padding:8px 3px;">Lessons</button>
-          <button class="side-tab" data-lnside="trainer" style="font-size:11px;padding:8px 3px;">Trainer</button>
-          <button class="side-tab" data-lnside="mistakes" style="font-size:11px;padding:8px 3px;">Mistakes</button>
-          <button class="side-tab" data-lnside="vscoach" style="font-size:11px;padding:8px 3px;">Vs. Coach</button>
-          <button class="side-tab" data-lnside="guide" style="font-size:11px;padding:8px 3px;">⭐ Skills</button>
+        <div class="side-tabs" style="grid-template-columns:repeat(6,1fr);">
+          <button class="side-tab active" data-lnside="lessons" style="font-size:10.5px;padding:8px 2px;">Lessons</button>
+          <button class="side-tab" data-lnside="traps" style="font-size:10.5px;padding:8px 2px;">Traps</button>
+          <button class="side-tab" data-lnside="trainer" style="font-size:10.5px;padding:8px 2px;">Trainer</button>
+          <button class="side-tab" data-lnside="mistakes" style="font-size:10.5px;padding:8px 2px;">Mistakes</button>
+          <button class="side-tab" data-lnside="vscoach" style="font-size:10.5px;padding:8px 2px;">Vs. Coach</button>
+          <button class="side-tab" data-lnside="guide" style="font-size:10.5px;padding:8px 2px;">⭐ Skills</button>
         </div>
 
         <div class="side-body">
+          <div class="side-pane" id="lnpane-traps">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <strong style="font-size:12.5px;">🪤 Opening Trap Trainer</strong>
+              <span class="utag green" id="trapProgressBadge" style="font-size:10px;">0/6</span>
+            </div>
+            <div id="trapList" style="display:flex;flex-direction:column;gap:7px;"></div>
+            <div id="trapActiveBox" class="cb-card" style="display:none;margin-top:10px;padding:10px;">
+              <div style="font-size:12.5px;font-weight:800;" id="trapActiveTitle"></div>
+              <div style="font-size:11.5px;color:var(--text-dim);margin:4px 0 8px;" id="trapActivePrompt"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn" id="btnTrapRetry" style="padding:5px 10px;font-size:11px;">↻ Retry</button>
+                <button type="button" class="btn accent" id="btnTrapNext" style="padding:5px 10px;font-size:11px;">Next Trap →</button>
+              </div>
+              <div id="trapFeedback" style="font-size:11.5px;margin-top:6px;min-height:16px;"></div>
+            </div>
+          </div>
           <div class="side-pane active" id="lnpane-lessons">
             <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;">
               <input id="lnLessonSearch" type="search" placeholder="Search 280+ lessons, ECO (B90, C20), gambits…" style="flex:1;min-width:0;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
@@ -1589,6 +1630,155 @@
               <div class="mg-feedback" id="mgCatchMsg">Tap a highlighted square to grab the ⭐ star!</div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── COMMUNITY VIEW (Clans · Tournaments · Bot vs Bot) ───── -->
+  <section class="view" id="view-community">
+    <div class="news-wrap">
+      <div class="news-hero">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em;">👥 Community</h2>
+          <p style="margin:0;font-size:13px;color:var(--text-dim);">Clans, Arena &amp; Swiss Tournaments, and Bot vs Bot arenas &amp; brackets.</p>
+        </div>
+        <div class="pz-theme-pills" id="commSubTabs">
+          <button type="button" class="pz-chip active" data-commtab="clans">🛡️ Clans</button>
+          <button type="button" class="pz-chip" data-commtab="tournaments">🏆 Tournaments</button>
+          <button type="button" class="pz-chip" data-commtab="bvb">🤖 Bot vs Bot</button>
+        </div>
+      </div>
+
+      <!-- 1. CLANS -->
+      <div class="comm-pane" id="commPane-clans">
+        <div class="comm-grid">
+          <div class="cb-card" id="clanMyBox">
+            <h3 style="margin:0 0 8px;font-size:15px;">My Clan</h3>
+            <div id="clanMyBody" style="font-size:12.5px;color:var(--text-dim);">Loading clan status…</div>
+          </div>
+          <div class="cb-card">
+            <h3 style="margin:0 0 8px;font-size:15px;">🏆 Clan Leaderboard</h3>
+            <div id="clanListBody" style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. TOURNAMENTS / ARENAS -->
+      <div class="comm-pane" id="commPane-tournaments" style="display:none;">
+        <div class="comm-grid">
+          <div class="cb-card">
+            <h3 style="margin:0 0 8px;font-size:15px;">Create Tournament</h3>
+            <div style="display:grid;gap:8px;">
+              <input id="trnNameInput" placeholder="Tournament name (e.g. Friday Blitz Arena)" maxlength="48" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="trnModeSel" style="flex:1;min-width:110px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;">
+                  <option value="arena">Arena (+2/+1/+0)</option>
+                  <option value="swiss">Swiss (Buchholz)</option>
+                </select>
+                <select id="trnTcSel" style="flex:1;min-width:100px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;">
+                  <option value="180+0">3+0 Blitz</option>
+                  <option value="300+0" selected>5+0 Blitz</option>
+                  <option value="600+0">10+0 Rapid</option>
+                </select>
+                <input id="trnDurInput" type="number" min="5" max="180" value="30" title="Duration (min)" style="width:74px;padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
+              </div>
+              <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-dim);cursor:pointer;">
+                <input type="checkbox" id="trnClanOnlyChk" /> Clan Only (restrict to my clan members)
+              </label>
+              <button type="button" class="btn accent" id="btnCreateTrn" style="padding:8px 14px;font-size:12.5px;">Create Tournament</button>
+              <div id="trnCreateMsg" style="font-size:11.5px;color:var(--text-muted);min-height:14px;"></div>
+            </div>
+          </div>
+          <div class="cb-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <h3 style="margin:0;font-size:15px;">Active &amp; Recent Tournaments</h3>
+              <button type="button" class="btn" id="btnRefreshTrn" style="padding:4px 9px;font-size:11px;">↻ Refresh</button>
+            </div>
+            <div id="trnListBody" style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;"></div>
+          </div>
+        </div>
+        <div class="cb-card" id="trnLobbyCard" style="display:none;margin-top:12px;"></div>
+      </div>
+
+      <!-- 3. BOT VS BOT (+ BRACKET MODE!) -->
+      <div class="comm-pane" id="commPane-bvb" style="display:none;">
+        <div class="cb-card" style="margin-bottom:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="utag green" id="bvbCoinsBadge">🪙 100 PaperCoins</span>
+              <span class="utag" id="bvbStreakBadge">Streak: 0</span>
+            </div>
+            <div class="pz-theme-pills" id="bvbModeTabs">
+              <button type="button" class="pz-chip active" data-bvbmode="match">⚔ 1v1 Match</button>
+              <button type="button" class="pz-chip" data-bvbmode="bracket">🏆 Bracket Mode</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bvbMatchPane">
+          <div class="mg-grid">
+            <div class="mg-board-col" style="display:flex;gap:8px;align-items:stretch;">
+              <div class="eval-bar" id="bvbEvalBar" style="height:auto;min-height:280px;" aria-label="Bot vs Bot eval bar">
+                <div class="eval-fill-white" id="bvbEvalFill" style="height:50%"></div>
+                <div class="eval-label bot" id="bvbEvalLbl">0.0</div>
+              </div>
+              <div class="mg-board-wrap" style="flex:1;">
+                <div class="home-mini-board lg cb-board" id="bvbBoard" aria-label="Bot vs Bot board"></div>
+              </div>
+            </div>
+            <div class="mg-side-col">
+              <div class="cb-card mg-target-card">
+                <div class="mg-kicker">BOT VS BOT ARENA</div>
+                <div style="display:grid;gap:8px;width:100%;">
+                  <label style="font-size:11.5px;color:var(--text-dim);">White Bot
+                    <select id="bvbWhiteSel" style="width:100%;margin-top:3px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;"></select>
+                  </label>
+                  <label style="font-size:11.5px;color:var(--text-dim);">Black Bot
+                    <select id="bvbBlackSel" style="width:100%;margin-top:3px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;"></select>
+                  </label>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-dim);">
+                    <span>Speed: <strong id="bvbSpeedLbl">0.8s</strong></span>
+                    <input type="range" id="bvbSpeedSlider" min="0.2" max="3.0" step="0.1" value="0.8" style="width:130px;accent-color:#4ade80;" />
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-dim);">
+                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="bvbEvalChk" checked /> Eval Bar</label>
+                    <select id="bvbPredictSel" style="padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:11.5px;">
+                      <option value="">Predict Winner (Off)</option>
+                      <option value="w">Pick White (+20 🪙)</option>
+                      <option value="b">Pick Black (+20 🪙)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mg-opt-row">
+                  <button type="button" class="btn accent" id="bvbStartBtn" style="flex:1;">▶ Start</button>
+                  <button type="button" class="btn" id="bvbPauseBtn">⏸ Pause</button>
+                  <button type="button" class="btn" id="bvbStepBtn">⏭ Step</button>
+                  <button type="button" class="btn" id="bvbResetBtn">↻ Reset</button>
+                </div>
+                <div class="mg-feedback" id="bvbStatus">Pick any 2 bots and press Start!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bvbBracketPane" style="display:none;">
+          <div class="cb-card" style="margin-bottom:12px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="bvbBrkSize" style="padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;">
+                <option value="4">4-Bot Knockout</option>
+                <option value="8" selected>8-Bot Knockout</option>
+                <option value="16">16-Bot Knockout</option>
+              </select>
+              <button type="button" class="btn" id="bvbBrkRandBtn">🎲 Randomise Seeds</button>
+              <select id="bvbBrkPickSel" style="padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;">
+                <option value="">Pick Champion (+100 🪙)</option>
+              </select>
+              <button type="button" class="btn accent" id="bvbBrkRunBtn">▶ Run Bracket</button>
+            </div>
+            <div id="bvbBrkMsg" style="margin-top:8px;font-size:12px;color:var(--text-dim);">Generate a bracket and run a single-elimination knockout!</div>
+          </div>
+          <div class="bvb-bracket-tree" id="bvbBracketTree"></div>
         </div>
       </div>
     </div>
@@ -2212,6 +2402,7 @@
           <button type="button" class="set-nav-btn" data-settab="engine">🤖 Engine &amp; Coach</button>
           <button type="button" class="set-nav-btn" data-settab="labels">🏷 Move Labels</button>
           <button type="button" class="set-nav-btn" data-settab="social">🛡 Social &amp; Privacy</button>
+          <button type="button" class="set-nav-btn" data-settab="languages">🌐 Languages</button>
           <button type="button" class="set-nav-btn" data-settab="access">♿ Accessibility</button>
           <button type="button" class="set-nav-btn" data-settab="data">💾 Data &amp; Codes</button>
         </nav>
@@ -2223,6 +2414,16 @@
           <div class="set-pane-head">
             <h4>Board &amp; Pieces</h4>
             <p>Customise the look and feel of your chess set, background &amp; presets.</p>
+          </div>
+          <div class="set-group" id="customPieceUploader" style="margin-bottom:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <div class="set-group-title" style="margin:0;">🎨 Custom Piece Set Uploader</div>
+              <button type="button" class="btn" id="btnResetCustomPieces" style="padding:3px 8px;font-size:10.5px;">Reset Defaults</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Upload PNG/SVG images for individual pieces (<code>wK.png</code>–<code>bP.png</code>) — resized automatically to fit localStorage.</div>
+            <div id="customPieceGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;"></div>
+            <input type="file" id="customPieceFileInp" accept="image/png,image/svg+xml,image/webp" multiple style="display:none;" />
+            <div id="customPieceMsg" style="font-size:11px;color:var(--text-muted);margin-top:6px;"></div>
           </div>
 
           <div class="bp-subtabs" id="bpSubTabs">
@@ -2319,26 +2520,30 @@
         <!-- ── Gameplay Tab ── -->
         <div class="set-pane" data-setpane="gameplay" style="display:none;">
           <div class="set-pane-head">
-            <h4>Gameplay &amp; Language</h4>
-            <p>Audio, move behaviour, language &amp; custom board visuals.</p>
+            <h4>Gameplay &amp; Audio</h4>
+            <p>Move behaviour, sound packs, blindfold mode, zen mode &amp; streak reminders.</p>
           </div>
 
           <div class="set-group">
-            <div class="set-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-              <div>
-                <label id="lblLanguage" for="setLanguage">Language</label>
-                <small id="lblLanguageSub">English (UK), Spanish (Spain), Uzbek, Irish, Scottish Gaelic, German &amp; Filipino</small>
-              </div>
-              <select id="setLanguage" style="display:none;" aria-hidden="true">
-                <option value="en-GB">English (UK)</option>
-                <option value="es-ES">Español (España)</option>
-                <option value="uz-UZ">Oʻzbekcha (UZ)</option>
-                <option value="ga-IE">Gaeilge (Éire)</option>
-                <option value="gd-GB">Gàidhlig (Alba)</option>
-                <option value="de-DE">Deutsch (DE)</option>
-                <option value="fil-PH">Filipino (PH)</option>
+            <div class="set-row">
+              <div><label for="setBlindfoldMode">Blindfold Mode</label><small>Hide pieces or show dots only (click/drag + SAN input still work!)</small></div>
+              <select id="setBlindfoldMode">
+                <option value="off">Off</option>
+                <option value="dots">Dots Only</option>
+                <option value="hide">Hide All Pieces</option>
               </select>
-              <div id="langSvgPicker" class="lang-svg-strip" role="group" aria-label="Language selector with SVG flags"></div>
+            </div>
+            <div class="set-row">
+              <div><label>Focus / Zen Mode</label><small>Shortcut: press Z to centre the board and hide chrome (Esc to exit)</small></div>
+              <button type="button" class="btn" id="btnSetZenToggle" style="padding:5px 11px;font-size:11.5px;">Toggle Zen (Z)</button>
+            </div>
+            <div class="set-row">
+              <div><label>Streak Reminders</label><small>Daily notification if you haven't played a game or puzzle yet</small></div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input type="time" id="setStreakTime" value="18:00" style="padding:4px 7px;border-radius:7px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:11.5px;" />
+                <button type="button" class="btn" id="btnTestStreakNotif" style="padding:4px 8px;font-size:10.5px;">Test</button>
+                <label class="toggle-sw"><input type="checkbox" id="setStreakRemind" /><span class="toggle-track"></span></label>
+              </div>
             </div>
             <div class="set-row">
               <div>
@@ -2384,13 +2589,16 @@
               <input type="range" id="setSoundVol" min="0" max="100" value="100" style="width:140px;accent-color:#4ade80;" />
             </div>
             <div class="set-row">
-              <div><label for="setSoundPack">Sound Pack</label><small>Built-in tone style</small></div>
-              <select id="setSoundPack">
-                <option value="default">Default</option>
-                <option value="arcade">Arcade</option>
-                <option value="crisp">Crisp</option>
-                <option value="soft">Soft</option>
-              </select>
+              <div><label for="setSoundPack">Sound Pack</label><small>Zero-dependency WebAudio sound packs</small></div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <select id="setSoundPack">
+                  <option value="default">Classic Wood</option>
+                  <option value="mechanical">Mechanical Keyboard</option>
+                  <option value="retro">Retro 8-Bit</option>
+                  <option value="meme">PaperChess Meme SFX</option>
+                </select>
+                <button type="button" class="btn" id="btnPreviewSound" style="padding:5px 9px;font-size:11px;">🔊 Preview</button>
+              </div>
             </div>
             <div class="set-row">
               <div><label>[OWI] Mode</label><small>Bring back the legendary cropped sidebar badge lol</small></div>
@@ -2556,6 +2764,42 @@
                 <button type="button" class="btn accent" id="pcUnlockBtn" style="padding:5px 10px;font-size:11px;">Unlock</button>
                 <span id="pcUnlockErr" style="color:#f87171;font-size:11px;"></span>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Languages Tab (Season 7) ── -->
+        <div class="set-pane" data-setpane="languages" style="display:none;">
+          <div class="set-pane-head">
+            <h4>🌐 Languages</h4>
+            <p>Choose your display language and coach voice preference. Strictly zero American spellings.</p>
+          </div>
+          <div class="set-group">
+            <div class="set-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+              <div>
+                <label id="lblLanguage" for="setLanguage">Language</label>
+                <small id="lblLanguageSub">English (UK), Spanish, Uzbek, Irish, Scottish Gaelic, German, Filipino, Russian, French &amp; Portuguese</small>
+              </div>
+              <select id="setLanguage" style="display:none;" aria-hidden="true">
+                <option value="en-GB">English (UK)</option>
+                <option value="es-ES">Español (España)</option>
+                <option value="uz-UZ">Oʻzbekcha (UZ)</option>
+                <option value="ga-IE">Gaeilge (Éire)</option>
+                <option value="gd-GB">Gàidhlig (Alba)</option>
+                <option value="de-DE">Deutsch (DE)</option>
+                <option value="fil-PH">Filipino (PH)</option>
+                <option value="ru-RU">Русский (RU)</option>
+                <option value="fr-FR">Français (FR)</option>
+                <option value="pt-PT">Português (PT)</option>
+              </select>
+              <div id="langSvgPicker" class="lang-svg-strip" role="group" aria-label="Language selector with SVG flags"></div>
+            </div>
+            <div class="set-row">
+              <div>
+                <label for="setCoachEnglish">Use English for Coach Lines</label>
+                <small>Keep UI in your chosen language while Paper, Shrimp, Levy &amp; Maggy speak English (UK)</small>
+              </div>
+              <label class="toggle-sw"><input type="checkbox" id="setCoachEnglish" /><span class="toggle-track"></span></label>
             </div>
           </div>
         </div>

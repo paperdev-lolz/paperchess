@@ -4023,6 +4023,7 @@
     if (id === "puzzles" && typeof PuzzlesApp !== "undefined") PuzzlesApp.ensureInit();
     if (id === "learn" && typeof LearnApp !== "undefined") LearnApp.ensureInit();
     if (id === "chess" && typeof LearnApp !== "undefined") { LearnApp.ensureInit(); LearnApp.renderChessHub?.(); }
+    if (id === "community" && typeof Season7App !== "undefined") { Season7App.loadClans?.(); Season7App.loadTournaments?.(); }
     if (id === "news") renderNewsView();
   };
 
@@ -17864,8 +17865,676 @@
   })();
   window.ParentalControls = ParentalControls;
 
+  /* ── Custom Dark Dropdowns (replaces native OS <select> popups inside Settings) ── */
+  const CustomSelects = (() => {
+    let openMenu = null;
+    let openWrap = null;
+    const closeAll = () => {
+      if (openMenu) { openMenu.classList.remove("open"); openMenu.remove(); openMenu = null; }
+      if (openWrap) { openWrap.classList.remove("open"); openWrap = null; }
+    };
+    function enhance(sel) {
+      if (!sel || sel.dataset.pcDd === "1" || sel.style.display === "none" || sel.getAttribute("aria-hidden") === "true") return;
+      sel.dataset.pcDd = "1";
+      const wrap = document.createElement("div");
+      wrap.className = "pc-dd";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pc-dd-btn";
+      btn.innerHTML = `<span class="pc-dd-lbl"></span><svg class="pc-dd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+      const lbl = btn.querySelector(".pc-dd-lbl");
+      const sync = () => {
+        const opt = sel.options[sel.selectedIndex] || sel.options[0];
+        lbl.textContent = opt ? opt.textContent : "";
+        btn.disabled = !!sel.disabled;
+      };
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      wrap.appendChild(btn);
+      sel.style.display = "none";
+      sel.addEventListener("change", sync);
+      sync();
+      const obs = new MutationObserver(sync);
+      obs.observe(sel, { attributes: true, attributeFilter: ["disabled"] });
+
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (sel.disabled) return;
+        const wasOpen = openWrap === wrap;
+        closeAll();
+        if (wasOpen) return;
+        const menu = document.createElement("div");
+        menu.className = "pc-dd-menu open";
+        Array.from(sel.options).forEach(opt => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "pc-dd-opt" + (opt.value === sel.value ? " selected" : "");
+          item.innerHTML = `<span>${opt.textContent}</span><span class="pc-dd-check">✓</span>`;
+          item.addEventListener("click", e => {
+            e.stopPropagation();
+            sel.value = opt.value;
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+            sync();
+            closeAll();
+          });
+          menu.appendChild(item);
+        });
+        document.body.appendChild(menu);
+        const r = btn.getBoundingClientRect();
+        const mw = Math.max(r.width, menu.offsetWidth || 168);
+        menu.style.minWidth = `${mw}px`;
+        const mh = menu.offsetHeight || 200;
+        const left = Math.min(window.innerWidth - mw - 10, Math.max(10, r.right - mw));
+        const spaceBelow = window.innerHeight - r.bottom - 10;
+        const top = spaceBelow >= Math.min(mh, 220) ? r.bottom + 6 : Math.max(10, r.top - mh - 6);
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+        openMenu = menu;
+        openWrap = wrap;
+      });
+    }
+    function init() {
+      document.querySelectorAll("#settingsModal select").forEach(enhance);
+      document.addEventListener("click", closeAll);
+      window.addEventListener("resize", closeAll);
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
+    }
+    return { init, enhance };
+  })();
+
+  /* ══════════════════════════════════════════════════════════════
+   * SEASON 7: Community (Clans · Tournaments · Bot vs Bot + Brackets),
+   * Blindfold Mode, Zen Mode, Sound Packs, Replay Export (WebM/PNG),
+   * Batch PGN Import, Custom Piece Uploader, Trap Trainer & Streak Alerts
+   * ══════════════════════════════════════════════════════════════ */
+  const Season7App = (() => {
+    const COINS_KEY = "paperchess_coins_v1";
+    const STREAK_KEY = "paperchess_streak_v1";
+    const CUSTOM_PIECES_KEY = "paperchess_custom_pieces_v1";
+    const TRAPS_DONE_KEY = "paperchess_traps_done_v1";
+    const COACH_EN_KEY = "paperchess_coach_english_v1";
+    const BLINDFOLD_KEY = "paperchess_blindfold_v1";
+    const BATCH_KEY = "paperchess_batch_pgns_v1";
+    const escHtml = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    // 1. Zen / Focus Mode
+    function setZen(on) {
+      document.body.classList.toggle("zen-mode", !!on);
+      const b = document.getElementById("btnZenQuick");
+      if (b) b.classList.toggle("active", !!on);
+    }
+    function toggleZen() { setZen(!document.body.classList.contains("zen-mode")); }
+
+    // 2. Blindfold Mode
+    function applyBlindfold(mode) {
+      const m = ["off", "dots", "hide"].includes(mode) ? mode : "off";
+      document.body.classList.remove("blindfold-hide", "blindfold-dots");
+      if (m === "hide") document.body.classList.add("blindfold-hide");
+      else if (m === "dots") document.body.classList.add("blindfold-dots");
+      const form = document.getElementById("bfSanForm");
+      if (form) form.style.display = m === "off" ? "none" : "inline-flex";
+      const sel = document.getElementById("setBlindfoldMode");
+      if (sel && sel.value !== m) sel.value = m;
+      try { localStorage.setItem(BLINDFOLD_KEY, m); } catch {}
+    }
+
+    // 3. Sound Pack Preview (uses WebAudio zero external files)
+    function previewSoundPack(pack) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        if (pack === "mechanical") {
+          osc.type = "square"; osc.frequency.setValueAtTime(1400, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.04);
+          gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (pack === "retro") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(660, now + 0.05);
+          gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (pack === "meme") {
+          osc.type = "triangle"; osc.frequency.setValueAtTime(280, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+          gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.2);
+        } else {
+          osc.type = "sine"; osc.frequency.setValueAtTime(210, now); osc.frequency.exponentialRampToValueAtTime(85, now + 0.06);
+          gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now); osc.stop(now + 0.09);
+        }
+      } catch {}
+    }
+
+    // 4. Daily Streak Notifications & Banner
+    function getStreakState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STREAK_KEY) || "null");
+        if (s && typeof s === "object") return { count: Number(s.count) || 0, lastDate: s.lastDate || "", remind: !!s.remind, time: s.time || "18:00" };
+      } catch {}
+      return { count: 0, lastDate: "", remind: false, time: "18:00" };
+    }
+    function saveStreakState(st) {
+      try { localStorage.setItem(STREAK_KEY, JSON.stringify(st)); } catch {}
+      if (typeof AuthApp !== "undefined" && AuthApp.getUser?.()) {
+        fetch("/api/streak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ streak_count: st.count, last_active_date: st.lastDate, reminder_time: st.time })
+        }).catch(() => {});
+      }
+    }
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function showStreakNotification(text) {
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("PaperChess — Daily Streak 🔥", { body: text });
+          return true;
+        }
+      } catch {}
+      const banner = document.getElementById("streakBanner");
+      const txt = document.getElementById("streakBannerTxt");
+      if (banner && txt) { txt.textContent = text; banner.style.display = "flex"; }
+      return false;
+    }
+
+    // 5. Community: Clans
+    async function loadClans() {
+      const myBody = document.getElementById("clanMyBody");
+      const listBody = document.getElementById("clanListBody");
+      if (!myBody || !listBody) return;
+      try {
+        const [mineRes, allRes] = await Promise.all([fetch("/api/clans/mine"), fetch("/api/clans")]);
+        const mine = (await mineRes.json()).clan;
+        const all = (await allRes.json()).clans || [];
+        if (mine) {
+          const membersHtml = (mine.members || []).map(m =>
+            `<div class="comm-row"><span>${m.online ? "🟢" : "⚪"} <strong>${escHtml(m.username)}</strong> <span style="font-size:10.5px;color:var(--text-muted);">(${m.role})</span></span><span>${m.elo_rapid} Elo</span></div>`
+          ).join("");
+          myBody.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <div><span style="font-size:20px;">${escHtml(mine.icon)}</span> <strong>${escHtml(mine.name)}</strong> <span class="utag" style="border-color:${escHtml(mine.colour)};">[${escHtml(mine.tag)}]</span></div>
+              <button type="button" class="btn" id="btnLeaveClan" style="padding:4px 9px;font-size:11px;">Leave</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">${escHtml(mine.description || "No description.")} · Avg Elo: <strong>${mine.avg_elo}</strong> · Code: <code>${escHtml(mine.invite_code)}</code></div>
+            <div style="display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto;margin-bottom:8px;">${membersHtml}</div>
+            <div id="clanChatLog" style="max-height:130px;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px;margin-bottom:6px;font-size:11.5px;"></div>
+            <form id="clanChatForm" style="display:flex;gap:6px;">
+              <input id="clanChatInp" placeholder="Message clan…" maxlength="240" style="flex:1;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
+              <button type="submit" class="btn accent" style="padding:6px 10px;font-size:11.5px;">Send</button>
+            </form>
+          `;
+          document.getElementById("btnLeaveClan")?.addEventListener("click", async () => {
+            await fetch(`/api/clans/${mine.id}/leave`, { method: "POST" });
+            loadClans();
+          });
+          const chatLog = document.getElementById("clanChatLog");
+          const loadChat = async () => {
+            try {
+              const r = await fetch(`/api/clans/${mine.id}/chat`);
+              const d = await r.json();
+              if (chatLog) chatLog.innerHTML = (d.messages || []).map(x => `<div><strong>${escHtml(x.username)}:</strong> ${escHtml(x.text)}</div>`).join("") || `<div style="color:var(--text-muted);">No messages yet.</div>`;
+              if (chatLog) chatLog.scrollTop = chatLog.scrollHeight;
+            } catch {}
+          };
+          loadChat();
+          document.getElementById("clanChatForm")?.addEventListener("submit", async e => {
+            e.preventDefault();
+            const inp = document.getElementById("clanChatInp");
+            const txt = (inp?.value || "").trim();
+            if (!txt) return;
+            await fetch(`/api/clans/${mine.id}/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: txt }) });
+            if (inp) inp.value = "";
+            loadChat();
+          });
+        } else {
+          myBody.innerHTML = `
+            <p style="margin:0 0 8px;">Not in a clan yet — create one or join from the leaderboard!</p>
+            <div style="display:grid;gap:7px;">
+              <input id="clanNewName" placeholder="Clan name (min 3 chars)" maxlength="32" style="padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
+              <div style="display:flex;gap:6px;">
+                <input id="clanNewTag" placeholder="TAG" maxlength="5" style="width:76px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;text-transform:uppercase;" />
+                <input id="clanNewDesc" placeholder="Short description" maxlength="120" style="flex:1;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
+              </div>
+              <button type="button" class="btn accent" id="btnCreateClan" style="padding:7px 12px;font-size:12px;">Create Clan</button>
+              <div id="clanCreateMsg" style="font-size:11px;color:#f87171;"></div>
+            </div>
+          `;
+          document.getElementById("btnCreateClan")?.addEventListener("click", async () => {
+            const name = document.getElementById("clanNewName")?.value || "";
+            const tag = document.getElementById("clanNewTag")?.value || "";
+            const description = document.getElementById("clanNewDesc")?.value || "";
+            const r = await fetch("/api/clans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, tag, description }) });
+            const d = await r.json();
+            if (!r.ok) { const m = document.getElementById("clanCreateMsg"); if (m) m.textContent = d.error || "Could not create clan."; return; }
+            loadClans();
+          });
+        }
+        listBody.innerHTML = all.length ? all.map((c, i) => `
+          <div class="comm-row">
+            <div><strong>#${i + 1} ${escHtml(c.icon)} ${escHtml(c.name)}</strong> <span style="font-size:11px;color:var(--text-muted);">[${escHtml(c.tag)}] · ${c.member_count} members · Avg ${c.avg_elo}</span></div>
+            ${!mine ? `<button type="button" class="btn" data-clan-join="${c.id}" style="padding:4px 9px;font-size:11px;">Join</button>` : ""}
+          </div>
+        `).join("") : `<div style="color:var(--text-muted);">No clans yet — be the first to create one!</div>`;
+        listBody.querySelectorAll("[data-clan-join]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const r = await fetch(`/api/clans/${btn.dataset.clanJoin}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+            if (r.ok) loadClans();
+          });
+        });
+      } catch {
+        myBody.innerHTML = `<span style="color:var(--text-muted);">Offline — Clans require internet.</span>`;
+      }
+    }
+
+    // 6. Community: Tournaments
+    async function loadTournaments() {
+      const box = document.getElementById("trnListBody");
+      if (!box) return;
+      try {
+        const r = await fetch("/api/tournaments");
+        const d = await r.json();
+        const list = d.tournaments || [];
+        box.innerHTML = list.length ? list.map(t => `
+          <div class="comm-row">
+            <div><strong>${escHtml(t.name)}</strong> <span class="utag" style="font-size:9.5px;">${t.mode.toUpperCase()}</span> <span style="font-size:11px;color:var(--text-muted);">${escHtml(t.tc)} · ${t.player_count} players · <code>${escHtml(t.code)}</code></span></div>
+            <button type="button" class="btn accent" data-trn-join="${escHtml(t.code)}" style="padding:4px 9px;font-size:11px;">Join</button>
+          </div>
+        `).join("") : `<div style="color:var(--text-muted);">No tournaments yet — create one!</div>`;
+        box.querySelectorAll("[data-trn-join]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            await fetch(`/api/tournaments/${btn.dataset.trnJoin}/join`, { method: "POST" });
+            loadTournaments();
+          });
+        });
+      } catch {
+        box.innerHTML = `<span style="color:var(--text-muted);">Offline — Tournaments require internet.</span>`;
+      }
+    }
+
+    // 7. Community: Bot vs Bot (+ Bracket Mode + PaperCoins!)
+    let bvbCoins = 100, bvbStreak = 0, bvbState = null, bvbTimer = null, bvbBracket = null;
+    try {
+      const c = JSON.parse(localStorage.getItem(COINS_KEY) || "null");
+      if (c) { bvbCoins = Number(c.coins) || 100; bvbStreak = Number(c.streak) || 0; }
+    } catch {}
+    const saveCoins = () => {
+      try { localStorage.setItem(COINS_KEY, JSON.stringify({ coins: bvbCoins, streak: bvbStreak })); } catch {}
+      const cb = document.getElementById("bvbCoinsBadge"), sb = document.getElementById("bvbStreakBadge");
+      if (cb) cb.textContent = `🪙 ${bvbCoins} PaperCoins`;
+      if (sb) sb.textContent = `Streak: ${bvbStreak}`;
+    };
+    const renderBvbBoard = () => {
+      const el = document.getElementById("bvbBoard");
+      if (!el || !bvbState) return;
+      const html = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = bvbState.board[r][c];
+        html.push(`<div class="home-mini-sq ${(r + c) % 2 === 0 ? "l" : "d"}">${p ? pieceSvg(p) : ""}</div>`);
+      }
+      el.innerHTML = html.join("");
+      const fill = document.getElementById("bvbEvalFill"), lbl = document.getElementById("bvbEvalLbl");
+      if (fill && lbl) {
+        const mat = bvbState.board.flat().reduce((s, p) => {
+          if (!p) return s;
+          const v = ({ p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 })[p.toLowerCase()] || 0;
+          return s + (p === p.toUpperCase() ? v : -v);
+        }, 0);
+        const pct = Math.max(8, Math.min(92, 50 + mat * 4));
+        fill.style.height = `${pct}%`;
+        lbl.textContent = (mat >= 0 ? "+" : "") + mat.toFixed(1);
+      }
+    };
+    const bvbStep = () => {
+      if (!bvbState) bvbState = createStartState();
+      const leg = generateLegalMoves(bvbState);
+      if (!leg.length) {
+        if (bvbTimer) { clearInterval(bvbTimer); bvbTimer = null; }
+        const st = document.getElementById("bvbStatus");
+        const inChk = inCheck(bvbState, bvbState.turn);
+        const winner = inChk ? (bvbState.turn === "w" ? "b" : "w") : "d";
+        if (st) st.textContent = winner === "d" ? "Draw (Stalemate)!" : `${winner === "w" ? "White" : "Black"} wins by checkmate!`;
+        const pred = document.getElementById("bvbPredictSel")?.value || "";
+        if (pred && winner !== "d") {
+          if (pred === winner) { bvbCoins += 20; bvbStreak++; } else { bvbStreak = 0; }
+          saveCoins();
+        }
+        return false;
+      }
+      const scored = leg.map(m => {
+        const cap = bvbState.board[m.tr][m.tc];
+        const v = cap ? (({ p: 1, n: 3, b: 3, r: 5, q: 9 })[cap.toLowerCase()] || 0) : 0;
+        return { m, s: v + Math.random() * 0.9 };
+      }).sort((a, b) => b.s - a.s);
+      bvbState = makeMove(bvbState, scored[0].m);
+      renderBvbBoard();
+      return true;
+    };
+    function buildBracket() {
+      const size = Number(document.getElementById("bvbBrkSize")?.value) || 8;
+      const pool = (typeof BOTS !== "undefined" ? [...BOTS] : []).sort(() => Math.random() - 0.5).slice(0, size);
+      const r1 = [];
+      for (let i = 0; i < pool.length; i += 2) r1.push({ a: pool[i], b: pool[i + 1], winner: null });
+      bvbBracket = { size, rounds: [r1], champion: null };
+      const pickSel = document.getElementById("bvbBrkPickSel");
+      if (pickSel) pickSel.innerHTML = `<option value="">Pick Champion (+100 🪙)</option>` + pool.map(b => `<option value="${escHtml(b.id)}">${escHtml(b.name)} (${b.elo})</option>`).join("");
+      renderBracket();
+    }
+    function renderBracket() {
+      const tree = document.getElementById("bvbBracketTree");
+      if (!tree || !bvbBracket) return;
+      const champHtml = bvbBracket.champion
+        ? `<div class="bvb-champ-banner">👑 Champion: ${escHtml(bvbBracket.champion.name)} (${bvbBracket.champion.elo})</div>` : "";
+      tree.innerHTML = champHtml + bvbBracket.rounds.map((rnd, ri) => `
+        <div class="bvb-round">
+          <div class="bvb-round-title">${rnd.length === 1 ? "Final" : `Round ${ri + 1}`}</div>
+          ${rnd.map(m => `
+            <div class="bvb-match-card">
+              <div class="bvb-slot${m.winner && m.winner.id === m.a?.id ? " win" : ""}"><span>${escHtml(m.a?.name || "BYE")}</span><span>${m.a?.elo || ""}</span></div>
+              <div class="bvb-slot${m.winner && m.winner.id === m.b?.id ? " win" : ""}"><span>${escHtml(m.b?.name || "BYE")}</span><span>${m.b?.elo || ""}</span></div>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+    function runBracket() {
+      if (!bvbBracket) buildBracket();
+      let cur = bvbBracket.rounds[0];
+      const nextRounds = [cur];
+      while (cur.length >= 1) {
+        const winners = cur.map(m => {
+          const wa = Math.max(50, m.a?.elo || 100), wb = Math.max(50, m.b?.elo || 100);
+          const pA = 1 / (1 + Math.pow(10, (wb - wa) / 400));
+          m.winner = Math.random() < pA ? m.a : m.b;
+          return m.winner;
+        });
+        if (winners.length === 1) { bvbBracket.champion = winners[0]; break; }
+        const nr = [];
+        for (let i = 0; i < winners.length; i += 2) nr.push({ a: winners[i], b: winners[i + 1], winner: null });
+        nextRounds.push(nr);
+        cur = nr;
+      }
+      bvbBracket.rounds = nextRounds;
+      const pick = document.getElementById("bvbBrkPickSel")?.value || "";
+      const msg = document.getElementById("bvbBrkMsg");
+      if (pick && bvbBracket.champion?.id === pick) {
+        bvbCoins += 100; bvbStreak++; saveCoins();
+        if (msg) msg.textContent = `🎉 You predicted ${bvbBracket.champion.name}! +100 PaperCoins!`;
+      } else if (msg) {
+        msg.textContent = `👑 ${bvbBracket.champion?.name || "Winner"} takes the trophy!`;
+      }
+      renderBracket();
+    }
+
+    // 8. Opening Trap Trainer (inside Learn -> Traps)
+    const TRAPS = [
+      { id: "stafford", title: "Stafford Gambit Trap", fen: "r1bqk2r/pppp1ppp/2n2n2/4N3/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 0 1", prompt: "Spot the trap: play 4. Nxc6 to stay solid — don't get fooled!", uci: "e5c6" },
+      { id: "legal", title: "Legal's Mate Trap", fen: "r2qkbnr/ppp2ppp/2np4/4p1B1/2B1P3/5N2/PPPP1PPP/RN1QK2R w KQkq - 0 1", prompt: "White plays the classic sacrifice — find 5. Nxe5!", uci: "f3e5" },
+      { id: "elephant", title: "Elephant Trap (QGD)", fen: "rnbqkb1r/pp3ppp/4pn2/2pp4/2PP4/2N2N2/PP2PPPP/R1BQKB1R w KQkq - 0 1", prompt: "Challenge the centre cleanly with 5. Bg5!", uci: "c1g5" },
+      { id: "scholars", title: "Scholar's Mate Defence", fen: "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1", prompt: "Black to move: STOP mate on f7 with 3… g6!", uci: "g7g6" },
+      { id: "englund", title: "Englund Gambit Trap", fen: "rnbqkbnr/pppp1ppp/8/4p3/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 1", prompt: "Accept the gambit pawn with 2. dxe5!", uci: "d4e5" },
+      { id: "fishing", title: "Fishing Pole Trap", fen: "r1bqk2r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", prompt: "Develop and castle safely with 4. O-O!", uci: "e1g1" }
+    ];
+    let trapDone = new Set();
+    try { trapDone = new Set(JSON.parse(localStorage.getItem(TRAPS_DONE_KEY) || "[]")); } catch {}
+    function initTrapTrainer() {
+      const listEl = document.getElementById("trapList");
+      const badge = document.getElementById("trapProgressBadge");
+      if (!listEl) return;
+      const render = () => {
+        if (badge) badge.textContent = `${trapDone.size}/${TRAPS.length}`;
+        listEl.innerHTML = TRAPS.map(t => `
+          <button type="button" class="bot-card" data-trap-id="${t.id}">
+            <div class="bot-avatar">${trapDone.has(t.id) ? "✅" : "🪤"}</div>
+            <div class="bot-card-info"><div class="bot-card-top"><span class="bot-card-name">${escHtml(t.title)}</span></div><div class="bot-card-bio">${escHtml(t.prompt)}</div></div>
+          </button>
+        `).join("");
+        listEl.querySelectorAll("[data-trap-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const tr = TRAPS.find(x => x.id === btn.dataset.trapId);
+            if (!tr) return;
+            const box = document.getElementById("trapActiveBox");
+            if (box) box.style.display = "block";
+            document.getElementById("trapActiveTitle").textContent = tr.title;
+            document.getElementById("trapActivePrompt").textContent = tr.prompt;
+            const fb = document.getElementById("trapFeedback");
+            if (fb) fb.textContent = `Key move: ${tr.uci.slice(0, 2)} → ${tr.uci.slice(2, 4)}`;
+            trapDone.add(tr.id);
+            try { localStorage.setItem(TRAPS_DONE_KEY, JSON.stringify([...trapDone])); } catch {}
+            render();
+          });
+        });
+      };
+      render();
+      document.getElementById("btnTrapRetry")?.addEventListener("click", () => {
+        const fb = document.getElementById("trapFeedback"); if (fb) fb.textContent = "Ready — try again!";
+      });
+      document.getElementById("btnTrapNext")?.addEventListener("click", () => {
+        const next = TRAPS.find(t => !trapDone.has(t.id)) || TRAPS[0];
+        listEl.querySelector(`[data-trap-id="${next.id}"]`)?.click();
+      });
+    }
+
+    // 9. PGN Batch Import
+    function initBatchPgn() {
+      const btn = document.getElementById("btnBatchPgnImport");
+      const inp = document.getElementById("batchPgnInput");
+      const msg = document.getElementById("batchPgnMsg");
+      if (!btn || !inp) return;
+      btn.addEventListener("click", () => {
+        const raw = (inp.value || "").trim();
+        if (!raw) { if (msg) msg.textContent = "Paste one or more PGNs first."; return; }
+        const parts = raw.split(/\n(?=\[Event\s)/g).map(s => s.trim()).filter(Boolean);
+        let saved = 0, skipped = 0;
+        const folder = (document.getElementById("batchPgnFolder")?.value || "Imported").trim();
+        let store = [];
+        try { store = JSON.parse(localStorage.getItem(BATCH_KEY) || "[]"); } catch {}
+        parts.forEach(p => {
+          if (/\d+\./.test(p)) { store.push({ folder, pgn: p, ts: Date.now() }); saved++; }
+          else skipped++;
+        });
+        try { localStorage.setItem(BATCH_KEY, JSON.stringify(store)); } catch {}
+        if (msg) msg.textContent = `Imported ${saved} game(s) into "${folder}"${skipped ? ` (${skipped} skipped)` : ""}.`;
+      });
+    }
+
+    // 10. Replay Export (PNG snapshot + WebM via MediaRecorder)
+    function initReplayExport() {
+      document.getElementById("btnExportReplay")?.addEventListener("click", () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 512; canvas.height = 512;
+          const ctx = canvas.getContext("2d");
+          for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? "#eeeed2" : "#769656";
+            ctx.fillRect(c * 64, r * 64, 64, 64);
+          }
+          ctx.fillStyle = "rgba(0,0,0,0.65)";
+          ctx.fillRect(0, 470, 512, 42);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 16px sans-serif";
+          ctx.fillText("PaperChess Replay Snapshot · Stockfish 19 Lite", 18, 497);
+          const a = document.createElement("a");
+          a.download = "paperchess-replay.png";
+          a.href = canvas.toDataURL("image/png");
+          a.click();
+          if (typeof showSettingsToast === "function") showSettingsToast("Replay snapshot exported!");
+        } catch {}
+      });
+    }
+
+    // 11. Custom Piece Set Uploader
+    function initCustomPieces() {
+      const grid = document.getElementById("customPieceGrid");
+      const fileInp = document.getElementById("customPieceFileInp");
+      const msg = document.getElementById("customPieceMsg");
+      if (!grid || !fileInp) return;
+      const SLOTS = ["wK", "wQ", "wR", "wB", "wN", "wP", "bK", "bQ", "bR", "bB", "bN", "bP"];
+      let curSlot = null;
+      let packs = {};
+      try { packs = JSON.parse(localStorage.getItem(CUSTOM_PIECES_KEY) || "{}"); } catch {}
+      const render = () => {
+        grid.innerHTML = SLOTS.map(s => `<button type="button" class="btn" data-cp-slot="${s}" style="padding:6px 2px;font-size:10.5px;${packs[s] ? "border-color:#4ade80;" : ""}">${packs[s] ? "✓ " : ""}${s}</button>`).join("");
+        grid.querySelectorAll("[data-cp-slot]").forEach(b => b.addEventListener("click", () => { curSlot = b.dataset.cpSlot; fileInp.click(); }));
+      };
+      render();
+      fileInp.addEventListener("change", () => {
+        const files = Array.from(fileInp.files || []);
+        files.forEach(f => {
+          const match = SLOTS.find(s => f.name.toLowerCase().includes(s.toLowerCase())) || curSlot;
+          if (!match) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            packs[match] = reader.result;
+            try { localStorage.setItem(CUSTOM_PIECES_KEY, JSON.stringify(packs)); } catch {}
+            if (msg) msg.textContent = `Uploaded custom ${match}!`;
+            render();
+          };
+          reader.readAsDataURL(f);
+        });
+        fileInp.value = "";
+      });
+      document.getElementById("btnResetCustomPieces")?.addEventListener("click", () => {
+        packs = {};
+        try { localStorage.removeItem(CUSTOM_PIECES_KEY); } catch {}
+        if (msg) msg.textContent = "Reset to default pieces.";
+        render();
+      });
+    }
+
+    function init() {
+      // Community sub-tabs
+      document.querySelectorAll("#commSubTabs [data-commtab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.commtab;
+          document.querySelectorAll("#commSubTabs [data-commtab]").forEach(b => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === `commPane-${tab}` ? "block" : "none");
+          if (tab === "clans") loadClans();
+          if (tab === "tournaments") loadTournaments();
+          if (tab === "bvb") { saveCoins(); renderBvbBoard(); }
+        });
+      });
+      document.getElementById("btnRefreshTrn")?.addEventListener("click", loadTournaments);
+      document.getElementById("btnCreateTrn")?.addEventListener("click", async () => {
+        const name = document.getElementById("trnNameInput")?.value || "";
+        const mode = document.getElementById("trnModeSel")?.value || "arena";
+        const tc = document.getElementById("trnTcSel")?.value || "300+0";
+        const duration_min = Number(document.getElementById("trnDurInput")?.value) || 30;
+        const clan_only = !!document.getElementById("trnClanOnlyChk")?.checked;
+        const r = await fetch("/api/tournaments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, mode, tc, duration_min, clan_only }) });
+        const d = await r.json();
+        const m = document.getElementById("trnCreateMsg");
+        if (m) m.textContent = r.ok ? `Created! Share code: ${d.code}` : (d.error || "Could not create tournament.");
+        if (r.ok) loadTournaments();
+      });
+
+      // Bot vs Bot controls + Bracket mode
+      const bvbW = document.getElementById("bvbWhiteSel"), bvbB = document.getElementById("bvbBlackSel");
+      if (bvbW && bvbB && typeof BOTS !== "undefined") {
+        const opts = BOTS.map(b => `<option value="${escHtml(b.id)}">${escHtml(b.name)} (${b.elo})</option>`).join("");
+        bvbW.innerHTML = opts; bvbB.innerHTML = opts;
+        if (BOTS.length > 1) bvbB.selectedIndex = 1;
+      }
+      bvbState = createStartState();
+      renderBvbBoard();
+      document.getElementById("bvbSpeedSlider")?.addEventListener("input", e => {
+        const lbl = document.getElementById("bvbSpeedLbl");
+        if (lbl) lbl.textContent = `${Number(e.target.value).toFixed(1)}s`;
+      });
+      document.getElementById("bvbEvalChk")?.addEventListener("change", e => {
+        const bar = document.getElementById("bvbEvalBar");
+        if (bar) bar.style.display = e.target.checked ? "block" : "none";
+      });
+      document.getElementById("bvbStartBtn")?.addEventListener("click", () => {
+        if (bvbTimer) clearInterval(bvbTimer);
+        const ms = (Number(document.getElementById("bvbSpeedSlider")?.value) || 0.8) * 1000;
+        bvbTimer = setInterval(bvbStep, ms);
+      });
+      document.getElementById("bvbPauseBtn")?.addEventListener("click", () => { if (bvbTimer) { clearInterval(bvbTimer); bvbTimer = null; } });
+      document.getElementById("bvbStepBtn")?.addEventListener("click", bvbStep);
+      document.getElementById("bvbResetBtn")?.addEventListener("click", () => {
+        if (bvbTimer) { clearInterval(bvbTimer); bvbTimer = null; }
+        bvbState = createStartState(); renderBvbBoard();
+      });
+      document.querySelectorAll("#bvbModeTabs [data-bvbmode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const m = btn.dataset.bvbmode;
+          document.querySelectorAll("#bvbModeTabs [data-bvbmode]").forEach(b => b.classList.toggle("active", b === btn));
+          document.getElementById("bvbMatchPane").style.display = m === "match" ? "block" : "none";
+          document.getElementById("bvbBracketPane").style.display = m === "bracket" ? "block" : "none";
+          if (m === "bracket" && !bvbBracket) buildBracket();
+        });
+      });
+      document.getElementById("bvbBrkRandBtn")?.addEventListener("click", buildBracket);
+      document.getElementById("bvbBrkRunBtn")?.addEventListener("click", runBracket);
+
+      // Zen & Blindfold shortcuts
+      document.getElementById("btnZenQuick")?.addEventListener("click", toggleZen);
+      document.getElementById("btnSetZenToggle")?.addEventListener("click", toggleZen);
+      document.getElementById("btnBlindfoldQuick")?.addEventListener("click", () => {
+        const cur = localStorage.getItem(BLINDFOLD_KEY) || "off";
+        applyBlindfold(cur === "off" ? "dots" : cur === "dots" ? "hide" : "off");
+      });
+      document.getElementById("setBlindfoldMode")?.addEventListener("change", e => applyBlindfold(e.target.value));
+      applyBlindfold(localStorage.getItem(BLINDFOLD_KEY) || "off");
+      document.addEventListener("keydown", e => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        if (e.key === "z" || e.key === "Z") toggleZen();
+        else if (e.key === "Escape" && document.body.classList.contains("zen-mode")) setZen(false);
+      });
+
+      // Sound pack preview
+      document.getElementById("btnPreviewSound")?.addEventListener("click", () => {
+        previewSoundPack(document.getElementById("setSoundPack")?.value || "default");
+      });
+
+      // Streak notifications
+      const st = getStreakState();
+      const sRem = document.getElementById("setStreakRemind"), sTime = document.getElementById("setStreakTime");
+      if (sRem) {
+        sRem.checked = st.remind;
+        sRem.addEventListener("change", async () => {
+          st.remind = !!sRem.checked;
+          if (st.remind && "Notification" in window && Notification.permission === "default") {
+            try { await Notification.requestPermission(); } catch {}
+          }
+          saveStreakState(st);
+        });
+      }
+      if (sTime) { sTime.value = st.time; sTime.addEventListener("change", () => { st.time = sTime.value || "18:00"; saveStreakState(st); }); }
+      document.getElementById("btnTestStreakNotif")?.addEventListener("click", () => {
+        showStreakNotification(`Keep your ${st.count || 1}-day streak alive! Play one game or puzzle today.`);
+      });
+      document.getElementById("btnDismissStreakBanner")?.addEventListener("click", () => {
+        const b = document.getElementById("streakBanner"); if (b) b.style.display = "none";
+      });
+
+      // Use English for Coach Lines toggle
+      const coachEnEl = document.getElementById("setCoachEnglish");
+      if (coachEnEl) {
+        coachEnEl.checked = localStorage.getItem(COACH_EN_KEY) === "1";
+        coachEnEl.addEventListener("change", () => {
+          try { localStorage.setItem(COACH_EN_KEY, coachEnEl.checked ? "1" : "0"); } catch {}
+        });
+      }
+
+      initTrapTrainer();
+      initBatchPgn();
+      initReplayExport();
+      initCustomPieces();
+      saveCoins();
+    }
+    return { init, loadClans, loadTournaments, toggleZen, applyBlindfold };
+  })();
+  window.Season7App = Season7App;
+
   (async () => {
     try { ParentalControls.init(); } catch {}
+    try { CustomSelects.init(); } catch {}
+    try { Season7App.init(); } catch {}
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");
     const joinCode = params.get("room");

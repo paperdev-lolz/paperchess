@@ -10,7 +10,7 @@
  */
 (() => {
   const LANG_KEY = "paperchess_lang_v1";
-  const SUPPORTED = ["en-GB", "es-ES", "uz-UZ", "ga-IE", "gd-GB", "de-DE", "fil-PH"];
+  const SUPPORTED = ["en-GB", "es-ES", "uz-UZ", "ga-IE", "gd-GB", "de-DE", "fil-PH", "ru-RU", "fr-FR", "pt-PT"];
   const listeners = new Set();
 
   // Badge / Move-Label translations for all 13 badges
@@ -49,6 +49,21 @@
       brilliant: "Napakagaling", great: "Husay", best: "Pinakamaganda", excellent: "Mahusay",
       good: "Maganda", okay: "Ayos lang", book: "Aklat", forced: "Sapilitan", tricky: "Mautak",
       inaccuracy: "Di-tumpak", mistake: "Pagkakamali", miss: "Pinalampas", blunder: "Malaking Mali", worst: "Pinakamalala"
+    },
+    "ru-RU": {
+      brilliant: "Бриллиантовый", great: "Отличный", best: "Лучший", excellent: "Прекрасный",
+      good: "Хороший", okay: "Неплохой", book: "Теория", forced: "Единственный", tricky: "Хитрый",
+      inaccuracy: "Неточность", mistake: "Ошибка", miss: "Упущение", blunder: "Зевок", worst: "Худший"
+    },
+    "fr-FR": {
+      brilliant: "Brillant", great: "Superbe", best: "Meilleur", excellent: "Excellent",
+      good: "Bon", okay: "Correct", book: "Théorique", forced: "Forcé", tricky: "Piégeux",
+      inaccuracy: "Imprécision", mistake: "Erreur", miss: "Manqué", blunder: "Gaffe", worst: "Pire"
+    },
+    "pt-PT": {
+      brilliant: "Brilhante", great: "Ótimo", best: "Melhor", excellent: "Excelente",
+      good: "Bom", okay: "Razoável", book: "Livro", forced: "Forçado", tricky: "Traiçoeiro",
+      inaccuracy: "Imprecisão", mistake: "Erro", miss: "Falha", blunder: "Erro Grave", worst: "Pior"
     }
   };
 
@@ -89,6 +104,24 @@
       shrimp: "Meow! Ako si Shrimp. Ipakita mo ang mga laro mo para masungitan ko ang mga blunder mo!",
       levy:   "Kamusta! Handa na tayong suriin nang live ang laro. Hanapin natin ang mga Brilliant moves!",
       maggy:  "Tingnan natin ang laro mo. Mag-load ng laban at sasabihin ko kung saan ka nagkamali."
+    },
+    "ru-RU": {
+      paper:  "Добро пожаловать в PaperChess! Выберите партию или вставьте PGN — проанализируем бесплатно.",
+      shrimp: "Мяу! Я Shrimp. Покажи свои партии, чтобы я мог пошипеть на зевки!",
+      levy:   "Привет! Готовы разбирать партию вживую. Ищем бриллиантовые ходы!",
+      maggy:  "Посмотрим, что тут у тебя. Загрузи партию, и я покажу ошибки."
+    },
+    "fr-FR": {
+      paper:  "Bienvenue sur PaperChess ! Choisissez une partie ou collez votre PGN pour une analyse gratuite.",
+      shrimp: "Miaou ! Je suis Shrimp. Montre-moi tes parties que je feule sur tes gaffes !",
+      levy:   "Salut ! Prêt pour l'analyse en direct. Allons chercher des coups Brillants !",
+      maggy:  "Voyons ce que tu as. Charge une partie et je te dirai où tu as raté."
+    },
+    "pt-PT": {
+      paper:  "Bem-vindo ao PaperChess! Escolhe uma partida ou cola o teu PGN para análise gratuita.",
+      shrimp: "Miau! Sou o Shrimp. Mostra as tuas partidas para eu bufar aos teus erros!",
+      levy:   "Olá! Pronto para analisar a partida ao vivo. Vamos procurar lances Brilhantes!",
+      maggy:  "Vamos ver o que tens. Carrega uma partida e digo-te onde falhaste."
     }
   };
 
@@ -204,7 +237,8 @@
 
   // Exact selector -> { "en-GB", "es-ES", "uz-UZ", "ga-IE", "gd-GB", "de-DE", "fil-PH" }
   const UI_MAP = [
-    ['.nav-tab[data-view="home"]',      { "en-GB": "Home",       "es-ES": "Inicio",     "uz-UZ": "Bosh sahifa",  "ga-IE": "Baile",       "gd-GB": "Dachaigh",       "de-DE": "Start",       "fil-PH": "Home" }],
+    ['.nav-tab[data-view="home"]',      { "en-GB": "Home",       "es-ES": "Inicio",     "uz-UZ": "Bosh sahifa",  "ga-IE": "Baile",       "gd-GB": "Dachaigh",       "de-DE": "Start",       "fil-PH": "Home",       "ru-RU": "Главная",     "fr-FR": "Accueil",    "pt-PT": "Início" }],
+    ['.nav-tab[data-view="community"]', { "en-GB": "Community",  "es-ES": "Comunidad",  "uz-UZ": "Hamjamiyat",   "ga-IE": "Pobal",       "gd-GB": "Coimhearsnachd", "de-DE": "Community",   "fil-PH": "Komunidad",  "ru-RU": "Сообщество",  "fr-FR": "Communauté", "pt-PT": "Comunidade" }],
     ['.nav-tab[data-view="bots"]',      { "en-GB": "Play",       "es-ES": "Jugar",      "uz-UZ": "Oʻynash",      "ga-IE": "Imir",        "gd-GB": "Cluich",         "de-DE": "Spielen",     "fil-PH": "Maglaro" }],
     ['.nav-tab[data-view="analyze"]',   { "en-GB": "Analyse",    "es-ES": "Analizar",   "uz-UZ": "Tahlil",       "ga-IE": "Anailís",     "gd-GB": "Mion-sgrùdadh",  "de-DE": "Analysieren", "fil-PH": "Suriin" }],
     ['.nav-tab[data-view="puzzles"]',   { "en-GB": "Puzzles",    "es-ES": "Puzles",     "uz-UZ": "Boshqotirma",  "ga-IE": "Puzail",      "gd-GB": "Tòimhseachain",  "de-DE": "Aufgaben",    "fil-PH": "Palaisipan" }],
@@ -1637,6 +1671,36 @@
   for (const [lang, extra] of Object.entries(UNIVERSAL_UI_PACK)) {
     if (PHRASES[lang]) Object.assign(PHRASES[lang], extra);
   }
+  PHRASES["ru-RU"] = {
+    "Home": "Главная", "Play": "Играть", "Analyse": "Анализ", "Puzzles": "Задачи", "Learn": "Обучение",
+    "Mini Games": "Мини-игры", "Community": "Сообщество", "Chess": "Шахматы", "News": "Новости", "Download": "Скачать",
+    "Language": "Язык", "Use English for Coach Lines": "Использовать английский для реплик тренера",
+    "Clans": "Кланы", "Tournaments": "Турниры", "Bot vs Bot": "Бот против бота", "Bracket Mode": "Сетка турнира",
+    "Save": "Сохранить", "Cancel": "Отмена", "Close": "Закрыть", "Search": "Поиск", "Back": "Назад", "Next": "Далее",
+    "Hint": "Подсказка", "Flip": "Повернуть", "Undo": "Отменить", "Resign": "Сдаться", "Draw": "Ничья", "Rematch": "Реванш",
+    "Parental Controls": "Родительский контроль", "Blindfold Mode": "Слепой режим", "Focus / Zen Mode": "Режим фокуса",
+    "Streak Reminders": "Напоминания о серии", "Daily Play-Time Limit": "Дневной лимит времени"
+  };
+  PHRASES["fr-FR"] = {
+    "Home": "Accueil", "Play": "Jouer", "Analyse": "Analyser", "Puzzles": "Problèmes", "Learn": "Apprendre",
+    "Mini Games": "Mini-jeux", "Community": "Communauté", "Chess": "Échecs", "News": "Actualités", "Download": "Télécharger",
+    "Language": "Langue", "Use English for Coach Lines": "Utiliser l'anglais pour les coachs",
+    "Clans": "Clans", "Tournaments": "Tournois", "Bot vs Bot": "Bot vs Bot", "Bracket Mode": "Mode Tournoi",
+    "Save": "Enregistrer", "Cancel": "Annuler", "Close": "Fermer", "Search": "Rechercher", "Back": "Retour", "Next": "Suivant",
+    "Hint": "Indice", "Flip": "Retourner", "Undo": "Annuler", "Resign": "Abandonner", "Draw": "Nulle", "Rematch": "Revanche",
+    "Parental Controls": "Contrôle parental", "Blindfold Mode": "Mode à l'aveugle", "Focus / Zen Mode": "Mode Zen",
+    "Streak Reminders": "Rappels de série", "Daily Play-Time Limit": "Limite quotidienne"
+  };
+  PHRASES["pt-PT"] = {
+    "Home": "Início", "Play": "Jogar", "Analyse": "Analisar", "Puzzles": "Problemas", "Learn": "Aprender",
+    "Mini Games": "Minijogos", "Community": "Comunidade", "Chess": "Xadrez", "News": "Notícias", "Download": "Transferir",
+    "Language": "Idioma", "Use English for Coach Lines": "Usar inglês para as falas do treinador",
+    "Clans": "Clãs", "Tournaments": "Torneios", "Bot vs Bot": "Bot vs Bot", "Bracket Mode": "Modo Eliminatórias",
+    "Save": "Guardar", "Cancel": "Cancelar", "Close": "Fechar", "Search": "Pesquisar", "Back": "Voltar", "Next": "Seguinte",
+    "Hint": "Dica", "Flip": "Rodar", "Undo": "Anular", "Resign": "Desistir", "Draw": "Empate", "Rematch": "Desforra",
+    "Parental Controls": "Controlo Parental", "Blindfold Mode": "Modo às Cegas", "Focus / Zen Mode": "Modo Zen",
+    "Streak Reminders": "Lembretes de série", "Daily Play-Time Limit": "Limite diário"
+  };
 
   // Regex pattern translators for dynamic counters/status text
   const PATTERNS = {
@@ -1892,6 +1956,9 @@
     else if (lang === "gd-GB") document.title = "PaperChess — Mion-sgrùdadh · PaperPurr Studios";
     else if (lang === "de-DE") document.title = "PaperChess — Analysieren · PaperPurr Studios";
     else if (lang === "fil-PH") document.title = "PaperChess — Suriin · PaperPurr Studios";
+    else if (lang === "ru-RU") document.title = "PaperChess — Анализ · PaperPurr Studios";
+    else if (lang === "fr-FR") document.title = "PaperChess — Analyser · PaperPurr Studios";
+    else if (lang === "pt-PT") document.title = "PaperChess — Analisar · PaperPurr Studios";
     else document.title = "PaperChess — Analyse · PaperPurr Studios";
 
     listeners.forEach(fn => { try { fn(lang); } catch {} });
@@ -1911,6 +1978,7 @@
   }
 
   function coachMoveLine(san, badgeKey, fallbackLabel) {
+    try { if (localStorage.getItem("paperchess_coach_english_v1") === "1") return null; } catch {}
     const lbl = badgeLabel(badgeKey, fallbackLabel);
     if (curLang === "es-ES") return `<b>${san}</b> es <b>${lbl}</b>`;
     if (curLang === "uz-UZ") return `<b>${san}</b> — <b>${lbl}</b>`;
@@ -1918,10 +1986,14 @@
     if (curLang === "gd-GB") return `Is e <b>${lbl}</b> a th' ann an <b>${san}</b>`;
     if (curLang === "de-DE") return `<b>${san}</b> ist <b>${lbl}</b>`;
     if (curLang === "fil-PH") return `Ang <b>${san}</b> ay <b>${lbl}</b>`;
+    if (curLang === "ru-RU") return `<b>${san}</b> — <b>${lbl}</b>`;
+    if (curLang === "fr-FR") return `<b>${san}</b> est <b>${lbl}</b>`;
+    if (curLang === "pt-PT") return `<b>${san}</b> é <b>${lbl}</b>`;
     return null;
   }
 
   function coachStartLine(coachId) {
+    try { if (localStorage.getItem("paperchess_coach_english_v1") === "1") return null; } catch {}
     return (COACH_START_I18N[curLang] && COACH_START_I18N[curLang][coachId]) || null;
   }
 
@@ -2049,7 +2121,10 @@
       ["ga-IE",  "IE",     "Gaeilge"],
       ["gd-GB",  "GB-SCT", "Gàidhlig"],
       ["de-DE",  "DE",     "Deutsch"],
-      ["fil-PH", "PH",     "Filipino"]
+      ["fil-PH", "PH",     "Filipino"],
+      ["ru-RU",  "RU",     "Русский"],
+      ["fr-FR",  "FR",     "Français"],
+      ["pt-PT",  "PT",     "Português"]
     ];
     const flagFn = window.PaperChessFlags?.getFlagSvg;
     box.innerHTML = items.map(([code, fcode, label]) =>

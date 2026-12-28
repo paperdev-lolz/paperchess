@@ -208,6 +208,93 @@ db.exec(`
       FOREIGN KEY (post_id) REFERENCES profile_posts(id) ON DELETE CASCADE,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    -- Season 7: Clans, Tournaments & Daily Streak Sync
+    CREATE TABLE IF NOT EXISTS clans (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      tag TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      icon TEXT NOT NULL DEFAULT '🛡️',
+      colour TEXT NOT NULL DEFAULT '#4ade80',
+      join_mode TEXT NOT NULL DEFAULT 'public',
+      invite_code TEXT NOT NULL DEFAULT '',
+      created_by INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS clan_members (
+      clan_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      role TEXT NOT NULL DEFAULT 'member',
+      joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (clan_id, user_id),
+      FOREIGN KEY (clan_id) REFERENCES clans(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS clan_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      clan_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (clan_id) REFERENCES clans(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS tournaments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      mode TEXT NOT NULL DEFAULT 'arena',
+      tc TEXT NOT NULL DEFAULT '300+0',
+      duration_min INTEGER NOT NULL DEFAULT 30,
+      rounds INTEGER NOT NULL DEFAULT 5,
+      clan_only INTEGER NOT NULL DEFAULT 0,
+      clan_id INTEGER,
+      status TEXT NOT NULL DEFAULT 'open',
+      created_by INTEGER NOT NULL,
+      started_at TEXT,
+      ends_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS tournament_players (
+      tournament_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      score REAL NOT NULL DEFAULT 0,
+      wins INTEGER NOT NULL DEFAULT 0,
+      draws INTEGER NOT NULL DEFAULT 0,
+      losses INTEGER NOT NULL DEFAULT 0,
+      buchholz REAL NOT NULL DEFAULT 0,
+      joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (tournament_id, user_id),
+      FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS tournament_games (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tournament_id INTEGER NOT NULL,
+      round INTEGER NOT NULL DEFAULT 1,
+      white_id INTEGER NOT NULL,
+      black_id INTEGER NOT NULL,
+      result TEXT NOT NULL DEFAULT '*',
+      room_code TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (tournament_id) REFERENCES tournaments(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS user_streaks (
+      user_id INTEGER PRIMARY KEY,
+      streak_count INTEGER NOT NULL DEFAULT 0,
+      last_active_date TEXT NOT NULL DEFAULT '',
+      reminder_time TEXT NOT NULL DEFAULT '18:00',
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
 }
 
@@ -666,6 +753,270 @@ async function handleApi(req, res, pathname) {
       if (!row) return sendJson(res, 404, { error: "Analysis not found." });
       if (row.user_id !== u.id && u.role !== "admin") return sendJson(res, 403, { error: "Not authorized." });
       db.prepare("DELETE FROM saved_analyses WHERE id = ?").run(id);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    /* ───── Season 7: Community — Clans ───── */
+    const mkCode = (len = 6) => crypto.randomBytes(len).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, len).toUpperCase().padEnd(len, "X");
+
+    if (req.method === "GET" && pathname === "/api/clans") {
+      const rows = db.prepare(`
+        SELECT c.*, COUNT(cm.user_id) AS member_count,
+               COALESCE(ROUND(AVG(u.elo_rapid)), 0) AS avg_elo,
+               COALESCE(SUM(u.elo_rapid), 0) AS total_score
+        FROM clans c
+        LEFT JOIN clan_members cm ON cm.clan_id = c.id
+        LEFT JOIN users u ON u.id = cm.user_id
+        GROUP BY c.id
+        ORDER BY total_score DESC, member_count DESC
+        LIMIT 50
+      `).all();
+      return sendJson(res, 200, { clans: rows });
+    }
+
+    if (req.method === "GET" && pathname === "/api/clans/mine") {
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 200, { clan: null });
+      const mem = db.prepare("SELECT clan_id, role FROM clan_members WHERE user_id = ? LIMIT 1").get(me.id);
+      if (!mem) return sendJson(res, 200, { clan: null });
+      const clan = db.prepare("SELECT * FROM clans WHERE id = ?").get(mem.clan_id);
+      if (!clan) return sendJson(res, 200, { clan: null });
+      const onlineIds = getOnlineUserIds();
+      const members = db.prepare(`
+        SELECT u.id, u.username, u.avatar, u.elo_rapid, cm.role, cm.joined_at
+        FROM clan_members cm JOIN users u ON u.id = cm.user_id
+        WHERE cm.clan_id = ? ORDER BY CASE cm.role WHEN 'leader' THEN 0 WHEN 'officer' THEN 1 ELSE 2 END, u.elo_rapid DESC
+      `).all(clan.id).map(m => ({ ...m, online: onlineIds.has(m.id) }));
+      const avg_elo = members.length ? Math.round(members.reduce((s, m) => s + (m.elo_rapid || 0), 0) / members.length) : 0;
+      const total_score = members.reduce((s, m) => s + (m.elo_rapid || 0), 0);
+      return sendJson(res, 200, { clan: { ...clan, myRole: mem.role, member_count: members.length, avg_elo, total_score, members } });
+    }
+
+    if (req.method === "POST" && pathname === "/api/clans") {
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 401, { error: "Sign in to create a clan." });
+      const existingMem = db.prepare("SELECT clan_id FROM clan_members WHERE user_id = ?").get(me.id);
+      if (existingMem) return sendJson(res, 400, { error: "Leave your current clan first." });
+      const body = await readBody(req);
+      const name = censorText(String(body.name || "").trim()).slice(0, 32);
+      const tag = String(body.tag || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+      const description = censorText(String(body.description || "").trim()).slice(0, 200);
+      const icon = String(body.icon || "🛡️").slice(0, 8);
+      const colour = /^#[0-9a-fA-F]{6}$/.test(String(body.colour || "")) ? body.colour : "#4ade80";
+      const joinMode = body.join_mode === "invite" ? "invite" : "public";
+      if (name.length < 3) return sendJson(res, 400, { error: "Clan name must be at least 3 characters." });
+      if (tag.length < 2) return sendJson(res, 400, { error: "Tag must be 2–5 letters/numbers." });
+      const inviteCode = mkCode(6);
+      try {
+        const info = db.prepare(`
+          INSERT INTO clans (name, tag, description, icon, colour, join_mode, invite_code, created_by)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(name, tag, description, icon, colour, joinMode, inviteCode, me.id);
+        db.prepare("INSERT INTO clan_members (clan_id, user_id, role) VALUES (?, ?, 'leader')").run(info.lastInsertRowid, me.id);
+        return sendJson(res, 201, { ok: true, id: Number(info.lastInsertRowid), invite_code: inviteCode });
+      } catch (e) {
+        return sendJson(res, 409, { error: "Clan name already exists." });
+      }
+    }
+
+    const clanActionMatch = pathname.match(/^\/api\/clans\/(\d+)\/(join|leave|role|kick|regen-code|chat)$/);
+    if (clanActionMatch) {
+      const clanId = Number(clanActionMatch[1]);
+      const action = clanActionMatch[2];
+      const clan = db.prepare("SELECT * FROM clans WHERE id = ?").get(clanId);
+      if (!clan) return sendJson(res, 404, { error: "Clan not found." });
+
+      if (req.method === "GET" && action === "chat") {
+        const me = getSessionUser(req);
+        if (!me) return sendJson(res, 401, { error: "Not logged in." });
+        const mem = db.prepare("SELECT role FROM clan_members WHERE clan_id = ? AND user_id = ?").get(clanId, me.id);
+        if (!mem) return sendJson(res, 403, { error: "Join this clan to view chat." });
+        const msgs = db.prepare(`
+          SELECT cm.id, cm.text, cm.created_at, u.username, u.avatar
+          FROM clan_messages cm JOIN users u ON u.id = cm.user_id
+          WHERE cm.clan_id = ? ORDER BY cm.id DESC LIMIT 60
+        `).all(clanId).reverse();
+        return sendJson(res, 200, { messages: msgs });
+      }
+
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 401, { error: "Sign in first." });
+      const body = await readBody(req);
+
+      if (req.method === "POST" && action === "join") {
+        const already = db.prepare("SELECT clan_id FROM clan_members WHERE user_id = ?").get(me.id);
+        if (already) return sendJson(res, 400, { error: "Leave your current clan first." });
+        if (clan.join_mode === "invite") {
+          const code = String(body.invite_code || "").trim().toUpperCase();
+          if (!code || code !== clan.invite_code) return sendJson(res, 403, { error: "Invalid invite code." });
+        }
+        db.prepare("INSERT INTO clan_members (clan_id, user_id, role) VALUES (?, ?, 'member')").run(clanId, me.id);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      const myMem = db.prepare("SELECT role FROM clan_members WHERE clan_id = ? AND user_id = ?").get(clanId, me.id);
+      if (!myMem) return sendJson(res, 403, { error: "Not a member of this clan." });
+
+      if (req.method === "POST" && action === "leave") {
+        db.prepare("DELETE FROM clan_members WHERE clan_id = ? AND user_id = ?").run(clanId, me.id);
+        const rem = db.prepare("SELECT user_id FROM clan_members WHERE clan_id = ? ORDER BY joined_at ASC LIMIT 1").get(clanId);
+        if (!rem) db.prepare("DELETE FROM clans WHERE id = ?").run(clanId);
+        else if (myMem.role === "leader") db.prepare("UPDATE clan_members SET role = 'leader' WHERE clan_id = ? AND user_id = ?").run(clanId, rem.user_id);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (req.method === "POST" && action === "chat") {
+        const txt = censorText(String(body.text || "").trim()).slice(0, 240);
+        if (!txt) return sendJson(res, 400, { error: "Empty message." });
+        const info = db.prepare("INSERT INTO clan_messages (clan_id, user_id, text) VALUES (?, ?, ?)").run(clanId, me.id, txt);
+        const msg = { id: Number(info.lastInsertRowid), clan_id: clanId, username: me.username, avatar: me.avatar, text: txt, created_at: new Date().toISOString() };
+        try {
+          if (typeof wss !== "undefined" && wss.clients) {
+            const payload = JSON.stringify({ type: "clan_chat", clan_id: clanId, message: msg });
+            wss.clients.forEach(c => { if (c.readyState === 1) c.send(payload); });
+          }
+        } catch {}
+        return sendJson(res, 201, { ok: true, message: msg });
+      }
+
+      if (req.method === "POST" && action === "regen-code") {
+        if (!["leader", "officer"].includes(myMem.role)) return sendJson(res, 403, { error: "Officers/Leaders only." });
+        const nextCode = mkCode(6);
+        db.prepare("UPDATE clans SET invite_code = ? WHERE id = ?").run(nextCode, clanId);
+        return sendJson(res, 200, { ok: true, invite_code: nextCode });
+      }
+
+      if (req.method === "POST" && action === "kick") {
+        if (!["leader", "officer"].includes(myMem.role)) return sendJson(res, 403, { error: "Officers/Leaders only." });
+        const targetId = Number(body.user_id);
+        const tMem = db.prepare("SELECT role FROM clan_members WHERE clan_id = ? AND user_id = ?").get(clanId, targetId);
+        if (!tMem || tMem.role === "leader" || (myMem.role === "officer" && tMem.role === "officer")) {
+          return sendJson(res, 403, { error: "Cannot kick this member." });
+        }
+        db.prepare("DELETE FROM clan_members WHERE clan_id = ? AND user_id = ?").run(clanId, targetId);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (req.method === "POST" && action === "role") {
+        if (myMem.role !== "leader") return sendJson(res, 403, { error: "Leader only." });
+        const targetId = Number(body.user_id);
+        const newRole = body.role === "officer" ? "officer" : "member";
+        if (targetId === me.id) return sendJson(res, 400, { error: "Cannot change your own role." });
+        db.prepare("UPDATE clan_members SET role = ? WHERE clan_id = ? AND user_id = ?").run(newRole, clanId, targetId);
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+
+    /* ───── Season 7: Community — Tournaments / Arenas ───── */
+    if (req.method === "GET" && pathname === "/api/tournaments") {
+      const rows = db.prepare(`
+        SELECT t.*, COUNT(tp.user_id) AS player_count, u.username AS host_name
+        FROM tournaments t
+        LEFT JOIN tournament_players tp ON tp.tournament_id = t.id
+        LEFT JOIN users u ON u.id = t.created_by
+        GROUP BY t.id
+        ORDER BY t.id DESC
+        LIMIT 30
+      `).all();
+      return sendJson(res, 200, { tournaments: rows });
+    }
+
+    if (req.method === "POST" && pathname === "/api/tournaments") {
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 401, { error: "Sign in to create a tournament." });
+      const body = await readBody(req);
+      const name = censorText(String(body.name || "").trim()).slice(0, 48);
+      if (name.length < 3) return sendJson(res, 400, { error: "Tournament name too short." });
+      const mode = body.mode === "swiss" ? "swiss" : "arena";
+      const tc = String(body.tc || "300+0").slice(0, 16);
+      const durationMin = Math.max(5, Math.min(180, Number(body.duration_min) || 30));
+      const rounds = Math.max(2, Math.min(11, Number(body.rounds) || 5));
+      const clanOnly = body.clan_only ? 1 : 0;
+      let clanId = null;
+      if (clanOnly) {
+        const mem = db.prepare("SELECT clan_id FROM clan_members WHERE user_id = ?").get(me.id);
+        if (!mem) return sendJson(res, 400, { error: "Join a clan first to create a Clan-Only tournament." });
+        clanId = mem.clan_id;
+      }
+      const code = mkCode(6);
+      const info = db.prepare(`
+        INSERT INTO tournaments (code, name, mode, tc, duration_min, rounds, clan_only, clan_id, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(code, name, mode, tc, durationMin, rounds, clanOnly, clanId, me.id);
+      db.prepare("INSERT INTO tournament_players (tournament_id, user_id) VALUES (?, ?)").run(info.lastInsertRowid, me.id);
+      return sendJson(res, 201, { ok: true, code, id: Number(info.lastInsertRowid) });
+    }
+
+    const trnMatch = pathname.match(/^\/api\/tournaments\/([A-Za-z0-9]{4,10})(?:\/(join|start))?$/);
+    if (trnMatch) {
+      const code = trnMatch[1].toUpperCase();
+      const action = trnMatch[2] || "";
+      const trn = db.prepare("SELECT * FROM tournaments WHERE code = ?").get(code);
+      if (!trn) return sendJson(res, 404, { error: "Tournament not found." });
+
+      if (req.method === "GET" && !action) {
+        const players = db.prepare(`
+          SELECT tp.*, u.username, u.avatar, u.elo_rapid
+          FROM tournament_players tp JOIN users u ON u.id = tp.user_id
+          WHERE tp.tournament_id = ?
+          ORDER BY tp.score DESC, tp.buchholz DESC, u.elo_rapid DESC
+        `).all(trn.id);
+        const games = db.prepare(`
+          SELECT tg.*, w.username AS white_name, b.username AS black_name
+          FROM tournament_games tg
+          LEFT JOIN users w ON w.id = tg.white_id
+          LEFT JOIN users b ON b.id = tg.black_id
+          WHERE tg.tournament_id = ? ORDER BY tg.round DESC, tg.id DESC LIMIT 40
+        `).all(trn.id);
+        return sendJson(res, 200, { tournament: trn, players, games });
+      }
+
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 401, { error: "Sign in first." });
+
+      if (req.method === "POST" && action === "join") {
+        if (trn.clan_only && trn.clan_id) {
+          const mem = db.prepare("SELECT role FROM clan_members WHERE clan_id = ? AND user_id = ?").get(trn.clan_id, me.id);
+          if (!mem) return sendJson(res, 403, { error: "Clan members only." });
+        }
+        db.prepare("INSERT OR IGNORE INTO tournament_players (tournament_id, user_id) VALUES (?, ?)").run(trn.id, me.id);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (req.method === "POST" && action === "start") {
+        if (trn.created_by !== me.id) return sendJson(res, 403, { error: "Host only." });
+        const players = db.prepare("SELECT user_id FROM tournament_players WHERE tournament_id = ? ORDER BY score DESC, joined_at ASC").all(trn.id);
+        const now = new Date();
+        const ends = new Date(now.getTime() + trn.duration_min * 60000);
+        db.prepare("UPDATE tournaments SET status = 'live', started_at = ?, ends_at = ? WHERE id = ?").run(now.toISOString(), ends.toISOString(), trn.id);
+        // Auto-pair round 1
+        for (let i = 0; i + 1 < players.length; i += 2) {
+          const rc = mkCode(6);
+          db.prepare("INSERT INTO tournament_games (tournament_id, round, white_id, black_id, room_code) VALUES (?, 1, ?, ?, ?)").run(trn.id, players[i].user_id, players[i + 1].user_id, rc);
+        }
+        return sendJson(res, 200, { ok: true, ends_at: ends.toISOString() });
+      }
+    }
+
+    /* ───── Season 7: Daily Streak Sync ───── */
+    if (req.method === "GET" && pathname === "/api/streak") {
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 200, { streak: null });
+      const row = db.prepare("SELECT streak_count, last_active_date, reminder_time FROM user_streaks WHERE user_id = ?").get(me.id);
+      return sendJson(res, 200, { streak: row || { streak_count: 0, last_active_date: "", reminder_time: "18:00" } });
+    }
+    if (req.method === "POST" && pathname === "/api/streak") {
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 401, { error: "Not logged in." });
+      const body = await readBody(req);
+      const count = Math.max(0, Math.min(9999, Number(body.streak_count) || 0));
+      const last = String(body.last_active_date || "").slice(0, 10);
+      const rtime = /^\d{2}:\d{2}$/.test(String(body.reminder_time || "")) ? body.reminder_time : "18:00";
+      db.prepare(`
+        INSERT INTO user_streaks (user_id, streak_count, last_active_date, reminder_time)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET streak_count = excluded.streak_count, last_active_date = excluded.last_active_date, reminder_time = excluded.reminder_time
+      `).run(me.id, count, last, rtime);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -1381,7 +1732,7 @@ const server = http.createServer((req, res) => {
   }
 
   // Clean SPA tab routes (served from index.html so SF19 Lite WASM, WS & TTS stay alive)
-  const SPA_ROUTES = new Set(["/home", "/play", "/analyse", "/analyze", "/puzzles", "/learn", "/chess", "/minigames", "/news", "/download"]);
+  const SPA_ROUTES = new Set(["/home", "/play", "/analyse", "/analyze", "/puzzles", "/learn", "/chess", "/minigames", "/community", "/news", "/download"]);
   const lowerPath = urlPath.toLowerCase();
   if (lowerPath.length > 1 && lowerPath.endsWith("/")) {
     const trimmed = lowerPath.replace(/\/+$/, "");
