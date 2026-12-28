@@ -1,4 +1,4 @@
-const CACHE_NAME = "paperchess-offline-v6.1.0";
+const CACHE_NAME = "paperchess-offline-v6.1.1";
 const PIECE_SETS = ["cardinal", "cburnett", "kosal", "maestro"];
 const PIECE_CODES = ["bB", "bK", "bN", "bP", "bQ", "bR", "wB", "wK", "wN", "wP", "wQ", "wR"];
 const PIECE_URLS = PIECE_SETS.flatMap(set => PIECE_CODES.map(code => `/pieces/${set}/${code}.svg`));
@@ -17,10 +17,10 @@ const SHELL = [
   "/engine/sf19/stockfish.js",
   "/engine/sf19/stockfish.wasm",
   "/manifest.webmanifest",
-  "/icon-192.svg",
-  "/icon-512.svg",
   "/icon-192.png",
   "/icon-512.png",
+  "/icon-maskable-192.png",
+  "/icon-maskable-512.png",
   ...PIECE_URLS
 ];
 

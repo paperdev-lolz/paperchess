@@ -3648,8 +3648,18 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v6.1.0";
+  const NEWS_VER = "v6.1.1";
   const NEWS_ENTRIES = [
+    {
+      ver: "v6.1.1",
+      date: "Dec 28, 2026",
+      kind: "fix",
+      title: "Palm-Slam OTB Clock Fix & Clean Android Splash Icons!",
+      items: [
+        "<strong>✋ Instant Palm-Slam OTB Clock:</strong> Switched tap pads to <code>touchstart</code> (<code>passive: false</code>) / <code>pointerdown</code> with a <code>90ms</code> multi-finger debounce and <code>touch-action: none</code> in fullscreen — whole-hand slams, knuckles, and rapid blitz taps now register on the very first pixel of contact.",
+        "<strong>👑 Clean Full-Bleed Android Maskable Icons:</strong> Split standard (<code>purpose: \"any\"</code>) and full-bleed solid <code>#181512</code> maskable icons (<code>icon-maskable-192.png</code> / <code>icon-maskable-512.png</code>) with the crown safely centred — zero clipped splash-screen corners on Android! Bumped offline SW cache to <code>paperchess-offline-v6.1.1</code>."
+      ]
+    },
     {
       ver: "v6.1.0",
       date: "Dec 28, 2026",
@@ -12270,8 +12280,29 @@
         render();
       };
 
-      padW.addEventListener("click", () => press("w"));
-      padB.addEventListener("click", () => press("b"));
+      // Instant palm-slam friendly input (fires on FIRST finger contact, ignores multi-touch & trailing click!)
+      const lastSlamAt = { w: 0, b: 0 };
+      const bindSlamPad = (el, side) => {
+        const trigger = e => {
+          if (e.type === "mousedown" && e.button !== 0) return;
+          e.preventDefault();
+          const now = performance.now();
+          if (now - lastSlamAt[side] < 90) return; // debounce 2–5 fingers slamming together as 1 press
+          lastSlamAt[side] = now;
+          press(side);
+        };
+        el.addEventListener("touchstart", trigger, { passive: false });
+        el.addEventListener("pointerdown", e => {
+          if (e.pointerType === "touch") return; // already handled instantaneously by touchstart
+          trigger(e);
+        });
+        // Keyboard accessibility (Enter/Space focused on pad)
+        el.addEventListener("click", e => {
+          if (e.detail === 0) press(side);
+        });
+      };
+      bindSlamPad(padW, "w");
+      bindSlamPad(padB, "b");
       btnPause?.addEventListener("click", () => {
         if (!active || flagged) return;
         paused = !paused;

@@ -6603,6 +6603,17 @@ body.rail-collapsed .rail-sep { margin: 6px 6px; }
   flex: 1 1 0 !important;
   min-height: 0 !important;
   border-radius: 22px !important;
+  touch-action: none !important;
+}
+.otb-pad {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.otb-clock-wrap.is-fullscreen {
+  overscroll-behavior: none;
+  touch-action: none;
 }
 .otb-clock-wrap.is-fullscreen .otb-time {
   font-size: clamp(54px, 16vw, 128px) !important;
