@@ -150,12 +150,14 @@
     ['.nav-tab[data-view="analyze"]', { "en-GB": "Analyse",  "es-ES": "Analizar",  "uz-UZ": "Tahlil",      "ga-IE": "Anailís",   "gd-GB": "Mion-sgrùdadh" }],
     ['.nav-tab[data-view="puzzles"]', { "en-GB": "Puzzles",  "es-ES": "Puzles",    "uz-UZ": "Boshqotirma", "ga-IE": "Puzail",    "gd-GB": "Tòimhseachain" }],
     ['.nav-tab[data-view="learn"]',   { "en-GB": "Learn",    "es-ES": "Aprender",  "uz-UZ": "Oʻrganish",   "ga-IE": "Foghlaim",  "gd-GB": "Ionnsaich" }],
+    ['.nav-tab[data-view="chess"]',   { "en-GB": "Chess",    "es-ES": "Ajedrez",   "uz-UZ": "Shaxmat",     "ga-IE": "Ficheall",  "gd-GB": "Tàileasg" }],
     ['.nav-tab[data-view="news"]',    { "en-GB": "News",     "es-ES": "Novedades", "uz-UZ": "Yangiliklar", "ga-IE": "Nuacht",    "gd-GB": "Naidheachdan" }],
 
     ['.msb-link[data-msb-view="bots"]',    { "en-GB": "▶ Play",     "es-ES": "▶ Jugar",     "uz-UZ": "▶ Oʻynash",     "ga-IE": "▶ Imir",      "gd-GB": "▶ Cluich" }],
     ['.msb-link[data-msb-view="analyze"]', { "en-GB": "📊 Analyse",  "es-ES": "📊 Analizar",  "uz-UZ": "📊 Tahlil",      "ga-IE": "📊 Anailís",   "gd-GB": "📊 Mion-sgrùdadh" }],
     ['.msb-link[data-msb-view="puzzles"]', { "en-GB": "🧩 Puzzles",  "es-ES": "🧩 Puzles",    "uz-UZ": "🧩 Boshqotirma", "ga-IE": "🧩 Puzail",    "gd-GB": "🧩 Tòimhseachain" }],
     ['.msb-link[data-msb-view="learn"]',   { "en-GB": "🎓 Learn",    "es-ES": "🎓 Aprender",  "uz-UZ": "🎓 Oʻrganish",   "ga-IE": "🎓 Foghlaim",  "gd-GB": "🎓 Ionnsaich" }],
+    ['.msb-link[data-msb-view="chess"]',   { "en-GB": "♟ Chess",    "es-ES": "♟ Ajedrez",   "uz-UZ": "♟ Shaxmat",     "ga-IE": "♟ Ficheall",  "gd-GB": "♟ Tàileasg" }],
     ['.msb-link[data-msb-view="news"]',    { "en-GB": "📰 News",     "es-ES": "📰 Novedades", "uz-UZ": "📰 Yangiliklar", "ga-IE": "📰 Nuacht",    "gd-GB": "📰 Naidheachdan" }],
 
     ['[data-side="moves"]',   { "en-GB": "Moves",   "es-ES": "Jugadas",  "uz-UZ": "Yurishlar", "ga-IE": "Bogtha",     "gd-GB": "Gluasadan" }],
@@ -943,6 +945,9 @@
 
     const selEl = document.getElementById("setLanguage");
     if (selEl && selEl.value !== lang) selEl.value = lang;
+    document.querySelectorAll("#langSvgPicker [data-langpick]").forEach(b => {
+      b.classList.toggle("active", b.dataset.langpick === lang);
+    });
 
     if (lang === "es-ES") document.title = "PaperChess — Analizar · PaperPurr Studios";
     else if (lang === "uz-UZ") document.title = "PaperChess — Tahlil · PaperPurr Studios";
@@ -1069,6 +1074,25 @@
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
+  function renderLangSvgPicker() {
+    const box = document.getElementById("langSvgPicker");
+    if (!box) return;
+    const items = [
+      ["en-GB", "GB",     "English (UK)"],
+      ["es-ES", "ES",     "Español"],
+      ["uz-UZ", "UZ",     "Oʻzbekcha"],
+      ["ga-IE", "IE",     "Gaeilge"],
+      ["gd-GB", "GB-SCT", "Gàidhlig"]
+    ];
+    const flagFn = window.PaperChessFlags?.getFlagSvg;
+    box.innerHTML = items.map(([code, fcode, label]) =>
+      `<button type="button" class="lang-svg-btn${code === curLang ? " active" : ""}" data-langpick="${code}">${flagFn ? flagFn(fcode, 12) : ""}<span>${label}</span></button>`
+    ).join("");
+    box.querySelectorAll("[data-langpick]").forEach(btn => {
+      btn.addEventListener("click", () => apply(btn.dataset.langpick));
+    });
+  }
+
   function init() {
     const selEl = document.getElementById("setLanguage");
     if (selEl) {
@@ -1076,6 +1100,7 @@
       selEl.addEventListener("change", () => apply(selEl.value));
     }
     apply(curLang);
+    renderLangSvgPicker();
     startObserver();
   }
 

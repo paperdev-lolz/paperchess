@@ -156,6 +156,7 @@ db.exec(`
   if (!cols.has("brilliants_count")) db.exec("ALTER TABLE users ADD COLUMN brilliants_count INTEGER NOT NULL DEFAULT 0");
   if (!cols.has("skills_json")) db.exec("ALTER TABLE users ADD COLUMN skills_json TEXT NOT NULL DEFAULT '{}'");
   if (!cols.has("plan")) db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT ''");
+  if (!cols.has("country")) db.exec("ALTER TABLE users ADD COLUMN country TEXT NOT NULL DEFAULT ''");
   const rCols = new Set(db.prepare("PRAGMA table_info(reports)").all().map(c => c.name));
   if (!rCols.has("admin_note")) db.exec("ALTER TABLE reports ADD COLUMN admin_note TEXT NOT NULL DEFAULT ''");
   const gCols = new Set(db.prepare("PRAGMA table_info(games)").all().map(c => c.name));
@@ -285,6 +286,7 @@ function publicUser(u) {
     brilliants_count: Number(u.brilliants_count || 0),
     skills: (() => { try { return JSON.parse(u.skills_json || "{}") || {}; } catch { return {}; } })(),
     plan: u.plan || "",
+    country: u.country || "",
     bio: u.bio || "",
     theme_code: u.theme_code || "",
     is_banned: !!u.is_banned,
@@ -834,6 +836,15 @@ async function handleApi(req, res, pathname) {
       if (body.bio !== undefined) {
         const bio = censorText(String(body.bio || "").replace(/[\r\n]+/g, " ").trim().slice(0, 120));
         sets.push("bio = ?"); vals.push(bio);
+      }
+
+      if (body.country !== undefined) {
+        const cc = String(body.country || "").trim().toUpperCase();
+        if (cc === "" || /^[A-Z]{2}(?:-[A-Z]{3})?$/.test(cc) || ["UN", "CHESS", "MARS"].includes(cc)) {
+          sets.push("country = ?"); vals.push(cc);
+        } else {
+          return sendJson(res, 400, { error: "Invalid country flag code." });
+        }
       }
 
       if (body.theme_code !== undefined) {

@@ -763,6 +763,104 @@
     { name: "King's Indian Defense", eco: "E60", moves: ["d4","Nf6","c4","g6","Nc3","Bg7"] },
     { name: "King's Indian: Classical", eco: "E90", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3"] }
   ];
+  if (window.PaperChessOpenings?.EXTRA_BOOK_LINES?.length) {
+    const existingKeys = new Set(BOOK_LINES.map(b => `${b.name}|${(b.moves || []).join(",")}`));
+    for (const op of window.PaperChessOpenings.EXTRA_BOOK_LINES) {
+      const k = `${op.name}|${(op.moves || []).join(",")}`;
+      if (!existingKeys.has(k)) {
+        BOOK_LINES.push({ name: op.name, eco: op.eco, moves: op.moves });
+        existingKeys.add(k);
+      }
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     4b. HISTORIC GAMES (ALL 500) -> SAFE BOOK PREFIX DETECTOR
+     Matches ONLY the first 14 plies, excludes traps/memes, and
+     relies on Stockfish soundness checks (|cp|<=120, loss<=35).
+     ══════════════════════════════════════════════════════════════ */
+  const MAX_HISTORIC_BOOK_PLIES = 14;
+  const CORE_FAMOUS_GAMES = [
+    {
+      id: "fg_opera", title: "The Opera Game", year: "1858", white: "Paul Morphy", black: "Duke Karl / Count Isouard",
+      result: "1-0", eco: "C41", note: "Played during an opera in Paris — the textbook lesson in development & queen sacrifice (16. Qb8+!).",
+      pgn: `[Event "Opera Game"]\n[Site "Paris"]\n[Date "1858"]\n[White "Paul Morphy"]\n[Black "Duke Karl / Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`
+    },
+    {
+      id: "fg_immortal", title: "The Immortal Game", year: "1851", white: "Adolf Anderssen", black: "Lionel Kieseritzky",
+      result: "1-0", eco: "C33", note: "Anderssen sacrifices a bishop, BOTH rooks, and his queen to deliver mate with 3 minor pieces!",
+      pgn: `[Event "The Immortal Game"]\n[Site "London"]\n[Date "1851"]\n[White "Adolf Anderssen"]\n[Black "Lionel Kieseritzky"]\n[Result "1-0"]\n\n1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5 5. Bxb5 Nf6 6. Nf3 Qh6 7. d3 Nh5 8. Nh4 Qg5 9. Nf5 c6 10. g4 Nf6 11. Rg1 cxb5 12. h4 Qg6 13. h5 Qg5 14. Qf3 Ng8 15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7# 1-0`
+    },
+    {
+      id: "fg_evergreen", title: "The Evergreen Game", year: "1852", white: "Adolf Anderssen", black: "Jean Dufresne",
+      result: "1-0", eco: "C52", note: "Evans Gambit chaos culminating in the legendary 21. Qxd7+! deflection sacrifice.",
+      pgn: `[Event "The Evergreen Game"]\n[Site "Berlin"]\n[Date "1852"]\n[White "Adolf Anderssen"]\n[Black "Jean Dufresne"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O d3 8. Qb3 Qf6 9. e5 Qg6 10. Re1 Nge7 11. Ba3 b5 12. Qxb5 Rb8 13. Qa4 Bb6 14. Nbd2 Bb7 15. Ne4 Qf5 16. Bxd3 Qh5 17. Nf6+ gxf6 18. exf6 Rg8 19. Rad1 Qxf3 20. Rxe7+ Nxe7 21. Qxd7+ Kxd7 22. Bf5+ Ke8 23. Bd7+ Kf8 24. Bxe7# 1-0`
+    },
+    {
+      id: "fg_century", title: "Game of the Century", year: "1956", white: "Donald Byrne", black: "Bobby Fischer",
+      result: "0-1", eco: "D92", note: "13-year-old Bobby Fischer (Fisherman lore!) shocks the world with 17... Be6!! hanging his queen.",
+      pgn: `[Event "Game of the Century"]\n[Site "New York"]\n[Date "1956"]\n[White "Donald Byrne"]\n[Black "Bobby Fischer"]\n[Result "0-1"]\n\n1. Nf3 Nf6 2. c4 g6 3. Nc3 Bg7 4. d4 O-O 5. Bf4 d5 6. Qb3 dxc4 7. Qxc4 c6 8. e4 Nbd7 9. Rd1 Nb6 10. Qc5 Bg4 11. Bg5 Na4 12. Qa3 Nxc3 13. bxc3 Nxe4 14. Bxe7 Qb6 15. Bc4 Nxc3 16. Bc5 Rfe8+ 17. Kf1 Be6 18. Bxb6 Bxc4+ 19. Kg1 Ne2+ 20. Kf1 Nxd4+ 21. Kg1 Ne2+ 22. Kf1 Nc3+ 23. Kg1 axb6 24. Qb4 Ra4 25. Qxb6 Nxd1 26. h3 Rxa2 27. Kh2 Nxf2 28. Re1 Rxe1 29. Qd8+ Bf8 30. Nxe1 Bd5 31. Nf3 Ne4 32. Qb8 b5 33. h4 h5 34. Ne5 Kg7 35. Kg1 Bc5+ 36. Kf1 Ng3+ 37. Ke1 Bb4+ 38. Kd1 Bb3+ 39. Kc1 Ne2+ 40. Kb1 Nc3+ 41. Kc1 Rc2# 0-1`
+    },
+    {
+      id: "fg_legal", title: "Legal's Trap", year: "1750", white: "Sire de Legal", black: "Saint Brie",
+      result: "1-0", eco: "C41", note: "The original 'Oh no my queen!' trap — punishing an unguarded knight pin with a 2-move mate.",
+      pgn: `[Event "Legal's Trap"]\n[Site "Paris"]\n[Date "1750"]\n[White "Sire de Legal"]\n[Black "Saint Brie"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`
+    },
+    {
+      id: "fg_paulsen", title: "Paulsen vs. Morphy", year: "1857", white: "Louis Paulsen", black: "Paul Morphy",
+      result: "0-1", eco: "C48", note: "Morphy's jaw-dropping 17... Qxf3!! queen sacrifice tearing open the white king.",
+      pgn: `[Event "First American Chess Congress"]\n[Site "New York"]\n[Date "1857"]\n[White "Louis Paulsen"]\n[Black "Paul Morphy"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bc5 5. O-O O-O 6. Nxe5 Re8 7. Nxc6 dxc6 8. Bc4 b5 9. Be2 Nxe4 10. Nxe4 Rxe4 11. Bf3 Re6 12. c3 Qd3 13. b4 Bb6 14. a4 bxa4 15. Qxa4 Bd7 16. Ra2 Rae8 17. Qa6 Qxf3 18. gxf3 Rg6+ 19. Kh1 Bh3 20. Rd1 Bg2+ 21. Kg1 Bxf3+ 22. Kf1 Bg2+ 23. Kg1 Bh3+ 24. Kh1 Bxf2 25. Qf1 Bxf1 26. Rxf1 Re2 27. Ra1 Rh6 28. d4 Be3 0-1`
+    },
+    {
+      id: "fg_scholars", title: "Scholar's Mate", year: "Classic", white: "Wayward Queen", black: "Victim",
+      result: "1-0", eco: "C20", note: "The classic 4-move mate every beginner hits — and learns to shut down with ...Qe7 or ...g6.",
+      pgn: `[Event "Scholar's Mate"]\n[White "Wayward Queen"]\n[Black "Victim"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0`
+    },
+    {
+      id: "fg_bongcloud", title: "Double Bongcloud", year: "2021", white: "Magnus Carlsen", black: "Hikaru Nakamura",
+      result: "1/2-1/2", eco: "C20", note: "Peak modern chess history — both legends march their kings up and back into a threefold draw by move 6.",
+      pgn: `[Event "Magnus Carlsen Invitational"]\n[Site "Online"]\n[Date "2021.03.15"]\n[White "Magnus Carlsen"]\n[Black "Hikaru Nakamura"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 4. Ke2 Ke7 5. Ke1 Ke8 6. Ke2 Ke7 1/2-1/2`
+    },
+    {
+      id: "fg_fools", title: "Fool's Mate (Fastest)", year: "Classic", white: "White", black: "Black",
+      result: "0-1", eco: "A00", note: "The shortest possible checkmate in chess — 2 moves flat!",
+      pgn: `[Event "Fool's Mate"]\n[White "White"]\n[Black "Black"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1`
+    }
+  ];
+  const ALL_FAMOUS_GAMES = [...CORE_FAMOUS_GAMES];
+  if (window.PaperChessGames?.EXTRA_FAMOUS_GAMES?.length) {
+    const seenFg = new Set(ALL_FAMOUS_GAMES.map(g => g.id));
+    for (const g of window.PaperChessGames.EXTRA_FAMOUS_GAMES) {
+      if (!seenFg.has(g.id)) { ALL_FAMOUS_GAMES.push(g); seenFg.add(g.id); }
+    }
+  }
+  const HISTORIC_BOOK_EXCL_ID = new Set(["fg_legal", "fg_scholars", "fg_bongcloud", "fg_fools", "fg_damiano_punish", "fg_reti_tart", "fg_latvian_mini", "fg_danish_crush", "fg_vienna_copycat", "fg_frankenstein_dracula"]);
+  const HISTORIC_BOOK_EXCL_RE = /trap|bongcloud|fool'?s?\s*mate|scholar'?s?\s*mate|damiano.*refut|damiano_punish|smothered|quick\s*mate|5-move\s*mate|2-move|4-move|6-move|miniature|refuted|disaster|madness|shilling|halosar|noah'?s?\s*ark|legal'?s?|stafford|englund|elephant|gibbins|from'?s?\s*gambit|grob|barnes|tennison|icbm|jerome|halloween|traxler|ware\b|sodium|durkin|amar\b|st\.?\s*george|potter\s*qb3|alien\s*gambit|king\s*hunt|queen\s*chase|nxf7!|double\s*bongcloud|latvian|frankenstein|clemenz|copycat|crush/i;
+  function parsePgnMovesForBook(pgn, maxPlies) {
+    const body = String(pgn || "")
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\{[^}]*\}/g, " ")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\$\d+/g, " ")
+      .replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, " ")
+      .replace(/\d+\.(\.\.)?/g, " ");
+    return body.trim().split(/\s+/).filter(Boolean).slice(0, maxPlies).map(s => s.replace(/[+#!?]/g, ""));
+  }
+  const HISTORIC_BOOK_LINES = [];
+  {
+    const seenHistKey = new Set(BOOK_LINES.map(b => b.moves.slice(0, MAX_HISTORIC_BOOK_PLIES).map(m => m.replace(/[+#!?]/g, "")).join(" ")));
+    for (const gm of ALL_FAMOUS_GAMES) {
+      if (!gm || !gm.pgn) continue;
+      if (HISTORIC_BOOK_EXCL_ID.has(gm.id)) continue;
+      if (HISTORIC_BOOK_EXCL_RE.test(gm.title || "") || HISTORIC_BOOK_EXCL_RE.test(gm.id || "") || /\bminiature\b/i.test(gm.note || "")) continue;
+      const moves = parsePgnMovesForBook(gm.pgn, MAX_HISTORIC_BOOK_PLIES);
+      if (moves.length < 4) continue;
+      const k = moves.join(" ");
+      if (seenHistKey.has(k)) continue;
+      seenHistKey.add(k);
+      HISTORIC_BOOK_LINES.push({ name: gm.title || "Historic Theory", eco: gm.eco || "", moves });
+    }
+  }
 
   function detectOpening(sans) {
     const clean = sans.map(s => s.replace(/[+#!?]/g, ""));
@@ -785,13 +883,40 @@
       if (match > maxBookPlies && match === line.moves.length) maxBookPlies = match;
     }
 
+    // Extend bookPlies (up to 14 plies) using filtered sound historic games from games.js
+    let bestHist = null;
+    let bestHistLen = 0;
+    for (const hline of HISTORIC_BOOK_LINES) {
+      let match = 0;
+      const limit = Math.min(clean.length, hline.moves.length, MAX_HISTORIC_BOOK_PLIES);
+      for (let i = 0; i < limit; i++) {
+        if (clean[i] === hline.moves[i]) match++;
+        else break;
+      }
+      if (match > bestHistLen) {
+        bestHistLen = match;
+        bestHist = hline;
+      }
+    }
+    if (bestHistLen >= 4 && bestHistLen > maxBookPlies) {
+      maxBookPlies = Math.min(bestHistLen, MAX_HISTORIC_BOOK_PLIES);
+    }
+
     if (bestFull) {
       return {
         name: bestFull.eco ? `${bestFull.name} (${bestFull.eco})` : bestFull.name,
-        bookPlies: maxBookPlies
+        bookPlies: maxBookPlies,
+        historicMatch: bestHist && bestHistLen >= 4 ? { title: bestHist.name, eco: bestHist.eco, plies: bestHistLen } : null
       };
     }
-    return { name: "Uncommon Opening", bookPlies: 0 };
+    if (bestHist && bestHistLen >= 4) {
+      return {
+        name: bestHist.eco ? `${bestHist.name} (${bestHist.eco})` : bestHist.name,
+        bookPlies: maxBookPlies,
+        historicMatch: { title: bestHist.name, eco: bestHist.eco, plies: bestHistLen }
+      };
+    }
+    return { name: "Uncommon Opening", bookPlies: 0, historicMatch: null };
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -1255,7 +1380,7 @@
       let badge = "good";
       if (legal.length === 1 && !m.san.endsWith("#")) {
         badge = "forced";
-      } else if (i < opening.bookPlies && lossCp < 85) {
+      } else if (i < opening.bookPlies && !isMate && Math.abs(evalWhite) <= 120 && lossCp <= 35) {
         badge = "book";
       } else if (!useWasm && preset && preset.overrides && preset.overrides[i]) {
         badge = preset.overrides[i];
@@ -3026,8 +3151,23 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v4.0.1";
+  const NEWS_VER = "v5.0.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v5.0.0",
+      date: "Dec 28, 2026",
+      kind: "feature",
+      title: "Season 5: Mega Drop — 500 Games, 286 Lessons, 56 Bots & 223 SVG Flags!",
+      items: [
+        "<strong>🏆 500 Historic &amp; Theory Games + Safe Book Detector:</strong> Expanded <strong>♟ Chess → Famous Games</strong> from 20 to <strong>500 verified games</strong> (<code>1512–2026</code>, <code>A00–E99</code>, <code>6,420</code> legal plies). All 500 now safely extend Book move detection (first <strong>14 plies</strong> max, traps/memes excluded, strict Stockfish soundness guard <code>|cp| ≤ 120</code> &amp; <code>loss ≤ 35</code>) without cluttering Trainer!",
+        "<strong>📚 351 Openings &amp; 286 Playable Lessons:</strong> Added <strong>255 new ECO-coded openings</strong> and auto-built playable lessons with auto-flip, per-coach lines, ECO badges, category counts, and live search.",
+        "<strong>♟ Standalone Chess Tab &amp; ⏱ OTB Clock:</strong> Moved Chess Hub to its own full-width tab (all 5 languages!) and added a full <strong>Over-The-Board Chess Clock</strong> with 9 presets, custom <code>Min/+Sec</code>, <code>Flip Top</code> 180°, tenths countdown, red <code>&lt; 10s</code> pulse, <code>FLAGGED!</code>, WebAudio clicks, and <code>Spacebar</code> flip.",
+        "<strong>🧭 Collapsible Sidebar &amp; Parody FOMO Ad:</strong> Moved navigation into a sleek desktop left rail with separators — <strong>click the PaperChess crown logo</strong> to collapse/expand — plus an exitable <em>PaperChess Pro</em> parody ad (<s><code>€12/mo</code></s> <strong><code>$0.00/mo</code></strong>).",
+        "<strong>🏳 223 Crisp Inline SVG Flags (All 193 UN + 27 Non-UN + 3 Easter Eggs):</strong> Replaced emoji flags everywhere (plus a single-row 5-language SVG picker in Settings) with crisp hover-tooltip SVGs — including <strong>Earth (UN)</strong>, <strong>Chess World</strong>, and <strong>Mars</strong>. It's just a plain <em>Flags</em> picker: no greyed-out rectangles and no \"click here for our political stance\" tooltips — just players picking their flag and playing chess.",
+        "<strong>🤖 56 Balanced Bots &amp; Custom SVG Avatars:</strong> Grew the roster from 21 to <strong>56 bots</strong> — every single one with a custom <code>64×64</code> SVG avatar, tagline, board theme, and flag — including <strong>Fabi Caro</strong>, <strong>Javo Sins</strong>, <strong>Guki D.</strong>, <strong>Nodirbek Chessattarov</strong>, <strong>Prags R.</strong>, <strong>Hans Chessmann (NL)</strong>, and <strong>Chessbek Y.</strong>",
+        "<strong>🧩 42/42 Audited Puzzles:</strong> Fixed 15 broken curated puzzles (check starts, wrong mate depths, capturable forks, invalid pins/skewers, and #28 Royal Knight Fork) and hardened the endless generator."
+      ]
+    },
     {
       ver: "v4.0.1",
       date: "Dec 28, 2026",
@@ -3260,6 +3400,7 @@
     if (id === "bots" && typeof BotsGame !== "undefined") BotsGame.ensureInit();
     if (id === "puzzles" && typeof PuzzlesApp !== "undefined") PuzzlesApp.ensureInit();
     if (id === "learn" && typeof LearnApp !== "undefined") LearnApp.ensureInit();
+    if (id === "chess" && typeof LearnApp !== "undefined") { LearnApp.ensureInit(); LearnApp.renderChessHub?.(); }
     if (id === "news") renderNewsView();
   };
 
@@ -3883,6 +4024,476 @@
         draw: ["I hate chess.", "0.00."]
       }
     },
+    // ── Season 5 New Randoms & Super-GMs ──
+    {
+      id: "tofu", tier: "Beginner", name: "Tofu", title: "", elo: 320, avatar: "🧈",
+      bio: "Soft, polite, and occasionally leaves the queen completely unguarded.",
+      sfDepth: 1, jsDepth: 1, blunderCp: 420,
+      quotes: {
+        start: ["Hi! I hope we both have fun!", "Which piece moves like a horse again?"],
+        move: ["Oops, maybe I should castle.", "Ooh that square looked cosy.", "Just vibes."],
+        capture: ["Oh! I can take that? Yay!", "Free snack?"],
+        win: ["Wait… I won?! GG!", "Mom, grab the camera!"],
+        lose: ["Good game! You're way better than me.", "I knew I shouldn't have pushed h4."],
+        draw: ["A draw! We're basically grandmasters."]
+      }
+    },
+    {
+      id: "pixel_pete", tier: "Beginner", name: "Pixel Pete", title: "", elo: 450, avatar: "🕹️",
+      bio: "Retro arcade nerd who thinks en passant is a cheat code.",
+      sfDepth: 2, jsDepth: 1, blunderCp: 340,
+      quotes: {
+        start: ["Press Start to play!", "Insert coin… wait, it's $0.00."],
+        move: ["Bleep bloop, moving pawn.", "Up, up, down, down… knight!", "Combo attempt!"],
+        capture: ["+100 points!", "Power-up acquired!"],
+        win: ["HIGH SCORE! GG!", "Stage cleared!"],
+        lose: ["GAME OVER. Continue? Yes!", "Lag! I blame my D-pad."],
+        draw: ["Tie score! Rematch?"]
+      }
+    },
+    {
+      id: "noodle", tier: "Beginner", name: "Noodle", title: "", elo: 620, avatar: "🍜",
+      bio: "Slurps instant ramen while blindly pushing every pawn two squares.",
+      sfDepth: 2, jsDepth: 1, blunderCp: 260,
+      quotes: {
+        start: ["Hold on, my soup is boiling.", "Pawn storm incoming!"],
+        move: ["Slurp… nice move.", "Don't spill broth on the board.", "Push em all!"],
+        capture: ["Yoink! Tasty.", "Extra seasoning!"],
+        win: ["Fuelled by noodles. GG!", "Ez win while eating."],
+        lose: ["Dropped a fork AND a rook.", "Okay fine, rematch after dinner."],
+        draw: ["Half a bowl each."]
+      }
+    },
+    {
+      id: "pebble", tier: "Beginner", name: "Pebble", title: "", elo: 180, avatar: "🪨",
+      bio: "Just learned how bishops move diagonally and is very proud of it.",
+      sfDepth: 1, jsDepth: 1, blunderCp: 500,
+      quotes: {
+        start: ["Hi! Is the horse allowed to jump?", "I'm doing my best!"],
+        move: ["Diagonal!", "Ooh a shiny square.", "Please don't take my queen."],
+        capture: ["Whoa, I got one!", "Boop!"],
+        win: ["WAIT I WON?!", "Pebble power!"],
+        lose: ["GG! I learned something maybe.", "Rematch?"],
+        draw: ["We tied! Yay!"]
+      }
+    },
+    {
+      id: "pancake", tier: "Beginner", name: "Pancake", title: "", elo: 360, avatar: "🥞",
+      bio: "Flips the board mentally and forgets which side is White.",
+      sfDepth: 1, jsDepth: 1, blunderCp: 390,
+      quotes: {
+        start: ["Syrup ready, pawns ready!", "Wait which colour am I?"],
+        move: ["Flip!", "Moving this guy forward.", "Hope that's safe."],
+        capture: ["Yum!", "Snagged it!"],
+        win: ["Breakfast wins! GG!", "Golden brown victory!"],
+        lose: ["Burnt my rook.", "Good game!"],
+        draw: ["Short stack draw."]
+      }
+    },
+    {
+      id: "waffles", tier: "Beginner", name: "Waffles", title: "", elo: 480, avatar: "🧇",
+      bio: "Trades bishops for pawns simply because pawns look cuter.",
+      sfDepth: 2, jsDepth: 1, blunderCp: 320,
+      quotes: {
+        start: ["Pawns are the main characters.", "Let's go!"],
+        move: ["Square grid energy.", "Pawn push!", "Oops, maybe."],
+        capture: ["Gotcha!", "Worth it!"],
+        win: ["Crispy victory! GG!", "Waffles stay winning."],
+        lose: ["I traded too many pieces again.", "Nice game!"],
+        draw: ["Half a waffle each."]
+      }
+    },
+    {
+      id: "daisy", tier: "Beginner", name: "Daisy", title: "", elo: 590, avatar: "🌼",
+      bio: "Cheerful beginner who remembers to castle half the time.",
+      sfDepth: 2, jsDepth: 1, blunderCp: 270,
+      quotes: {
+        start: ["Good luck, have fun!", "I'll remember to castle this time!"],
+        move: ["Knight before bishop… right?", "Safe and cosy.", "Developing!"],
+        capture: ["Oh, nice!", "Oops, sorry!"],
+        win: ["Yay! Good game!", "That was fun!"],
+        lose: ["Well played! You're strong.", "GG! Let's play again."],
+        draw: ["A friendly draw!"]
+      }
+    },
+    {
+      id: "taco", tier: "Intermediate", name: "Taco", title: "", elo: 820, avatar: "🌮",
+      bio: "Brings the queen out on move 2 every single game with zero regrets.",
+      sfDepth: 3, jsDepth: 2, blunderCp: 210,
+      quotes: {
+        start: ["Early queen attack incoming!", "Spicy opening time!"],
+        move: ["Going for f7!", "Watch out!", "Spicy!"],
+        capture: ["Crunchy!", "Extra salsa!"],
+        win: ["Wayward Queen supremacy! GG.", "Too hot to handle."],
+        lose: ["My queen got chased 12 times.", "Fair play!"],
+        draw: ["Mild sauce draw."]
+      }
+    },
+    {
+      id: "marcus", tier: "Intermediate", name: "Marcus", title: "", elo: 960, avatar: "🎧",
+      bio: "Chills to lo-fi beats and occasionally walks straight into back-rank mates.",
+      sfDepth: 3, jsDepth: 2, blunderCp: 175,
+      quotes: {
+        start: ["Lo-fi on, brain half-on.", "Let's vibe."],
+        move: ["Smooth move.", "Forgot to make luft again.", "Chill."],
+        capture: ["Clean beat.", "Yoink."],
+        win: ["Smooth operator. GG.", "Beat dropped."],
+        lose: ["Back rank got me again… GG.", "Nice tune, you win."],
+        draw: ["Chill draw."]
+      }
+    },
+    {
+      id: "chloe_p", tier: "Intermediate", name: "Chloe", title: "", elo: 1120, avatar: "🧁",
+      bio: "Solid Italian player who always spots the knight fork one move too late.",
+      sfDepth: 4, jsDepth: 2, blunderCp: 155,
+      book: { w: ["e2e4", "g1f3", "f1c4"], b: ["e7e5"] },
+      quotes: {
+        start: ["Italian Game? Yes please!", "Let's keep it principled."],
+        move: ["Centre control!", "Wait… is that a fork?", "Good square."],
+        capture: ["Sweet!", "Tidy exchange."],
+        win: ["GG! Textbook opening.", "Nice game!"],
+        lose: ["I literally saw the fork right after letting go.", "Well played!"],
+        draw: ["Even game!"]
+      }
+    },
+    {
+      id: "otto_r", tier: "Intermediate", name: "Otto", title: "", elo: 1280, avatar: "🔧",
+      bio: "Obsessed with doubling rooks on the a-file whether it helps or not.",
+      sfDepth: 4, jsDepth: 2, blunderCp: 135,
+      quotes: {
+        start: ["Time to put rooks on open files.", "Mechanical precision!"],
+        move: ["Doubling up!", "Bolting the pawn chain.", "Tightening screws."],
+        capture: ["Clean wrench work.", "Secured."],
+        win: ["Rooks win games! GG.", "Engineered victory."],
+        lose: ["Short-circuited on the diagonal.", "GG!"],
+        draw: ["Balanced load."]
+      }
+    },
+    {
+      id: "nia_f", tier: "Intermediate", name: "Nia", title: "", elo: 1360, avatar: "🦊",
+      bio: "Clever trickster who sneaks pins and cheap tactical traps into calm positions.",
+      sfDepth: 5, jsDepth: 2, blunderCp: 120,
+      quotes: {
+        start: ["Watch your undefended pieces!", "Don't trust free pawns."],
+        move: ["Totally innocent move…", "Just setting a tiny trap.", "Sly."],
+        capture: ["Caught you!", "Outfoxed!"],
+        win: ["Trap sprung! GG.", "Never take candy from a fox."],
+        lose: ["Okay you saw right through that.", "Good eye!"],
+        draw: ["Stalemate? Clever."]
+      }
+    },
+    {
+      id: "felix_g", tier: "Intermediate", name: "Felix", title: "", elo: 1480, avatar: "🦉",
+      bio: "Late-night Caro-Kann grinder who loves boring positions and sneaky counterplay.",
+      sfDepth: 5, jsDepth: 2, blunderCp: 105,
+      book: { w: ["d2d4"], b: ["c7c6"] },
+      quotes: {
+        start: ["Caro-Kann o'clock.", "It's 2 AM somewhere."],
+        move: ["Patient.", "Keeping it solid.", "Waiting for your mistake."],
+        capture: ["Clean punish.", "Thanks!"],
+        win: ["Patience always wins. GG.", "Good night!"],
+        lose: ["Solid attack — caught me nodding off.", "GG!"],
+        draw: ["Peaceful night draw."]
+      }
+    },
+    {
+      id: "maya_c", tier: "Advanced", name: "Maya", title: "", elo: 1680, avatar: "⚡",
+      bio: "High-tempo blitz fighter who never allows a quiet endgame.",
+      sfDepth: 6, jsDepth: 2, blunderCp: 85,
+      quotes: {
+        start: ["Move fast, think faster!", "Chaos from move 3."],
+        move: ["Speed!", "Keep the clock ticking.", "Sharp reply."],
+        capture: ["Snap!", "Tempo!"],
+        win: ["Too fast! GG.", "Electric finish."],
+        lose: ["Okay I moved a little too fast there.", "Nice punish!"],
+        draw: ["Wild time-scramble draw!"]
+      }
+    },
+    {
+      id: "omar_t", tier: "Advanced", name: "Omar", title: "FM", titleClass: "fm", elo: 1790, avatar: "🧭",
+      bio: "Positional navigator obsessed with knight outposts and long-term weaknesses.",
+      sfDepth: 7, jsDepth: 2, blunderCp: 72,
+      quotes: {
+        start: ["Find the outpost, win the game.", "Let's steer carefully."],
+        move: ["Heading north-west.", "Permanent weakness.", "Good compass."],
+        capture: ["On course.", "Calculated."],
+        win: ["Smooth sailing. GG.", "Outpost dominated."],
+        lose: ["Lost the plot in the middle.", "Well played!"],
+        draw: ["Right on the equator."]
+      }
+    },
+    {
+      id: "zara_k", tier: "Advanced", name: "Zara", title: "FM", titleClass: "fm", elo: 1920, avatar: "🔥",
+      bio: "King's Indian fanatic who launches pawn storms even when down material.",
+      sfDepth: 7, jsDepth: 2, blunderCp: 58,
+      book: { w: ["e2e4"], b: ["g8f6", "g7g6"] },
+      quotes: {
+        start: ["F5 is coming whether you like it or not.", "Burn the kingside!"],
+        move: ["Attack, attack, attack!", "Ignore the queenside.", "All in!"],
+        capture: ["Blazing through!", "No turning back!"],
+        win: ["Checkmate before your pawn promoted! GG.", "Fire beats ice."],
+        lose: ["Okay your queenside attack landed first.", "Respect!"],
+        draw: ["Scorched-earth draw."]
+      }
+    },
+    {
+      id: "leo_s", tier: "Advanced", name: "Leo", title: "IM", titleClass: "im", elo: 2080, avatar: "🦁",
+      bio: "Bold tactician who calculates six moves deep on pure fearless instinct.",
+      sfDepth: 8, jsDepth: 2, blunderCp: 48,
+      quotes: {
+        start: ["Play boldly or stay home!", "Let's roar."],
+        move: ["Fearless.", "Forcing line.", "Pressure!"],
+        capture: ["Sharp grab!", "Roar!"],
+        win: ["King of the board! GG.", "Clean tactic."],
+        lose: ["Great defence against the roar.", "GG!"],
+        draw: ["Hard-fought draw."]
+      }
+    },
+    {
+      id: "tessa_n", tier: "Advanced", name: "Tessa", title: "IM", titleClass: "im", elo: 2260, avatar: "🎯",
+      bio: "Clinical tactical sniper who punishes every loose pawn and hanging bishop.",
+      sfDepth: 8, jsDepth: 2, blunderCp: 35,
+      quotes: {
+        start: ["One mistake is all I need.", "Locked on target."],
+        move: ["Target spotted.", "Accurate.", "Tightening up."],
+        capture: ["Bullseye!", "Got the loose piece."],
+        win: ["Clinical finish. GG.", "Direct hit."],
+        lose: ["Zero loose pieces from you. Well played!", "Impressive accuracy."],
+        draw: ["Evenly matched."]
+      }
+    },
+    {
+      id: "rafa_b", tier: "Advanced", name: "Rafa", title: "IM", titleClass: "im", elo: 2380, avatar: "🦅",
+      bio: "Opening theorist who thrives inside chaotic, double-edged middlegames.",
+      sfDepth: 9, jsDepth: 2, blunderCp: 28,
+      quotes: {
+        start: ["Let's test a sharp theory line.", "Bring complications!"],
+        move: ["Double-edged!", "Dynamic balance.", "Deep idea."],
+        capture: ["Sharp conversion.", "Calculated!"],
+        win: ["Out-fought in the chaos. GG.", "Great tactical battle."],
+        lose: ["Brilliant counterplay! Respect.", "Well calculated."],
+        draw: ["Thrilling draw!"]
+      }
+    },
+    {
+      id: "milo_pawn", tier: "Intermediate", name: "Milo", title: "", elo: 880, avatar: "🧢",
+      bio: "Loves trading queens on move 5 just to feel something.",
+      sfDepth: 3, jsDepth: 2, blunderCp: 190,
+      quotes: {
+        start: ["Fair warning: I WILL trade queens.", "Keep it simple today."],
+        move: ["Solid move, maybe.", "Developing like the textbook said.", "If there's a trade, I'm taking."],
+        capture: ["Simplified!", "One less piece to worry about."],
+        win: ["Endgame king strikes again! GG.", "Trades pay off."],
+        lose: ["Okay you outplayed the endgame.", "Next time I keep the queens… maybe."],
+        draw: ["Dead equal. Nice game."]
+      }
+    },
+    {
+      id: "sienna_b", tier: "Intermediate", name: "Sienna", title: "", elo: 1180, avatar: "🎨",
+      bio: "Paints clean, balanced positions and hates ugly pawn structures.",
+      sfDepth: 4, jsDepth: 2, blunderCp: 145,
+      quotes: {
+        start: ["Let's make this game look like art.", "Harmony first, tactics later."],
+        move: ["Clean diagonals.", "No doubled pawns on my watch.", "Nice geometry."],
+        capture: ["Neat brush stroke.", "Balanced the canvas."],
+        win: ["A masterpiece! GG.", "Structure always wins."],
+        lose: ["Messy tactics beat my aesthetics.", "Well played, sharp finish."],
+        draw: ["Symmetrical perfection."]
+      }
+    },
+    {
+      id: "bruno_k", tier: "Intermediate", name: "Bruno", title: "", elo: 1420, avatar: "🐻",
+      bio: "Stubborn club player who plays the London for breakfast, lunch, and dinner.",
+      sfDepth: 5, jsDepth: 2, blunderCp: 115,
+      book: { w: ["d2d4", "c1f4"], b: ["c7c6", "d7d5"] },
+      quotes: {
+        start: ["Another day, another London pyramid.", "Hope you packed patience."],
+        move: ["Solid as a rock.", "Bf4, e3, Nf3. Sleep easy.", "Try breaking through that."],
+        capture: ["Thank you, I'll lock it up again.", "Clean grab."],
+        win: ["The London claims another victim. GG.", "Solid beats flashy."],
+        lose: ["Fine, you cracked the pyramid.", "Respect — good central break."],
+        draw: ["Rock-solid draw."]
+      }
+    },
+    {
+      id: "kira_v", tier: "Advanced", name: "Kira", title: "FM", titleClass: "fm", elo: 1850, avatar: "⚔️",
+      bio: "Fierce Sicilian specialist always hunting diagonals and king attacks.",
+      sfDepth: 7, jsDepth: 2, blunderCp: 65,
+      book: { w: ["e2e4"], b: ["c7c5"] },
+      quotes: {
+        start: ["Opposite-side castling? I'm in.", "Don't blink on the c-file."],
+        move: ["Tempo! Faster!", "Aiming straight at your king.", "Sharp line."],
+        capture: ["Slicing right through.", "That opens the file!"],
+        win: ["Attack landed first! GG.", "Too fast on the flanks."],
+        lose: ["Good defence — you survived the storm.", "Nice counterattack."],
+        draw: ["Wild game to end in a draw!"]
+      }
+    },
+    {
+      id: "dante_m", tier: "Advanced", name: "Dante", title: "IM", titleClass: "im", elo: 2150, avatar: "🎭",
+      bio: "Refuses draws, plays every gambit known to humanity, lives for fireworks.",
+      sfDepth: 8, jsDepth: 2, blunderCp: 45,
+      book: { w: ["e2e4", "f2f4"], b: ["e7e5", "c7c5"] },
+      quotes: {
+        start: ["Play a boring line and I'll sacrifice a rook anyway.", "Showtime!"],
+        move: ["Who needs a pawn when you have initiative?", "Drama on the board!", "Bold move."],
+        capture: ["Encore!", "And the crowd goes wild!"],
+        win: ["Absolute cinema! GG.", "Style points matter."],
+        lose: ["Okay, my sacrifice was *slightly* fake.", "Bravo! Great refutation."],
+        draw: ["I tried my hardest not to draw!"]
+      }
+    },
+    {
+      id: "helena_q", tier: "Advanced", name: "Helena", title: "IM", titleClass: "im", elo: 2420, avatar: "👑",
+      bio: "Classical technician who converts a +0.3 rook endgame in her sleep.",
+      sfDepth: 9, jsDepth: 2, blunderCp: 25,
+      book: { w: ["d2d4", "c2c4"], b: ["e7e6", "d7d5"] },
+      quotes: {
+        start: ["Let's play proper, principled chess.", "Patience wins championships."],
+        move: ["Textbook prophylaxis.", "Improving the rook.", "No weaknesses left."],
+        capture: ["Accurate conversion.", "Step by step."],
+        win: ["Endgame discipline pays off. GG.", "Clean technique."],
+        lose: ["Excellent precision today.", "You out-calculated me in the endgame."],
+        draw: ["High-quality classical draw."]
+      }
+    },
+    {
+      id: "viktor_z", tier: "Master", name: "Viktor", title: "GM", titleClass: "gm", elo: 2620, avatar: "🧊",
+      bio: "Ice-cold defender who turns every cramped position into a brick wall.",
+      sfDepth: 10, jsDepth: 2, blunderCp: 14,
+      quotes: {
+        start: ["Try to attack me. I'll wait.", "Calm hands, sharp eyes."],
+        move: ["Nothing gets through.", "Precision defence.", "Overprotection complete."],
+        capture: ["Calculated.", "Thanks for overextending."],
+        win: ["Your attack ran out of fuel. GG.", "Ice cold."],
+        lose: ["Rare crack in the wall. Well played.", "Impressive breakthrough."],
+        draw: ["Unbreakable fortress."]
+      }
+    },
+    {
+      id: "chessbek_y", tier: "Master", name: "Chessbek Y.", title: "GM", titleClass: "gm", elo: 2698, avatar: "🏔️",
+      bio: "Solid Uzbek Grandmaster (peak 2712!) — fearless in sharp tactical endgames.",
+      sfDepth: 11, jsDepth: 2, blunderCp: 10,
+      book: { w: ["d2d4", "c2c4", "e2e4"], b: ["d7d5", "g8f6", "e7e5"] },
+      quotes: {
+        start: ["Salom! Another proud Uzbek GM on the board.", "Ready for a long, fighting game!"],
+        move: ["Solid and ambitious.", "Keeping the tension.", "Calculating accurately."],
+        capture: ["Clean exchange.", "Good timing!"],
+        win: ["GG! Never count out Uzbek chess.", "Strong fight — thanks for the game!"],
+        lose: ["Well played! Great game from you.", "Respect — sharp play today."],
+        draw: ["Tough battle, fair draw!"]
+      }
+    },
+    {
+      id: "soren_x", tier: "Master", name: "Soren", title: "GM", titleClass: "gm", elo: 2710, avatar: "🐺",
+      bio: "Hyper-aggressive hunter who pushes g4 and h4 before checking the clock.",
+      sfDepth: 11, jsDepth: 2, blunderCp: 10,
+      quotes: {
+        start: ["No retreating today.", "Castling? Maybe later."],
+        move: ["Forward march!", "Your king looks nervous.", "Pure pressure."],
+        capture: ["Tearing the shelter open.", "No escape squares."],
+        win: ["Relentless! GG.", "Hunted down."],
+        lose: ["Good nerve defending under fire.", "Fair play, sharp counter."],
+        draw: ["Rare truce. Rematch!"]
+      }
+    },
+    {
+      id: "ariel_gm", tier: "Master", name: "Ariel", title: "GM", titleClass: "gm", elo: 2735, avatar: "🌟",
+      bio: "Endgame perfectionist with surgical piece coordination and zero fluff.",
+      sfDepth: 11, jsDepth: 2, blunderCp: 8,
+      quotes: {
+        start: ["Clarity over chaos.", "Let's test our endgame knowledge."],
+        move: ["Tightening the net.", "Maximum coordination.", "Exact."],
+        capture: ["Clinical.", "Nothing left to chance."],
+        win: ["Textbook conversion. GG.", "Every move had a purpose."],
+        lose: ["Flawless play from you. Respect.", "You earned that win."],
+        draw: ["Balanced and accurate."]
+      }
+    },
+    {
+      id: "prags_r", tier: "Master", name: "Prags R.", title: "GM", titleClass: "gm", elo: 2751, avatar: "🧊",
+      bio: "Fearless young prodigy — cool under time trouble with deadly tactical vision.",
+      sfDepth: 11, jsDepth: 2, blunderCp: 6,
+      book: { w: ["e2e4", "d2d4"], b: ["e7e5", "c7c5", "g8f6"] },
+      quotes: {
+        start: ["Stay calm, calculate deep.", "Let's play a sharp one!"],
+        move: ["Found a clean resource.", "Interesting — let's check both sides.", "Sharp idea."],
+        capture: ["Calculated accurately.", "Looks winning."],
+        win: ["Good game! Nice fighting chess.", "Conversion went smoothly."],
+        lose: ["Really strong game from you! Well played.", "I missed a tactic there — GG."],
+        draw: ["Solid fight. Fair draw!"]
+      }
+    },
+    {
+      id: "nodirbek", tier: "Master", name: "Nodirbek Chessattarov", title: "GM", titleClass: "gm", elo: 2752, avatar: "🦅",
+      bio: "Relentless Uzbek super-GM (yes, 1 Elo higher than Prags R. — respect the grind!).",
+      sfDepth: 11, jsDepth: 2, blunderCp: 5,
+      book: { w: ["e2e4", "c2c4", "d2d4"], b: ["c7c5", "g8f6", "e7e5"] },
+      quotes: {
+        start: ["Salom! Ready to fight in the endgame?", "2752 — one point ahead where it counts."],
+        move: ["Practical pressure.", "Keep fighting until move 80.", "Every pawn matters."],
+        capture: ["Clean tactic!", "Taking the edge."],
+        win: ["GG! Never underestimate Uzbek endgame prep.", "Out-lasted! Next game?"],
+        lose: ["Huge respect! You held everything together.", "Tough loss — GG!"],
+        draw: ["Fought to bare kings. Respect!"]
+      }
+    },
+    {
+      id: "javo_sins", tier: "Master", name: "Javo Sins", title: "GM", titleClass: "gm", elo: 2782, avatar: "🏆",
+      bio: "Current World Champion! Calm, fearless calculator with champion-level composure.",
+      sfDepth: 12, jsDepth: 2, blunderCp: 3,
+      book: { w: ["e2e4", "d2d4"], b: ["c7c5", "e7e5", "d7d5"] },
+      quotes: {
+        start: ["World Champion's board is ready. Your move.", "Let's play championship chess."],
+        move: ["Calm and exact.", "I trust my calculation here.", "Champion's instinct."],
+        capture: ["Surgical.", "One step closer to the crown."],
+        win: ["Still the World Champion. GG!", "Composure wins titles."],
+        lose: ["What a game! Take your bow — GG.", "You just beat the World Champion!"],
+        draw: ["Honourable draw. Well defended."]
+      }
+    },
+    {
+      id: "fabi_caro", tier: "Master", name: "Fabi Caro", title: "GM", titleClass: "gm", elo: 2792, avatar: "🤓",
+      bio: "Opening-prep machine who already analysed this exact position to move 31.",
+      sfDepth: 12, jsDepth: 2, blunderCp: 2,
+      book: { w: ["e2e4", "d2d4", "c2c4"], b: ["e7e5", "c7c5", "d7d5"] },
+      quotes: {
+        start: ["I checked this line in prep yesterday.", "Let's see how long you stay in book."],
+        move: ["Still in my notes.", "Novelty! Or maybe move 24 theory.", "Engine-approved."],
+        capture: ["Exact refutation.", "As analysed."],
+        win: ["Out-prepped from move one. GG.", "Good fight, deep theory prevailed."],
+        lose: ["Wait… you actually refuted my prep? Well played!", "Brilliant game. Respect."],
+        draw: ["Equal in the files. Fair draw."]
+      }
+    },
+    {
+      id: "guki_d", tier: "Master", name: "Guki D.", title: "GM", titleClass: "gm", elo: 2768, avatar: "🙏",
+      bio: "Former World Champion & fearless calculation monster — calm posture, ferocious chess.",
+      sfDepth: 12, jsDepth: 2, blunderCp: 4,
+      book: { w: ["e2e4", "d2d4"], b: ["e7e5", "d7d5", "c7c5"] },
+      quotes: {
+        start: ["Calm mind, deep lines. Let's play.", "Always ready for a fighting classical game."],
+        move: ["Calculating to the end.", "Complex position — I like it.", "Stay focused."],
+        capture: ["Found the exact idea.", "Sharp conversion."],
+        win: ["GG! Strong fighting game.", "Patience and calculation prevailed."],
+        lose: ["Great game from you — well deserved!", "Congratulations, strong play."],
+        draw: ["Honourable draw after a hard battle."]
+      }
+    },
+    {
+      id: "hans_chessmann", tier: "Master", name: "Hans Chessmann", title: "GM", titleClass: "gm", elo: 2728, avatar: "🍊",
+      bio: "Dutch chaos agent (NOT American!) — fearless, loud, and claims the chess speaks for itself.",
+      sfDepth: 11, jsDepth: 2, blunderCp: 8,
+      book: { w: ["e2e4", "d2d4", "c2c4"], b: ["c7c5", "g8f6", "e7e5"] },
+      quotes: {
+        start: ["The chess speaks for itself.", "Representing the Netherlands — let's go!"],
+        move: ["I don't even need to explain this move.", "Zero fear. Full confidence.", "Orange army energy!"],
+        capture: ["Too easy. Next question.", "The chess speaks for itself."],
+        win: ["The chess spoke. GG!", "And I wasn't even trying."],
+        lose: ["Wait… that was suspiciously accurate. Good game.", "Fine, you out-spoke the chess today."],
+        draw: ["The chess said it's a draw."]
+      }
+    },
     {
       id: "papermaster", tier: "Master", name: "Papermaster", title: "PM", titleClass: "pm", elo: 4367, avatar: "🐈",
       bio: "Final boss—god-tier calculation with playful/deadpan trash talk.",
@@ -3996,7 +4607,42 @@
     drook: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avDrk" cx="50%" cy="30%" r="78%"><stop offset="0%" stop-color="#14532d"/><stop offset="100%" stop-color="#0b120e"/></radialGradient></defs><rect width="64" height="64" fill="url(#avDrk)"/><ellipse cx="20" cy="13" rx="6" ry="3.4" transform="rotate(-24 20 13)" fill="#4ade80"/><ellipse cx="44" cy="12" rx="6" ry="3.2" transform="rotate(26 44 12)" fill="#22c55e"/><ellipse cx="32" cy="10" rx="4.5" ry="2.8" fill="#86efac"/><path d="M16 24v-9h7v5h6v-5h6v5h6v-5h7v9l-3 5v25H19V29z" fill="#7c5536" stroke="#3f2715" stroke-width="1.5"/><path d="M23 26v26M31 24v28M40 27v25" stroke="#4f331d" stroke-width="1.4" opacity=".65" stroke-linecap="round"/><path d="M19 42l-7-4M45 40l7-5" stroke="#6b4423" stroke-width="3.2" stroke-linecap="round"/><circle cx="25" cy="34" r="3.4" fill="#18100a"/><circle cx="39" cy="34" r="3.4" fill="#18100a"/><circle cx="26" cy="33" r="1.2" fill="#fde68a"/><circle cx="40" cy="33" r="1.2" fill="#fde68a"/><path d="M27 44q5 3.2 10 0" fill="none" stroke="#2d1a0d" stroke-width="2" stroke-linecap="round"/><ellipse cx="49" cy="35" rx="3.4" ry="2" transform="rotate(-20 49 35)" fill="#4ade80"/></svg>`,
     platinumman: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="avPlt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="50%" stop-color="#64748b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="64" height="64" fill="url(#avPlt)"/><path d="M14 58c3-11 9-16 18-16s15 5 18 16" fill="#334155" stroke="#e2e8f0" stroke-width="1.4"/><polygon points="32,45 27,53 37,53" fill="#38bdf8"/><path d="M18 28c0-11 28-11 28 0v10c0 9-7 13-14 13s-14-4-14-13V28z" fill="#cbd5e1" stroke="#f8fafc" stroke-width="1.4"/><path d="M22 25l10-4 10 4v6H22z" fill="#0f172a"/><rect x="23" y="29" width="7" height="3.2" rx="1" fill="#7dd3fc"/><rect x="34" y="29" width="7" height="3.2" rx="1" fill="#7dd3fc"/><path d="M26 41h12" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/></svg>`,
     catman: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avCtm" cx="50%" cy="22%" r="75%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#05070c"/></radialGradient></defs><rect width="64" height="64" fill="url(#avCtm)"/><circle cx="49" cy="14" r="6" fill="#fef08a" opacity=".28"/><path d="M10 64l8-20h28l8 20z" fill="#0f172a"/><polygon points="15,32 16,8 28,22" fill="#111827" stroke="#475569" stroke-width="1"/><polygon points="49,32 48,8 36,22" fill="#111827" stroke="#475569" stroke-width="1"/><ellipse cx="32" cy="36" rx="17.5" ry="16" fill="#0b0f17"/><path d="M22 44h20v6c-5 3-15 3-20 0z" fill="#334155"/><polygon points="19,32 29,35 27,38 20,36" fill="#fde047"/><polygon points="45,32 35,35 37,38 44,36" fill="#fde047"/><polygon points="32,42 29.5,45 34.5,45" fill="#94a3b8"/><path d="M23 44l-11-2M23 47l-10 3M41 44l11-2M41 47l10 3" stroke="#94a3b8" stroke-width="1" opacity=".7" stroke-linecap="round"/></svg>`,
-    jolly_paper: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avJly" cx="50%" cy="30%" r="78%"><stop offset="0%" stop-color="#14532d"/><stop offset="100%" stop-color="#7f1d1d"/></radialGradient></defs><rect width="64" height="64" fill="url(#avJly)"/><circle cx="10" cy="14" r="1.6" fill="#fff" opacity=".8"/><circle cx="52" cy="18" r="1.3" fill="#fff" opacity=".7"/><circle cx="14" cy="48" r="1.2" fill="#fde047" opacity=".8"/><polygon points="18,22 32,12 46,22 46,54 18,54" fill="#f8fafc"/><path d="M16 24q16-19 32 0" fill="#dc2626"/><circle cx="49" cy="15" r="4.5" fill="#f8fafc"/><rect x="15" y="21" width="34" height="6.5" rx="3.2" fill="#f8fafc"/><rect x="20" y="32" width="10" height="7" rx="2" fill="#0f172a"/><rect x="34" y="32" width="10" height="7" rx="2" fill="#0f172a"/><path d="M30 35.5h4" stroke="#0f172a" stroke-width="2"/><rect x="22" y="34" width="6" height="3" rx="1" fill="#4ade80"/><rect x="36" y="34" width="6" height="3" rx="1" fill="#4ade80"/><path d="M26 45q6 5 12 0" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/><polygon points="27,54 32,50 37,54" fill="#16a34a"/></svg>`
+    jolly_paper: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avJly" cx="50%" cy="30%" r="78%"><stop offset="0%" stop-color="#14532d"/><stop offset="100%" stop-color="#7f1d1d"/></radialGradient></defs><rect width="64" height="64" fill="url(#avJly)"/><circle cx="10" cy="14" r="1.6" fill="#fff" opacity=".8"/><circle cx="52" cy="18" r="1.3" fill="#fff" opacity=".7"/><circle cx="14" cy="48" r="1.2" fill="#fde047" opacity=".8"/><polygon points="18,22 32,12 46,22 46,54 18,54" fill="#f8fafc"/><path d="M16 24q16-19 32 0" fill="#dc2626"/><circle cx="49" cy="15" r="4.5" fill="#f8fafc"/><rect x="15" y="21" width="34" height="6.5" rx="3.2" fill="#f8fafc"/><rect x="20" y="32" width="10" height="7" rx="2" fill="#0f172a"/><rect x="34" y="32" width="10" height="7" rx="2" fill="#0f172a"/><path d="M30 35.5h4" stroke="#0f172a" stroke-width="2"/><rect x="22" y="34" width="6" height="3" rx="1" fill="#4ade80"/><rect x="36" y="34" width="6" height="3" rx="1" fill="#4ade80"/><path d="M26 45q6 5 12 0" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/><polygon points="27,54 32,50 37,54" fill="#16a34a"/></svg>`,
+    tofu: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avTfu" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#854d0e"/><stop offset="100%" stop-color="#14110b"/></radialGradient></defs><rect width="64" height="64" fill="url(#avTfu)"/><rect x="14" y="18" width="36" height="30" rx="8" fill="#fef9c3" stroke="#eab308" stroke-width="1.8"/><rect x="14" y="38" width="36" height="10" rx="5" fill="#fde047" opacity=".45"/><circle cx="25" cy="31" r="2.6" fill="#422006"/><circle cx="39" cy="31" r="2.6" fill="#422006"/><circle cx="22" cy="36" r="3" fill="#fda4af" opacity=".6"/><circle cx="42" cy="36" r="3" fill="#fda4af" opacity=".6"/><path d="M27 38q5 3.5 10 0" fill="none" stroke="#713f12" stroke-width="2" stroke-linecap="round"/></svg>`,
+    pixel_pete: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avPxl" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#090714"/></radialGradient></defs><rect width="64" height="64" fill="url(#avPxl)"/><rect x="14" y="18" width="36" height="28" rx="6" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2"/><rect x="19" y="23" width="26" height="14" rx="2" fill="#0f172a"/><rect x="23" y="27" width="6" height="6" fill="#38bdf8"/><rect x="35" y="27" width="6" height="6" fill="#4ade80"/><rect x="26" y="40" width="12" height="3" fill="#f472b6"/><rect x="21" y="12" width="22" height="6" rx="2" fill="#7c3aed"/></svg>`,
+    noodle: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avNdl" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#9a3412"/><stop offset="100%" stop-color="#140907"/></radialGradient></defs><rect width="64" height="64" fill="url(#avNdl)"/><path d="M18 14L46 28M24 10L48 22" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"/><path d="M12 31h40c-2 16-10 21-20 21s-18-5-20-21z" fill="#dc2626" stroke="#fde68a" stroke-width="1.5"/><path d="M15 31c6-6 12 4 17-3s12 5 17-1" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/><circle cx="25" cy="39" r="2.2" fill="#fff"/><circle cx="39" cy="39" r="2.2" fill="#fff"/><path d="M27 44q5 3 10 0" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/></svg>`,
+    pebble: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avPbl" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#475569"/><stop offset="100%" stop-color="#0f172a"/></radialGradient></defs><rect width="64" height="64" fill="url(#avPbl)"/><ellipse cx="32" cy="36" rx="20" ry="15" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.5"/><ellipse cx="26" cy="29" rx="7" ry="3.5" fill="#cbd5e1" opacity=".6"/><circle cx="25" cy="35" r="2.6" fill="#0f172a"/><circle cx="39" cy="35" r="2.6" fill="#0f172a"/><circle cx="26" cy="34" r="1" fill="#fff"/><circle cx="40" cy="34" r="1" fill="#fff"/><path d="M28 42q4 2.5 8 0" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/></svg>`,
+    pancake: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avPnk" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#78350f"/><stop offset="100%" stop-color="#150d07"/></radialGradient></defs><rect width="64" height="64" fill="url(#avPnk)"/><ellipse cx="32" cy="44" rx="20" ry="7" fill="#b45309"/><ellipse cx="32" cy="37" rx="20" ry="7" fill="#d97706"/><ellipse cx="32" cy="30" rx="20" ry="7" fill="#fbbf24"/><rect x="27" y="21" width="10" height="6" rx="1.5" fill="#fef9c3"/><path d="M20 31q4 11 8 3q4 14 8 2q4 8 8-4" fill="none" stroke="#92400e" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="42" r="2" fill="#291506"/><circle cx="39" cy="42" r="2" fill="#291506"/><path d="M28 46q4 2 8 0" fill="none" stroke="#291506" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    waffles: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avWfl" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#92400e"/><stop offset="100%" stop-color="#140d06"/></radialGradient></defs><rect width="64" height="64" fill="url(#avWfl)"/><rect x="13" y="13" width="38" height="38" rx="9" fill="#f59e0b" stroke="#78350f" stroke-width="2"/><path d="M25 14v36M39 14v36M14 25h36M14 39h36" stroke="#b45309" stroke-width="2.4"/><rect x="26" y="26" width="12" height="12" rx="2" fill="#fef9c3" stroke="#d97706" stroke-width="1.2"/><circle cx="21" cy="32" r="2.2" fill="#451a03"/><circle cx="43" cy="32" r="2.2" fill="#451a03"/></svg>`,
+    daisy: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avDsy" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#3f6212"/><stop offset="100%" stop-color="#0b1307"/></radialGradient></defs><rect width="64" height="64" fill="url(#avDsy)"/><g fill="#fefce8"><circle cx="32" cy="17" r="7"/><circle cx="32" cy="47" r="7"/><circle cx="17" cy="32" r="7"/><circle cx="47" cy="32" r="7"/><circle cx="21" cy="21" r="7"/><circle cx="43" cy="21" r="7"/><circle cx="21" cy="43" r="7"/><circle cx="43" cy="43" r="7"/></g><circle cx="32" cy="32" r="11" fill="#facc15" stroke="#a16207" stroke-width="1.5"/><circle cx="28" cy="30" r="2" fill="#422006"/><circle cx="36" cy="30" r="2" fill="#422006"/><path d="M28 35q4 3 8 0" fill="none" stroke="#422006" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    taco: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avTco" cx="50%" cy="35%" r="75%"><stop offset="0%" stop-color="#c2410c"/><stop offset="100%" stop-color="#140805"/></radialGradient></defs><rect width="64" height="64" fill="url(#avTco)"/><path d="M12 40c0-17 40-17 40 0z" fill="#22c55e"/><circle cx="26" cy="27" r="4" fill="#ef4444"/><circle cx="38" cy="27" r="4" fill="#f97316"/><path d="M10 42c0-14 44-14 44 0c0 6-6 9-22 9s-22-3-22-9z" fill="#fbbf24" stroke="#92400e" stroke-width="2"/><circle cx="25" cy="40" r="2.2" fill="#451a03"/><circle cx="39" cy="40" r="2.2" fill="#451a03"/><path d="M28 45q4 2.5 8 0" fill="none" stroke="#451a03" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    marcus: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avMrc" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#3730a3"/><stop offset="100%" stop-color="#0b0c18"/></radialGradient></defs><rect width="64" height="64" fill="url(#avMrc)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e293b"/><circle cx="32" cy="31" r="13" fill="#fed7aa"/><path d="M19 29c1-11 25-11 26 0" fill="none" stroke="#818cf8" stroke-width="4.5"/><rect x="15" y="27" width="6" height="12" rx="3" fill="#6366f1"/><rect x="43" y="27" width="6" height="12" rx="3" fill="#6366f1"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M28 37q4 2 8 0" fill="none" stroke="#9a3412" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    chloe_p: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avChl" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#9d174d"/><stop offset="100%" stop-color="#140710"/></radialGradient></defs><rect width="64" height="64" fill="url(#avChl)"/><path d="M18 35h28l-4 18H22z" fill="#fbbf24" stroke="#92400e" stroke-width="1.5"/><path d="M14 35c0-10 8-16 18-16s18 6 18 16z" fill="#f472b6"/><circle cx="32" cy="15" r="4.5" fill="#ef4444"/><circle cx="26" cy="42" r="2.2" fill="#451a03"/><circle cx="38" cy="42" r="2.2" fill="#451a03"/><path d="M28 47q4 2.5 8 0" fill="none" stroke="#451a03" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    otto_r: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avOto" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#090d14"/></radialGradient></defs><rect width="64" height="64" fill="url(#avOto)"/><path d="M16 58c3-11 9-15 16-15s13 4 16 15" fill="#475569"/><circle cx="32" cy="31" r="13" fill="#e5e7eb"/><path d="M19 26h26v-5a6 6 0 0 0-6-6H25a6 6 0 0 0-6 6z" fill="#0ea5e9"/><rect x="19" y="23" width="26" height="4" rx="2" fill="#0369a1"/><rect x="21" y="29" width="9" height="6" rx="1.5" fill="#0f172a"/><rect x="34" y="29" width="9" height="6" rx="1.5" fill="#0f172a"/><path d="M28 39h8" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/></svg>`,
+    nia_f: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avNia" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#9a3412"/><stop offset="100%" stop-color="#120806"/></radialGradient></defs><rect width="64" height="64" fill="url(#avNia)"/><polygon points="15,30 16,10 29,22" fill="#ea580c"/><polygon points="49,30 48,10 35,22" fill="#ea580c"/><polygon points="19,27 20,16 26,23" fill="#18181b"/><polygon points="45,27 44,16 38,23" fill="#18181b"/><path d="M14 34q18-16 36 0L32 52z" fill="#f97316"/><path d="M14 34l18 18 8-8q-12 2-26-10zM50 34L32 52l-8-8q12 2 26-10z" fill="#f8fafc" opacity=".92"/><circle cx="24" cy="34" r="2.4" fill="#0f172a"/><circle cx="40" cy="34" r="2.4" fill="#0f172a"/><circle cx="32" cy="49" r="3" fill="#0f172a"/></svg>`,
+    felix_g: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avFlx" cx="50%" cy="25%" r="75%"><stop offset="0%" stop-color="#312e81"/><stop offset="100%" stop-color="#070713"/></radialGradient></defs><rect width="64" height="64" fill="url(#avFlx)"/><circle cx="50" cy="14" r="5" fill="#fef08a" opacity=".6"/><ellipse cx="32" cy="36" rx="18" ry="18" fill="#57534e"/><ellipse cx="24" cy="31" rx="7" ry="7" fill="#fef9c3"/><ellipse cx="40" cy="31" rx="7" ry="7" fill="#fef9c3"/><circle cx="24" cy="31" r="3.4" fill="#0f172a"/><circle cx="40" cy="31" r="3.4" fill="#0f172a"/><polygon points="32,33 28,39 36,39" fill="#f59e0b"/><path d="M19 20l5 4M45 20l-5 4" stroke="#292524" stroke-width="3" stroke-linecap="round"/></svg>`,
+    maya_c: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avMya" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#854d0e"/><stop offset="100%" stop-color="#0d0b05"/></radialGradient></defs><rect width="64" height="64" fill="url(#avMya)"/><polygon points="36,6 21,34 31,34 26,58 45,28 34,28" fill="#facc15" stroke="#fef9c3" stroke-width="1.5"/></svg>`,
+    omar_t: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avOmr" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#0f766e"/><stop offset="100%" stop-color="#051313"/></radialGradient></defs><rect width="64" height="64" fill="url(#avOmr)"/><circle cx="32" cy="32" r="20" fill="#134e4a" stroke="#5eead4" stroke-width="2.2"/><polygon points="32,12 37,32 32,52 27,32" fill="#f8fafc"/><polygon points="32,12 37,32 27,32" fill="#ef4444"/><circle cx="32" cy="32" r="3" fill="#0f172a"/></svg>`,
+    zara_k: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avZra" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#991b1b"/><stop offset="100%" stop-color="#0d0505"/></radialGradient></defs><rect width="64" height="64" fill="url(#avZra)"/><path d="M32 8c14 14 19 23 19 32a19 19 0 0 1-38 0c0-9 5-18 19-32z" fill="#ef4444"/><path d="M32 22c8 9 11 14 11 20a11 11 0 0 1-22 0c0-6 3-11 11-20z" fill="#fbbf24"/><circle cx="27" cy="40" r="2" fill="#450a0a"/><circle cx="37" cy="40" r="2" fill="#450a0a"/><path d="M28 46q4-2 8 0" fill="none" stroke="#450a0a" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    leo_s: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avLeo" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#92400e"/><stop offset="100%" stop-color="#120905"/></radialGradient></defs><rect width="64" height="64" fill="url(#avLeo)"/><circle cx="32" cy="34" r="20" fill="#b45309"/><circle cx="32" cy="34" r="14" fill="#fbbf24"/><circle cx="26" cy="31" r="2.3" fill="#451a03"/><circle cx="38" cy="31" r="2.3" fill="#451a03"/><polygon points="32,35 28,39 36,39" fill="#451a03"/><path d="M27 42q5 3 10 0" fill="none" stroke="#451a03" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    tessa_n: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avTsa" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#090c12"/></radialGradient></defs><rect width="64" height="64" fill="url(#avTsa)"/><circle cx="32" cy="32" r="20" fill="#f8fafc"/><circle cx="32" cy="32" r="14" fill="#ef4444"/><circle cx="32" cy="32" r="8" fill="#f8fafc"/><circle cx="32" cy="32" r="3.5" fill="#dc2626"/><path d="M32 6v10M32 48v10M6 32h10M48 32h10" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`,
+    rafa_b: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avRfa" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#0c4a6e"/><stop offset="100%" stop-color="#050c14"/></radialGradient></defs><rect width="64" height="64" fill="url(#avRfa)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e293b"/><circle cx="32" cy="31" r="13" fill="#fed7aa"/><path d="M18 27c2-11 26-12 28 0-6-4-22-4-28 0z" fill="#0f172a"/><polygon points="24,18 32,12 40,18" fill="#38bdf8"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 3 10-1" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/></svg>`,
+    viktor_z: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avVkt" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#155e75"/><stop offset="100%" stop-color="#040e14"/></radialGradient></defs><rect width="64" height="64" fill="url(#avVkt)"/><polygon points="32,8 50,20 50,44 32,56 14,44 14,20" fill="#22d3ee" stroke="#ecfeff" stroke-width="2"/><polygon points="32,16 42,24 42,40 32,48 22,40 22,24" fill="#0891b2"/><circle cx="27" cy="31" r="2.2" fill="#ecfeff"/><circle cx="37" cy="31" r="2.2" fill="#ecfeff"/><path d="M27 39h10" stroke="#ecfeff" stroke-width="2" stroke-linecap="round"/></svg>`,
+    chessbek_y: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avCby" cx="50%" cy="28%" r="75%"><stop offset="0%" stop-color="#065f46"/><stop offset="100%" stop-color="#04110e"/></radialGradient></defs><rect width="64" height="64" fill="url(#avCby)"/><polygon points="6,46 24,22 36,36 44,24 58,46" fill="#047857" opacity=".45"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#064e3b" stroke="#34d399" stroke-width="1.2"/><circle cx="32" cy="31" r="13" fill="#fde68a"/><path d="M19 27c2-11 24-11 26 0-6-4-20-4-26 0z" fill="#111827"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#92400e" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    soren_x: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avSrn" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#374151"/><stop offset="100%" stop-color="#07090d"/></radialGradient></defs><rect width="64" height="64" fill="url(#avSrn)"/><polygon points="15,32 17,10 29,24" fill="#6b7280"/><polygon points="49,32 47,10 35,24" fill="#6b7280"/><path d="M15 32q17-14 34 0L32 52z" fill="#9ca3af"/><path d="M24 36l8 16 8-16z" fill="#f3f4f6"/><polygon points="22,31 28,33 23,35" fill="#facc15"/><polygon points="42,31 36,33 41,35" fill="#facc15"/><circle cx="32" cy="49" r="2.8" fill="#0f172a"/></svg>`,
+    ariel_gm: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avArl" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#92400e"/><stop offset="100%" stop-color="#0e0904"/></radialGradient></defs><rect width="64" height="64" fill="url(#avArl)"/><polygon points="32,8 38,24 55,24 41,34 46,51 32,41 18,51 23,34 9,24 26,24" fill="#fbbf24" stroke="#fef9c3" stroke-width="1.6"/><circle cx="27" cy="30" r="2" fill="#451a03"/><circle cx="37" cy="30" r="2" fill="#451a03"/><path d="M28 35q4 2.5 8 0" fill="none" stroke="#451a03" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    prags_r: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avPrg" cx="50%" cy="28%" r="75%"><stop offset="0%" stop-color="#0369a1"/><stop offset="100%" stop-color="#050d18"/></radialGradient></defs><rect width="64" height="64" fill="url(#avPrg)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/><circle cx="32" cy="31" r="13" fill="#d4a373"/><path d="M19 26c2-10 24-10 26 0z" fill="#0f172a"/><circle cx="26.5" cy="31" r="4" fill="none" stroke="#0f172a" stroke-width="1.8"/><circle cx="37.5" cy="31" r="4" fill="none" stroke="#0f172a" stroke-width="1.8"/><path d="M30.5 31h3" stroke="#0f172a" stroke-width="1.6"/><circle cx="26.5" cy="31" r="1.4" fill="#0f172a"/><circle cx="37.5" cy="31" r="1.4" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#451a03" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    nodirbek: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avNdr" cx="50%" cy="28%" r="75%"><stop offset="0%" stop-color="#166534"/><stop offset="100%" stop-color="#05130a"/></radialGradient></defs><rect width="64" height="64" fill="url(#avNdr)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#14532d" stroke="#4ade80" stroke-width="1.3"/><rect x="18" y="47" width="28" height="3" fill="#38bdf8"/><circle cx="32" cy="31" r="13" fill="#fde68a"/><path d="M19 27c2-11 24-12 26 0-5-5-21-5-26 0z" fill="#18181b"/><path d="M23 28l6 1.5M41 28l-6 1.5" stroke="#18181b" stroke-width="1.8" stroke-linecap="round"/><circle cx="27" cy="32" r="2" fill="#0f172a"/><circle cx="37" cy="32" r="2" fill="#0f172a"/><path d="M27 38q5 3 10-1" fill="none" stroke="#92400e" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    javo_sins: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avJvo" cx="50%" cy="24%" r="76%"><stop offset="0%" stop-color="#0284c7"/><stop offset="55%" stop-color="#0f172a"/><stop offset="100%" stop-color="#05080f"/></radialGradient></defs><rect width="64" height="64" fill="url(#avJvo)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#0c4a6e" stroke="#fbbf24" stroke-width="1.5"/><circle cx="32" cy="33" r="13" fill="#fde68a"/><polygon points="18,24 21,10 28,17 32,6 36,17 43,10 46,24" fill="#fbbf24" stroke="#92400e" stroke-width="1.4"/><circle cx="27" cy="33" r="2" fill="#0f172a"/><circle cx="37" cy="33" r="2" fill="#0f172a"/><path d="M27 39q5 3.5 10-1" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/></svg>`,
+    fabi_caro: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avFbi" cx="50%" cy="28%" r="75%"><stop offset="0%" stop-color="#5b21b6"/><stop offset="100%" stop-color="#0a0614"/></radialGradient></defs><rect width="64" height="64" fill="url(#avFbi)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e293b" stroke="#c4b5fd" stroke-width="1.2"/><circle cx="32" cy="31" r="13" fill="#fed7aa"/><path d="M19 26c1-11 25-11 26 0z" fill="#27272a"/><rect x="21" y="28" width="9" height="6" rx="1.8" fill="none" stroke="#0f172a" stroke-width="1.9"/><rect x="34" y="28" width="9" height="6" rx="1.8" fill="none" stroke="#0f172a" stroke-width="1.9"/><path d="M30 31h4" stroke="#0f172a" stroke-width="1.8"/><circle cx="25.5" cy="31" r="1.4" fill="#0f172a"/><circle cx="38.5" cy="31" r="1.4" fill="#0f172a"/><path d="M27 38h10" stroke="#9a3412" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    milo_pawn: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avMlo" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#070e1c"/></radialGradient></defs><rect width="64" height="64" fill="url(#avMlo)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e3a8a"/><circle cx="32" cy="33" r="13" fill="#fed7aa"/><path d="M18 28c0-11 28-11 28 0H18z" fill="#3b82f6"/><rect x="18" y="25" width="32" height="4" rx="2" fill="#60a5fa"/><circle cx="27" cy="34" r="2" fill="#0f172a"/><circle cx="37" cy="34" r="2" fill="#0f172a"/><path d="M27 40q5 2.5 10 0" fill="none" stroke="#9a3412" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    sienna_b: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avSna" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#9d4edd"/><stop offset="100%" stop-color="#12071d"/></radialGradient></defs><rect width="64" height="64" fill="url(#avSna)"/><path d="M32 14c13 0 21 9 20 20c-1 8-7 10-12 9c-4-1-6 4-1 7c-2 4-8 4-13 2c-12-4-17-13-15-24c2-9 11-14 21-14z" fill="#fde2e4" stroke="#f472b6" stroke-width="1.5"/><circle cx="24" cy="26" r="4" fill="#ef4444"/><circle cx="34" cy="22" r="4" fill="#facc15"/><circle cx="43" cy="28" r="4" fill="#38bdf8"/><circle cx="23" cy="36" r="4" fill="#22c55e"/><circle cx="36" cy="40" r="3.5" fill="#7c3aed"/></svg>`,
+    bruno_k: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avBrn" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#5c4033"/><stop offset="100%" stop-color="#120b08"/></radialGradient></defs><rect width="64" height="64" fill="url(#avBrn)"/><circle cx="19" cy="21" r="7" fill="#78350f"/><circle cx="45" cy="21" r="7" fill="#78350f"/><circle cx="19" cy="21" r="3.5" fill="#d97706"/><circle cx="45" cy="21" r="3.5" fill="#d97706"/><circle cx="32" cy="35" r="17" fill="#92400e"/><ellipse cx="32" cy="41" rx="9" ry="7" fill="#fde68a"/><circle cx="25" cy="32" r="2.3" fill="#1c1917"/><circle cx="39" cy="32" r="2.3" fill="#1c1917"/><ellipse cx="32" cy="38" rx="3.4" ry="2.4" fill="#1c1917"/><path d="M28 43q4 2.5 8 0" fill="none" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    kira_v: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avKra" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#7f1d1d"/><stop offset="100%" stop-color="#0d0505"/></radialGradient></defs><rect width="64" height="64" fill="url(#avKra)"/><path d="M16 48L46 14M48 48L18 14" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/><path d="M16 48L46 14M48 48L18 14" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/><path d="M14 42l8 8M50 42l-8 8" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="31" r="6" fill="#1f2937" stroke="#f8fafc" stroke-width="2"/></svg>`,
+    dante_m: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avDnt" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0f0704"/></radialGradient></defs><rect width="64" height="64" fill="url(#avDnt)"/><path d="M14 20c10-6 26-6 36 0v18c0 12-9 18-18 20c-9-2-18-8-18-20z" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><ellipse cx="24" cy="31" rx="4.5" ry="3" fill="#0f172a"/><ellipse cx="40" cy="31" rx="4.5" ry="3" fill="#0f172a"/><path d="M22 43q10 7 20 0" fill="none" stroke="#9a3412" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+    helena_q: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avHln" cx="50%" cy="28%" r="75%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#080c14"/></radialGradient></defs><rect width="64" height="64" fill="url(#avHln)"/><polygon points="14,34 18,16 26,28 32,12 38,28 46,16 50,34" fill="#fbbf24" stroke="#fef9c3" stroke-width="1.6"/><rect x="14" y="34" width="36" height="8" rx="3" fill="#f59e0b"/><circle cx="18" cy="15" r="2.6" fill="#fef9c3"/><circle cx="32" cy="11" r="3" fill="#fef9c3"/><circle cx="46" cy="15" r="2.6" fill="#fef9c3"/><path d="M18 46h28v6c0 2-2 4-4 4H22c-2 0-4-2-4-4z" fill="#cbd5e1"/></svg>`,
+    guki_d: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avGki" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#ea580c"/><stop offset="55%" stop-color="#1e293b"/><stop offset="100%" stop-color="#060910"/></radialGradient></defs><rect width="64" height="64" fill="url(#avGki)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e3a8a" stroke="#fb923c" stroke-width="1.4"/><circle cx="32" cy="31" r="13" fill="#c68642"/><path d="M18 28c1-12 27-12 28 0-5-5-23-5-28 0z" fill="#0f172a"/><path d="M22 39q10 8 20 0v5c-5 5-15 5-20 0z" fill="#0f172a"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    hans_chessmann: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avHns" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#ea580c"/><stop offset="60%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0f0704"/></radialGradient></defs><rect width="64" height="64" fill="url(#avHns)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#f97316" stroke="#fff7ed" stroke-width="1.4"/><circle cx="32" cy="32" r="13" fill="#fde68a"/><path d="M18 29c0-14 28-14 28 0c-3-4-8-1-14-3c-6 2-11-1-14 3z" fill="#78350f"/><circle cx="27" cy="32" r="2" fill="#0f172a"/><circle cx="37" cy="32" r="2" fill="#0f172a"/><path d="M26 39q6 4 12-2" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/></svg>`
   };
 
   const BOT_FLAVOR = {
@@ -4020,7 +4666,42 @@
     drook: "I am Drook.",
     platinumman: "Scratch the visor and he takes it personally.",
     catman: "Don't tell Bezkitty he's on the roster.",
-    jolly_paper: "Check the date — his Elo ages like fine wine."
+    jolly_paper: "Check the date — his Elo ages like fine wine.",
+    tofu: "Softer than a hanging queen on move four.",
+    pixel_pete: "Still trying to enter the Konami code.",
+    noodle: "Drops a fork on the board every other game.",
+    pebble: "Just vibing diagonally.",
+    pancake: "Flips the board mentally, loses the rook.",
+    waffles: "Trades bishops for pawns purely for aesthetics.",
+    daisy: "Castles fifty percent of the time, every time.",
+    taco: "Move-two queen attacks with zero regrets.",
+    marcus: "Lo-fi beats and back-rank defeats.",
+    chloe_p: "Sees the knight fork half a second after releasing.",
+    otto_r: "Will double rooks on the a-file no matter what.",
+    nia_f: "Never accept a free pawn from a fox.",
+    felix_g: "It's 2 AM and it's Caro-Kann time.",
+    maya_c: "Blitz first, regret later.",
+    omar_t: "Follows his compass straight to the outpost.",
+    zara_k: "Pushes f5 even down a full rook.",
+    leo_s: "Pure fearless calculation on vibes alone.",
+    tessa_n: "Snipes every hanging pawn on the board.",
+    rafa_b: "Lives inside double-edged chaos.",
+    viktor_z: "Turns every cramped position into concrete.",
+    chessbek_y: "Uzbek GM grit — sharp, solid, fearless.",
+    soren_x: "Never met a kingside pawn storm he didn't like.",
+    ariel_gm: "Turns +0.2 into a forced resignation.",
+    prags_r: "Ice-cold prodigy with zero fear.",
+    nodirbek: "2752 — one Elo ahead where it matters most.",
+    javo_sins: "The reigning undisputed World Champion! 🇺🇿👑",
+    fabi_caro: "Knows move 31 of a line you just invented.",
+    milo_pawn: "Will trade queens before the pawn leaves e2.",
+    sienna_b: "Never tolerates an ugly pawn structure.",
+    bruno_k: "Eats the London System for all three meals.",
+    kira_v: "Opposite-side castling or nothing.",
+    dante_m: "Refuses draws out of pure theatrical pride.",
+    helena_q: "Converts +0.3 rook endgames while half asleep.",
+    guki_d: "Former World Champion. Calculates with stone-cold calm.",
+    hans_chessmann: "100% Dutch. The chess speaks for itself."
   };
 
   function setBotAvatarEl(el, bot) {
@@ -4696,7 +5377,42 @@
         drook:       { light: "#d8c3a5", dark: "#5c4028", pieceSet: "classic" },
         platinumman: { light: "#e2e8f0", dark: "#64748b", pieceSet: "neo" },
         catman:      { light: "#64748b", dark: "#1e293b", pieceSet: "neo" },
-        jolly_paper: { light: "#f7d9d9", dark: "#9b1c1c", pieceSet: "classic" }
+        jolly_paper: { light: "#f7d9d9", dark: "#9b1c1c", pieceSet: "classic" },
+        tofu:        { light: "#fef9c3", dark: "#a16207", pieceSet: "classic" },
+        pixel_pete:  { light: "#c4b5fd", dark: "#4c1d95", pieceSet: "minimal" },
+        noodle:      { light: "#ffedd5", dark: "#c2410c", pieceSet: "classic" },
+        pebble:      { light: "#e5e7eb", dark: "#6b7280", pieceSet: "classic" },
+        pancake:     { light: "#fef3c7", dark: "#b45309", pieceSet: "classic" },
+        waffles:     { light: "#fde68a", dark: "#a16207", pieceSet: "minimal" },
+        daisy:       { light: "#fef9c3", dark: "#65a30d", pieceSet: "classic" },
+        taco:        { light: "#fed7aa", dark: "#ea580c", pieceSet: "classic" },
+        marcus:      { light: "#c7d2fe", dark: "#3730a3", pieceSet: "minimal" },
+        chloe_p:     { light: "#fbcfe8", dark: "#be185d", pieceSet: "classic" },
+        otto_r:      { light: "#cbd5e1", dark: "#334155", pieceSet: "neo" },
+        nia_f:       { light: "#ffedd5", dark: "#9a3412", pieceSet: "neo" },
+        felix_g:     { light: "#e0e7ff", dark: "#312e81", pieceSet: "classic" },
+        maya_c:      { light: "#fef08a", dark: "#ca8a04", pieceSet: "neo" },
+        omar_t:      { light: "#ccfbf1", dark: "#0f766e", pieceSet: "classic" },
+        zara_k:      { light: "#fecaca", dark: "#991b1b", pieceSet: "neo" },
+        leo_s:       { light: "#fde68a", dark: "#92400e", pieceSet: "neo" },
+        tessa_n:     { light: "#e2e8f0", dark: "#475569", pieceSet: "minimal" },
+        rafa_b:      { light: "#bae6fd", dark: "#0c4a6e", pieceSet: "neo" },
+        milo_pawn:   { light: "#dbeafe", dark: "#2563eb", pieceSet: "classic" },
+        sienna_b:    { light: "#fde2e4", dark: "#9d4edd", pieceSet: "minimal" },
+        bruno_k:     { light: "#e7d3b8", dark: "#5c4033", pieceSet: "classic" },
+        kira_v:      { light: "#fecaca", dark: "#7f1d1d", pieceSet: "neo" },
+        dante_m:     { light: "#fde68a", dark: "#7c2d12", pieceSet: "neo" },
+        helena_q:    { light: "#e2e8f0", dark: "#334155", pieceSet: "classic" },
+        viktor_z:    { light: "#cffafe", dark: "#155e75", pieceSet: "minimal" },
+        chessbek_y:  { light: "#a7f3d0", dark: "#065f46", pieceSet: "classic" },
+        soren_x:     { light: "#d1d5db", dark: "#374151", pieceSet: "neo" },
+        ariel_gm:    { light: "#fef3c7", dark: "#92400e", pieceSet: "classic" },
+        prags_r:     { light: "#bae6fd", dark: "#0369a1", pieceSet: "neo" },
+        nodirbek:    { light: "#bbf7d0", dark: "#166534", pieceSet: "neo" },
+        javo_sins:   { light: "#fef08a", dark: "#854d0e", pieceSet: "neo" },
+        fabi_caro:   { light: "#ddd6fe", dark: "#5b21b6", pieceSet: "classic" },
+        guki_d:      { light: "#fed7aa", dark: "#c2410c", pieceSet: "classic" },
+        hans_chessmann: { light: "#ffedd5", dark: "#ea580c", pieceSet: "neo" }
       };
       return map[botId] || { light: "#e0c49a", dark: "#8f623d", pieceSet: "neo" };
     }
@@ -5108,7 +5824,7 @@
 
       wrapEl.classList.remove("is-building");
       setBotAvatarEl(document.getElementById("botHeroAvatar"), selectedBot);
-      document.getElementById("botHeroName").textContent = selectedBot.name;
+      document.getElementById("botHeroName").innerHTML = `${selectedBot.name} ${window.PaperChessFlags?.getBotFlagSvg ? window.PaperChessFlags.getBotFlagSvg(selectedBot.id, 13) : ""}`;
       document.getElementById("botHeroElo").textContent = selectedBot.eloDisplay || selectedBot.elo;
       setTitlePill(document.getElementById("botHeroTitle"), selectedBot);
       const flv = BOT_FLAVOR[selectedBot.id];
@@ -5117,7 +5833,7 @@
       document.getElementById("btnStartBotMatch").textContent = `Play Against ${selectedBot.name}`;
 
       setBotAvatarEl(document.getElementById("botTopAvatar"), selectedBot);
-      document.getElementById("botTopName").textContent = selectedBot.name;
+      document.getElementById("botTopName").innerHTML = `${selectedBot.name} ${window.PaperChessFlags?.getBotFlagSvg ? window.PaperChessFlags.getBotFlagSvg(selectedBot.id, 12) : ""}`;
       document.getElementById("botTopElo").textContent = `(${selectedBot.eloDisplay || selectedBot.elo})`;
       setTitlePill(document.getElementById("botTopTitle"), selectedBot);
 
@@ -5181,7 +5897,7 @@
             <div class="bot-card-info">
               <div class="bot-card-top">
                 ${titleHtml}
-                <span class="bot-card-name">${bot.name}</span>
+                <span class="bot-card-name" style="display:inline-flex;align-items:center;gap:5px;">${bot.name}${window.PaperChessFlags?.getBotFlagSvg ? window.PaperChessFlags.getBotFlagSvg(bot.id, 11) : ""}</span>
                 <span class="bot-card-elo">${bot.eloDisplay || bot.elo}</span>
               </div>
               <div class="bot-card-bio">${bot.bio}</div>
@@ -7336,15 +8052,15 @@
     { t: "Mate in 1", r: 450, n: "Scholar's Finale", fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", line: ["h5f7"] },
     { t: "Mate in 1", r: 480, n: "Fool's Mate", fen: "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2", line: ["d8h4"] },
     { t: "Mate in 1", r: 510, n: "Smothered Corner", fen: "6rk/6pp/7N/8/8/8/8/6K1 w - - 0 1", line: ["h6f7"] },
-    { t: "Mate in 1", r: 530, n: "Black Back Rank", fen: "6k1/5ppp/8/8/8/8/5PPP/3r2K1 b - - 0 1", line: ["d1e1"] },
+    { t: "Mate in 1", r: 530, n: "Black Back Rank", fen: "6k1/5ppp/8/8/8/r7/5PPP/6K1 b - - 0 1", line: ["a3a1"] },
     { t: "Mate in 1", r: 550, n: "Arabian Mate", fen: "7k/R7/5N2/8/8/8/8/6K1 w - - 0 1", line: ["a7h7"] },
-    { t: "Mate in 1", r: 570, n: "Queen Kiss Mate", fen: "6k1/5Q2/6K1/8/8/8/8/8 w - - 0 1", line: ["f7g7"] },
-    { t: "Mate in 1", r: 590, n: "Support Mate", fen: "5k2/4Q3/5K2/8/8/8/8/8 w - - 0 1", line: ["e7f7"] },
+    { t: "Mate in 1", r: 570, n: "Queen Kiss Mate", fen: "6k1/8/6K1/4Q3/8/8/8/8 w - - 0 1", line: ["e5g7"] },
+    { t: "Mate in 1", r: 590, n: "Support Mate", fen: "5k2/8/5K2/8/8/8/Q7/8 w - - 0 1", line: ["a2f7"] },
     { t: "Mate in 1", r: 610, n: "Black Queen Intrusion", fen: "r3k3/8/8/8/8/4q3/5PPP/6K1 b - - 0 1", line: ["e3e1"] },
     { t: "Mate in 1", r: 630, n: "Cornered by Bishop", fen: "7k/5Q2/8/8/8/6B1/8/6K1 w - - 0 1", line: ["g3e5"] },
     { t: "Mate in 1", r: 650, n: "Rook Box Mate", fen: "7k/5R2/7K/8/8/8/8/8 w - - 0 1", line: ["f7f8"] },
     { t: "Mate in 1", r: 670, n: "Anastasia Finish", fen: "5r1k/4N1pp/8/8/8/8/5R1P/6K1 w - - 0 1", line: ["f2f8"] },
-    { t: "Mate in 1", r: 690, n: "A7 Kiss Mate", fen: "k7/1Q6/1K6/8/8/8/8/8 w - - 0 1", line: ["b7a7"] },
+    { t: "Mate in 1", r: 690, n: "A7 Kiss Mate", fen: "k7/6Q1/1K6/8/8/8/8/8 w - - 0 1", line: ["g7a7"] },
     { t: "Mate in 1", r: 710, n: "Corner Ladder", fen: "k7/8/1K6/8/8/8/8/7R w - - 0 1", line: ["h1h8"] },
     { t: "Mate in 1", r: 730, n: "Black Smothered", fen: "6k1/8/8/8/8/7n/6PP/6RK b - - 0 1", line: ["h3f2"] },
     { t: "Mate in 1", r: 750, n: "Back Rank Queen", fen: "6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 1", line: ["d1d8"] },
@@ -7355,27 +8071,27 @@
     { t: "Mate in 2", r: 1000, n: "Legal's Queen Sac", fen: "rn1qkbnr/ppp2ppp/3p4/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 6", line: ["c4f7", "e8e7", "c3d5"] },
     { t: "Mate in 2", r: 1080, n: "Double Rook Corridor", fen: "5rk1/5ppp/8/8/8/8/R4PPP/R5K1 w - - 0 1", line: ["a2a8", "f8a8", "a1a8"] },
     { t: "Mate in 2", r: 1120, n: "Decoy Back Rank", fen: "3r2k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1", line: ["e2e8", "d8e8", "e1e8"] },
-    { t: "Mate in 2", r: 1180, n: "Queen Corridor Sac", fen: "4rk2/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1", line: ["e2e8"] },
+    { t: "Mate in 2", r: 1180, n: "Queen Corridor Sac", fen: "r5k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1", line: ["e2e8", "a8e8", "e1e8"] },
     { t: "Mate in 2", r: 1210, n: "Double Rook Trap", fen: "3r2k1/5ppp/8/8/8/8/R4PPP/R5K1 w - - 0 1", line: ["a2a8", "d8a8", "a1a8"] },
     { t: "Mate in 2", r: 1250, n: "Classic Back Rank Sac", fen: "3r2k1/5ppp/8/8/8/4Q3/5PPP/4R1K1 w - - 0 1", line: ["e3e8", "d8e8", "e1e8"] },
-    { t: "Mate in 2", r: 1290, n: "Black Double Rook Sac", fen: "3r2k1/5ppp/8/8/8/8/5PPP/r2R2K1 b - - 0 1", line: ["d8d1"] },
+    { t: "Mate in 2", r: 1290, n: "Black Double Rook Sac", fen: "r5k1/5ppp/8/8/8/8/r4PPP/5RK1 b - - 0 1", line: ["a2a1", "f1a1", "a8a1"] },
     { t: "Mate in 2", r: 1330, n: "Corner Rook Sac", fen: "4r1k1/5ppp/8/8/8/8/2R2PPP/2R3K1 w - - 0 1", line: ["c2c8", "e8c8", "c1c8"] },
-    // ── Forks (7 verified) ──
-    { t: "Forks", r: 820, n: "Royal Knight Fork", fen: "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", line: ["d5c7"] },
-    { t: "Forks", r: 860, n: "Family Fork", fen: "4k2r/8/3q4/8/4N3/8/8/4K3 w - - 0 1", line: ["e4d6"] },
-    { t: "Forks", r: 900, n: "Fried Liver Fork", fen: "r1bqk2r/pppp1ppp/2n2n2/1N2p3/4P3/8/PPPP1PPP/R1BQKBNR w KQkq - 0 1", line: ["b5c7"] },
+    // ── Forks (7 verified safe forks) ──
+    { t: "Forks", r: 820, n: "Royal Knight Fork", fen: "q3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", line: ["d5c7"] },
+    { t: "Forks", r: 860, n: "Family Fork", fen: "2r1k3/1q6/8/8/4N3/8/8/4K3 w - - 0 1", line: ["e4d6"] },
+    { t: "Forks", r: 900, n: "Back-Rank Knight Fork", fen: "r3k2r/pp3ppp/2n5/1N2p3/8/8/PPPP1PPP/R3K2R w KQkq - 0 1", line: ["b5c7"] },
     { t: "Forks", r: 940, n: "Pawn Fork", fen: "4k3/8/2n1b3/8/3P4/8/8/4K3 w - - 0 1", line: ["d4d5"] },
-    { t: "Forks", r: 990, n: "Queen Fork", fen: "r3k3/8/8/8/8/5Q2/8/4K3 w - - 0 1", line: ["f3a8"] },
+    { t: "Forks", r: 990, n: "Queen Fork", fen: "7r/k7/8/8/8/8/8/3Q2K1 w - - 0 1", line: ["d1d4"] },
     { t: "Forks", r: 1050, n: "Black Knight Fork", fen: "4k3/8/8/4n3/8/8/5PPP/R3K3 b - - 0 1", line: ["e5d3"] },
-    { t: "Forks", r: 1120, n: "Greek Gift Strike", fen: "r1bq1rk1/ppp2ppp/2n1pn2/3p4/2PP4/2NB1N2/PP3PPP/R1BQK2R w KQ - 0 1", line: ["d3h7"] },
-    // ── Pins & Skewers (4 verified) ──
-    { t: "Pins & Skewers", r: 980, n: "Rook Skewer", fen: "3k4/8/8/8/8/3q4/8/3R2K1 w - - 0 1", line: ["d1d3"] },
-    { t: "Pins & Skewers", r: 1040, n: "Bishop Pin & Win", fen: "3k4/8/8/4q3/8/8/1B6/4K3 w - - 0 1", line: ["b2e5"] },
-    { t: "Pins & Skewers", r: 1100, n: "Back Rank Pin", fen: "4k3/8/8/8/8/8/4R3/4K2q b - - 0 1", line: ["h1e4"] },
-    { t: "Pins & Skewers", r: 1160, n: "Diagonal Skewer", fen: "6k1/8/8/8/3q4/8/1B6/4K3 w - - 0 1", line: ["b2d4"] },
+    { t: "Forks", r: 1120, n: "King & Queen Fork", fen: "6k1/3q4/8/8/4N3/8/8/4K3 w - - 0 1", line: ["e4f6"] },
+    // ── Pins & Skewers (4 verified non-capturing tactics) ──
+    { t: "Pins & Skewers", r: 980, n: "Rook Skewer", fen: "R7/8/8/3k4/8/8/3q4/7K w - - 0 1", line: ["a8d8"] },
+    { t: "Pins & Skewers", r: 1040, n: "Bishop Pin & Win", fen: "8/6k1/8/4q3/8/B7/K7/8 w - - 0 1", line: ["a3b2"] },
+    { t: "Pins & Skewers", r: 1100, n: "Diagonal Queen Pin", fen: "4k3/8/8/p1b5/8/8/3Q4/4K3 b - - 0 1", line: ["c5b4"] },
+    { t: "Pins & Skewers", r: 1160, n: "Diagonal Skewer", fen: "5B2/8/8/4k3/8/8/1q6/4K3 w - - 0 1", line: ["f8g7"] },
     // ── Endgames (4 verified) ──
     { t: "Endgames", r: 920, n: "Promotion Dash", fen: "8/4P3/8/8/8/8/7k/4K3 w - - 0 1", line: ["e7e8q"] },
-    { t: "Endgames", r: 980, n: "Promote with Check", fen: "6k1/5P2/6K1/8/8/8/8/8 w - - 0 1", line: ["f7f8q"] },
+    { t: "Endgames", r: 980, n: "Promote with Check", fen: "7k/5P2/6K1/8/8/8/8/8 w - - 0 1", line: ["f7f8q"] },
     { t: "Endgames", r: 1060, n: "Opposition Key", fen: "4k3/4P3/4K3/8/8/8/8/8 w - - 0 1", line: ["e6d6"] },
     { t: "Endgames", r: 1140, n: "Rook Cut-Off", fen: "4k3/8/4K3/8/8/8/8/R7 w - - 0 1", line: ["a1a8"] }
   ];
@@ -7539,13 +8255,19 @@
       const fen = `${boardToFenPlacement(b)} ${turn} - - 0 1`;
       let st = fenToState(fen);
       if (!findKing(st.board, "w") || !findKing(st.board, "b")) continue;
-      if (inCheck(st.board, opp(turn))) continue; // opponent can't already be in check
+      if (inCheck(st.board, opp(turn)) || inCheck(st.board, turn)) continue; // neither king can start in check!
       let valid = true, isMate = false;
-      for (const u of line) {
+      for (let i = 0; i < line.length; i++) {
+        const u = line[i];
         const leg = generateLegalMoves(st);
         const mv = uciToMove(leg, u);
         if (!mv) { valid = false; break; }
         st = applyMoveFast(st, mv);
+        // For generated Fork puzzles, reject any landing square where the enemy can capture the forking piece!
+        if (i === 0 && theme === "Forks") {
+          const oppLeg = generateLegalMoves(st);
+          if (oppLeg.some(om => om.tr === mv.tr && om.tc === mv.tc)) { valid = false; break; }
+        }
         isMate = inCheck(st.board, st.turn) && generateLegalMoves(st).length === 0;
       }
       if (!valid) continue;
@@ -8676,6 +9398,16 @@
       ]
     }
   ];
+  if (window.PaperChessOpenings?.buildExtraOpeningLessons) {
+    const extraLessons = window.PaperChessOpenings.buildExtraOpeningLessons({
+      createStartState,
+      generateLegalMoves,
+      applyMoveFast,
+      moveToSan,
+      existingIds: LESSONS.map(l => l.id)
+    });
+    for (const l of extraLessons) LESSONS.push(l);
+  }
 
   const LearnApp = (() => {
     const STORE = "paperchess_lessons_v1";
@@ -8994,12 +9726,28 @@
 
     function renderLessonList() {
       const box = document.getElementById("lnLessonList");
+      const qEl = document.getElementById("lnLessonSearch");
+      const cntEl = document.getElementById("lnLessonCount");
+      const q = (qEl?.value || "").trim().toLowerCase();
       box.innerHTML = "";
+      let shownTotal = 0;
       for (const cat of ["Opening", "Core Tactics", "Endgames"]) {
+        const items = LESSONS.filter(l => {
+          if (l.cat !== cat) return false;
+          if (!q) return true;
+          return (
+            l.title.toLowerCase().includes(q) ||
+            (l.bio || "").toLowerCase().includes(q) ||
+            (l.eco || "").toLowerCase().includes(q) ||
+            cat.toLowerCase().includes(q)
+          );
+        });
+        if (!items.length) continue;
+        shownTotal += items.length;
         const grp = document.createElement("div");
         grp.className = "tier-group";
-        grp.innerHTML = `<div class="tier-head">${cat}</div>`;
-        LESSONS.filter(l => l.cat === cat).forEach(l => {
+        grp.innerHTML = `<div class="tier-head">${cat} (${items.length})</div>`;
+        items.forEach(l => {
           const isDone = doneIds.includes(l.id);
           const card = document.createElement("button");
           card.className = "bot-card" + (l.id === curLesson.id ? " active" : "");
@@ -9018,6 +9766,10 @@
         });
         box.appendChild(grp);
       }
+      if (!shownTotal) {
+        box.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:12px;">No lessons match “${q.replace(/</g, "&lt;")}”.</div>`;
+      }
+      if (cntEl) cntEl.textContent = q ? `${shownTotal}/${LESSONS.length}` : `${LESSONS.length}`;
       document.getElementById("lnProgressBadge").textContent = `${doneIds.length}/${LESSONS.length}`;
     }
 
@@ -10096,6 +10848,7 @@
       renderTrainerList();
       renderMistakeList();
       if (typeof SkillsApp !== "undefined") SkillsApp.renderVault();
+      document.getElementById("lnLessonSearch")?.addEventListener("input", () => renderLessonList());
       loadLesson(LESSONS[0].id);
       initChessHub();
     }
@@ -10146,53 +10899,7 @@
       { term: "Blunder", cat: "Rating", def: "A big mistake (??) that hangs material, mate, or blows a winning advantage." }
     ];
 
-    const FAMOUS_GAMES = [
-      {
-        id: "fg_opera", title: "The Opera Game", year: "1858", white: "Paul Morphy", black: "Duke Karl / Count Isouard",
-        result: "1-0", eco: "C41", note: "Played during an opera in Paris — the textbook lesson in development & queen sacrifice (16. Qb8+!).",
-        pgn: `[Event "Opera Game"]\n[Site "Paris"]\n[Date "1858"]\n[White "Paul Morphy"]\n[Black "Duke Karl / Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`
-      },
-      {
-        id: "fg_immortal", title: "The Immortal Game", year: "1851", white: "Adolf Anderssen", black: "Lionel Kieseritzky",
-        result: "1-0", eco: "C33", note: "Anderssen sacrifices a bishop, BOTH rooks, and his queen to deliver mate with 3 minor pieces!",
-        pgn: `[Event "The Immortal Game"]\n[Site "London"]\n[Date "1851"]\n[White "Adolf Anderssen"]\n[Black "Lionel Kieseritzky"]\n[Result "1-0"]\n\n1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5 5. Bxb5 Nf6 6. Nf3 Qh6 7. d3 Nh5 8. Nh4 Qg5 9. Nf5 c6 10. g4 Nf6 11. Rg1 cxb5 12. h4 Qg6 13. h5 Qg5 14. Qf3 Ng8 15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7# 1-0`
-      },
-      {
-        id: "fg_evergreen", title: "The Evergreen Game", year: "1852", white: "Adolf Anderssen", black: "Jean Dufresne",
-        result: "1-0", eco: "C52", note: "Evans Gambit chaos culminating in the legendary 21. Qxd7+! deflection sacrifice.",
-        pgn: `[Event "The Evergreen Game"]\n[Site "Berlin"]\n[Date "1852"]\n[White "Adolf Anderssen"]\n[Black "Jean Dufresne"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O d3 8. Qb3 Qf6 9. e5 Qg6 10. Re1 Nge7 11. Ba3 b5 12. Qxb5 Rb8 13. Qa4 Bb6 14. Nbd2 Bb7 15. Ne4 Qf5 16. Bxd3 Qh5 17. Nf6+ gxf6 18. exf6 Rg8 19. Rad1 Qxf3 20. Rxe7+ Nxe7 21. Qxd7+ Kxd7 22. Bf5+ Ke8 23. Bd7+ Kf8 24. Bxe7# 1-0`
-      },
-      {
-        id: "fg_century", title: "Game of the Century", year: "1956", white: "Donald Byrne", black: "Bobby Fischer",
-        result: "0-1", eco: "D92", note: "13-year-old Bobby Fischer (Fisherman lore!) shocks the world with 17... Be6!! hanging his queen.",
-        pgn: `[Event "Game of the Century"]\n[Site "New York"]\n[Date "1956"]\n[White "Donald Byrne"]\n[Black "Bobby Fischer"]\n[Result "0-1"]\n\n1. Nf3 Nf6 2. c4 g6 3. Nc3 Bg7 4. d4 O-O 5. Bf4 d5 6. Qb3 dxc4 7. Qxc4 c6 8. e4 Nbd7 9. Rd1 Nb6 10. Qc5 Bg4 11. Bg5 Na4 12. Qa3 Nxc3 13. bxc3 Nxe4 14. Bxe7 Qb6 15. Bc4 Nxc3 16. Bc5 Rfe8+ 17. Kf1 Be6 18. Bxb6 Bxc4+ 19. Kg1 Ne2+ 20. Kf1 Nxd4+ 21. Kg1 Ne2+ 22. Kf1 Nc3+ 23. Kg1 axb6 24. Qb4 Ra4 25. Qxb6 Nxd1 26. h3 Rxa2 27. Kh2 Nxf2 28. Re1 Rxe1 29. Qd8+ Bf8 30. Nxe1 Bd5 31. Nf3 Ne4 32. Qb8 b5 33. h4 h5 34. Ne5 Kg7 35. Kg1 Bc5+ 36. Kf1 Ng3+ 37. Ke1 Bb4+ 38. Kd1 Bb3+ 39. Kc1 Ne2+ 40. Kb1 Nc3+ 41. Kc1 Rc2# 0-1`
-      },
-      {
-        id: "fg_legal", title: "Legal's Trap", year: "1750", white: "Sire de Legal", black: "Saint Brie",
-        result: "1-0", eco: "C41", note: "The original 'Oh no my queen!' trap — punishing an unguarded knight pin with a 2-move mate.",
-        pgn: `[Event "Legal's Trap"]\n[Site "Paris"]\n[Date "1750"]\n[White "Sire de Legal"]\n[Black "Saint Brie"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`
-      },
-      {
-        id: "fg_paulsen", title: "Paulsen vs. Morphy", year: "1857", white: "Louis Paulsen", black: "Paul Morphy",
-        result: "0-1", eco: "C48", note: "Morphy's jaw-dropping 17... Qxf3!! queen sacrifice tearing open the white king.",
-        pgn: `[Event "First American Chess Congress"]\n[Site "New York"]\n[Date "1857"]\n[White "Louis Paulsen"]\n[Black "Paul Morphy"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bc5 5. O-O O-O 6. Nxe5 Re8 7. Nxc6 dxc6 8. Bc4 b5 9. Be2 Nxe4 10. Nxe4 Rxe4 11. Bf3 Re6 12. c3 Qd3 13. b4 Bb6 14. a4 bxa4 15. Qxa4 Bd7 16. Ra2 Rae8 17. Qa6 Qxf3 18. gxf3 Rg6+ 19. Kh1 Bh3 20. Rd1 Bg2+ 21. Kg1 Bxf3+ 22. Kf1 Bg2+ 23. Kg1 Bh3+ 24. Kh1 Bxf2 25. Qf1 Bxf1 26. Rxf1 Re2 27. Ra1 Rh6 28. d4 Be3 0-1`
-      },
-      {
-        id: "fg_scholars", title: "Scholar's Mate", year: "Classic", white: "Wayward Queen", black: "Victim",
-        result: "1-0", eco: "C20", note: "The classic 4-move mate every beginner hits — and learns to shut down with ...Qe7 or ...g6.",
-        pgn: `[Event "Scholar's Mate"]\n[White "Wayward Queen"]\n[Black "Victim"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0`
-      },
-      {
-        id: "fg_bongcloud", title: "Double Bongcloud", year: "2021", white: "Magnus Carlsen", black: "Hikaru Nakamura",
-        result: "1/2-1/2", eco: "C20", note: "Peak modern chess history — both legends march their kings up and back into a threefold draw by move 6.",
-        pgn: `[Event "Magnus Carlsen Invitational"]\n[Site "Online"]\n[Date "2021.03.15"]\n[White "Magnus Carlsen"]\n[Black "Hikaru Nakamura"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 4. Ke2 Ke7 5. Ke1 Ke8 6. Ke2 Ke7 1/2-1/2`
-      },
-      {
-        id: "fg_fools", title: "Fool's Mate (Fastest)", year: "Classic", white: "White", black: "Black",
-        result: "0-1", eco: "A00", note: "The shortest possible checkmate in chess — 2 moves flat!",
-        pgn: `[Event "Fool's Mate"]\n[White "White"]\n[Black "Black"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1`
-      }
-    ];
+    const FAMOUS_GAMES = ALL_FAMOUS_GAMES;
 
     function renderChessRules() {
       const box = document.getElementById("chessRulesPane");
@@ -10246,16 +10953,158 @@
         btn.addEventListener("click", () => {
           const tab = btn.dataset.chtab;
           document.querySelectorAll("#chessSubTabs [data-chtab]").forEach(b => b.classList.toggle("active", b === btn));
-          document.getElementById("chessRulesPane").style.display = tab === "rules" ? "block" : "none";
+          document.getElementById("chessRulesPane").style.display = tab === "rules" ? "grid" : "none";
           document.getElementById("chessTermsPane").style.display = tab === "terms" ? "block" : "none";
           document.getElementById("chessGamesPane").style.display = tab === "games" ? "block" : "none";
+          const clk = document.getElementById("chessClockPane");
+          if (clk) clk.style.display = tab === "clock" ? "block" : "none";
         });
       });
       document.getElementById("chessTermSearch")?.addEventListener("input", renderChessTerms);
       document.getElementById("chessGameSearch")?.addEventListener("input", renderFamousGames);
+      initOtbClock();
     }
 
-    return { ensureInit, recordGameMistakes, refreshPieces: () => { if (initialized) renderBoard(); } };
+    function initOtbClock() {
+      const padW = document.getElementById("otbPadW");
+      const padB = document.getElementById("otbPadB");
+      const timeWEl = document.getElementById("otbTimeW");
+      const timeBEl = document.getElementById("otbTimeB");
+      const movesWEl = document.getElementById("otbMovesW");
+      const movesBEl = document.getElementById("otbMovesB");
+      const btnPause = document.getElementById("otbBtnPause");
+      const btnReset = document.getElementById("otbBtnReset");
+      const btnFlip = document.getElementById("otbBtnFlip");
+      if (!padW || !padB || padW.dataset.bound) return;
+      padW.dataset.bound = "1";
+
+      let baseMs = 300000, incMs = 0;
+      let tW = baseMs, tB = baseMs, mW = 0, mB = 0;
+      let active = null, paused = false, flagged = null, lastTs = 0, raf = null;
+
+      const fmt = ms => {
+        const clamped = Math.max(0, ms);
+        const totalSec = clamped / 1000;
+        if (totalSec < 10) return totalSec.toFixed(1);
+        const s = Math.ceil(totalSec);
+        const mm = Math.floor(s / 60);
+        const ss = s % 60;
+        return `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+      };
+
+      const render = () => {
+        timeWEl.textContent = flagged === "w" ? "FLAGGED!" : fmt(tW);
+        timeBEl.textContent = flagged === "b" ? "FLAGGED!" : fmt(tB);
+        movesWEl.textContent = `Moves: ${mW}`;
+        movesBEl.textContent = `Moves: ${mB}`;
+        padW.classList.toggle("running", active === "w" && !paused && !flagged);
+        padB.classList.toggle("running", active === "b" && !paused && !flagged);
+        padW.classList.toggle("low", tW > 0 && tW < 10000 && active === "w" && !paused);
+        padB.classList.toggle("low", tB > 0 && tB < 10000 && active === "b" && !paused);
+        padW.classList.toggle("flagged", flagged === "w");
+        padB.classList.toggle("flagged", flagged === "b");
+        if (btnPause) btnPause.textContent = paused ? "▶ Resume" : "⏸ Pause";
+      };
+
+      const stopLoop = () => { if (raf) { cancelAnimationFrame(raf); raf = null; } };
+      const tick = now => {
+        if (!active || paused || flagged) { raf = null; return; }
+        const dt = Math.max(0, now - lastTs);
+        lastTs = now;
+        if (active === "w") {
+          tW = Math.max(0, tW - dt);
+          if (tW === 0) { flagged = "w"; active = null; try { Sound.badge("blunder"); } catch {} }
+        } else {
+          tB = Math.max(0, tB - dt);
+          if (tB === 0) { flagged = "b"; active = null; try { Sound.badge("blunder"); } catch {} }
+        }
+        render();
+        if (active && !paused && !flagged) raf = requestAnimationFrame(tick);
+      };
+
+      const press = side => {
+        if (flagged) return;
+        if (!active) {
+          // Pressing White starts Black (and vice versa) just like a real clock!
+          active = side === "w" ? "b" : "w";
+          if (side === "w") mW++; else mB++;
+          paused = false;
+          lastTs = performance.now();
+          try { Sound.move(); } catch {}
+          render();
+          stopLoop();
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        if (paused) {
+          paused = false;
+          lastTs = performance.now();
+          render();
+          stopLoop();
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        if (active !== side) return;
+        if (side === "w") { tW += incMs; mW++; active = "b"; }
+        else { tB += incMs; mB++; active = "w"; }
+        lastTs = performance.now();
+        try { Sound.move(); } catch {}
+        render();
+      };
+
+      const reset = (newBase = baseMs, newInc = incMs) => {
+        stopLoop();
+        baseMs = newBase; incMs = newInc;
+        tW = baseMs; tB = baseMs; mW = 0; mB = 0;
+        active = null; paused = false; flagged = null;
+        render();
+      };
+
+      padW.addEventListener("click", () => press("w"));
+      padB.addEventListener("click", () => press("b"));
+      btnPause?.addEventListener("click", () => {
+        if (!active || flagged) return;
+        paused = !paused;
+        if (!paused) { lastTs = performance.now(); stopLoop(); raf = requestAnimationFrame(tick); }
+        render();
+      });
+      btnReset?.addEventListener("click", () => reset());
+      btnFlip?.addEventListener("click", () => padB.classList.toggle("flipped"));
+
+      document.querySelectorAll("#otbPresets [data-otb]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#otbPresets [data-otb]").forEach(b => b.classList.toggle("active", b === btn));
+          const [sec, inc] = btn.dataset.otb.split(",").map(Number);
+          const minInp = document.getElementById("otbCustomMin");
+          const incInp = document.getElementById("otbCustomInc");
+          if (minInp) minInp.value = Math.max(1, Math.round(sec / 60));
+          if (incInp) incInp.value = inc || 0;
+          reset(sec * 1000, (inc || 0) * 1000);
+        });
+      });
+
+      document.getElementById("otbApplyCustom")?.addEventListener("click", () => {
+        const mins = Math.max(1, Math.min(180, Number(document.getElementById("otbCustomMin")?.value || 5)));
+        const inc = Math.max(0, Math.min(60, Number(document.getElementById("otbCustomInc")?.value || 0)));
+        document.querySelectorAll("#otbPresets [data-otb]").forEach(b => b.classList.remove("active"));
+        reset(mins * 60000, inc * 1000);
+      });
+
+      document.addEventListener("keydown", e => {
+        if (e.code !== "Space") return;
+        const pane = document.getElementById("chessClockPane");
+        if (!pane || pane.style.display === "none") return;
+        const view = document.getElementById("view-chess");
+        if (!view || !view.classList.contains("active")) return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        e.preventDefault();
+        press(active || "w");
+      });
+
+      render();
+    }
+
+    return { ensureInit, renderChessHub, recordGameMistakes, refreshPieces: () => { if (initialized) renderBoard(); } };
   })();
 
   /* ══════════════════════════════════════════════════════════════
@@ -11038,6 +11887,37 @@
 
     document.getElementById("btnOpenPlans")?.addEventListener("click", openPlansModal);
     document.getElementById("btnClosePlans")?.addEventListener("click", () => document.getElementById("plansModal")?.classList.remove("open"));
+    // Parody FOMO Pro ad in desktop left rail
+    const fomoAd = document.getElementById("fomoProAd");
+    if (fomoAd) {
+      try { if (sessionStorage.getItem("paperchess_fomo_closed") === "1") fomoAd.style.display = "none"; } catch {}
+      document.getElementById("btnCloseFomoAd")?.addEventListener("click", () => {
+        fomoAd.style.display = "none";
+        try { sessionStorage.setItem("paperchess_fomo_closed", "1"); } catch {}
+      });
+      document.getElementById("btnFomoClaim")?.addEventListener("click", openPlansModal);
+    }
+    // Collapsible desktop left navigation rail — click the PaperChess logo to open/close!
+    const brandBtn = document.getElementById("brandToggleRail");
+    const applyRailState = collapsed => {
+      document.body.classList.toggle("rail-collapsed", !!collapsed);
+      if (brandBtn) {
+        brandBtn.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+        brandBtn.setAttribute("aria-label", brandBtn.title);
+      }
+    };
+    if (brandBtn) {
+      let startCollapsed = false;
+      try { startCollapsed = localStorage.getItem("paperchess_rail_collapsed_v1") === "1"; } catch {}
+      applyRailState(startCollapsed);
+      brandBtn.addEventListener("click", e => {
+        e.preventDefault();
+        if (window.innerWidth < 1100) return;
+        const next = !document.body.classList.contains("rail-collapsed");
+        applyRailState(next);
+        try { localStorage.setItem("paperchess_rail_collapsed_v1", next ? "1" : "0"); } catch {}
+      });
+    }
     document.getElementById("plansModal")?.addEventListener("click", e => { if (e.target.id === "plansModal") e.target.classList.remove("open"); });
     document.getElementById("btnSubPro")?.addEventListener("click", () => setPlan("pro"));
     document.getElementById("btnSubDiamond")?.addEventListener("click", () => setPlan("diamond"));
@@ -11289,6 +12169,19 @@
       const avEl = document.getElementById("profAvatar");
       if (avEl) avEl.innerHTML = renderUserAvatarInner(user.avatar, user.username);
       document.getElementById("profName").textContent = user.username;
+      const pFlagEl = document.getElementById("profFlag");
+      if (pFlagEl) pFlagEl.innerHTML = window.PaperChessFlags?.getFlagSvg ? window.PaperChessFlags.getFlagSvg(user.country, 14) : "";
+      const cSel = document.getElementById("profCountrySelect");
+      const cPrev = document.getElementById("profCountryPreview");
+      if (cSel && cSel.options.length === 0 && window.PaperChessFlags?.COUNTRIES) {
+        cSel.innerHTML = `<option value="">— No Flag —</option>` +
+          window.PaperChessFlags.COUNTRIES.map(c => `<option value="${c.code}">${c.name}</option>`).join("");
+        cSel.addEventListener("change", () => {
+          if (cPrev) cPrev.innerHTML = window.PaperChessFlags.getFlagSvg(cSel.value, 14) || "—";
+        });
+      }
+      if (cSel && document.activeElement !== cSel) cSel.value = user.country || "";
+      if (cPrev) cPrev.innerHTML = (window.PaperChessFlags?.getFlagSvg && window.PaperChessFlags.getFlagSvg(user.country, 14)) || "—";
       document.getElementById("profTag").innerHTML = `${ownerBadgeHtml(user)}${tagHtml(user.tag, user.tag_color)}`;
       document.getElementById("profRole").style.display = user.role === "admin" ? "inline-block" : "none";
       const bioShow = document.getElementById("profBioShow");
@@ -12049,6 +12942,8 @@
         }
         document.getElementById("pubProfAvatar").innerHTML = renderUserAvatarInner(p.avatar, p.username);
         document.getElementById("pubProfName").textContent = p.username;
+        const pubFlagEl = document.getElementById("pubProfFlag");
+        if (pubFlagEl) pubFlagEl.innerHTML = window.PaperChessFlags?.getFlagSvg ? window.PaperChessFlags.getFlagSvg(p.country, 14) : "";
         document.getElementById("pubProfTag").innerHTML = `${ownerBadgeHtml(p)}${tagHtml(p.tag, p.tag_color)}`;
         const dot = document.getElementById("pubProfOnline");
         dot.classList.toggle("live", !!p.online);
@@ -12278,6 +13173,15 @@
         user = data.user;
         renderProfile();
         showGlobalToast("Bio saved!", "ok");
+      } catch (err) { setMsg(err.message, true); }
+    });
+    document.getElementById("btnSaveCountry")?.addEventListener("click", async () => {
+      const country = document.getElementById("profCountrySelect")?.value || "";
+      try {
+        const data = await api("/api/profile/update", { method: "POST", body: JSON.stringify({ country }) });
+        user = data.user;
+        renderProfile();
+        showGlobalToast(country ? `Flag saved: ${window.PaperChessFlags?.getCountryLabel?.(country) || country}` : "Flag cleared!", "ok");
       } catch (err) { setMsg(err.message, true); }
     });
 

@@ -34,7 +34,7 @@
         <line x1="4" y1="18" x2="20" y2="18"></line>
       </svg>
     </button>
-    <a class="brand" href="#" onclick="return false;">
+    <a class="brand" id="brandToggleRail" href="#" title="Toggle sidebar" aria-label="Toggle sidebar">
       <div class="brand-mark" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
           <path d="M5 18h14v2H5v-2Zm1.5-2L5 8l4.5 3L12 5l2.5 6L19 8l-1.5 8h-11Z" fill="#4ade80"/>
@@ -46,14 +46,6 @@
       </div>
     </a>
   </div>
-
-  <nav class="nav-tabs" role="tablist">
-    <button class="nav-tab" data-view="bots">Play</button>
-    <button class="nav-tab active" data-view="analyze">Analyse</button>
-    <button class="nav-tab" data-view="puzzles">Puzzles</button>
-    <button class="nav-tab" data-view="learn">Learn</button>
-    <button class="nav-tab" data-view="news" id="navNewsBtn" style="position:relative;">News<span id="newsUnreadDot" class="news-dot" style="display:none;"></span></button>
-  </nav>
 
   <div class="nav-actions">
     <span id="streamerPill" class="streamer-pill" style="display:none;" title="Streamer Mode is ON (Settings → Play)">🎥 Streamer</span>
@@ -102,6 +94,37 @@
   </div>
 </header>
 
+<aside class="pc-left-rail" id="pcLeftRail" aria-label="Primary Navigation">
+  <nav class="nav-tabs rail-nav-tabs" role="tablist">
+    <button class="nav-tab" data-view="bots" data-icon="▶" title="Play">Play</button>
+    <hr class="rail-sep" aria-hidden="true" />
+    <button class="nav-tab active" data-view="analyze" data-icon="📊" title="Analyse">Analyse</button>
+    <button class="nav-tab" data-view="puzzles" data-icon="🧩" title="Puzzles">Puzzles</button>
+    <button class="nav-tab" data-view="learn" data-icon="🎓" title="Learn">Learn</button>
+    <hr class="rail-sep" aria-hidden="true" />
+    <button class="nav-tab" data-view="chess" data-icon="♟" title="Chess">Chess</button>
+    <button class="nav-tab" data-view="news" data-icon="📰" id="navNewsBtn" title="News" style="position:relative;">News<span id="newsUnreadDot" class="news-dot" style="display:none;"></span></button>
+  </nav>
+
+  <div class="fomo-ad" id="fomoProAd" role="complementary" aria-label="PaperChess Pro parody promotion">
+    <button type="button" class="fomo-close" id="btnCloseFomoAd" title="Dismiss ad" aria-label="Dismiss ad">×</button>
+    <div class="fomo-badge">🔥 100% OFF · HURRY!</div>
+    <div class="fomo-title">PaperChess <span>Pro</span></div>
+    <div class="fomo-price">
+      <span class="fomo-strike">€12/mo</span>
+      <strong>$0.00/mo</strong>
+    </div>
+    <div class="fomo-sub">Was €299 lifetime lol</div>
+    <ul class="fomo-perks">
+      <li>✓ Unlimited Game Reviews</li>
+      <li>✓ Free Blunder Shield &amp; 4 Voices</li>
+      <li>✓ Exclusive 😎 &amp; 💎 Flairs</li>
+    </ul>
+    <button type="button" class="fomo-cta" id="btnFomoClaim">Claim $0.00 Pro →</button>
+    <div class="fomo-fine">Offer ends: NEVER · No card required</div>
+  </div>
+</aside>
+
 <!-- ───── MOBILE SLIDE-OUT SIDEBAR DRAWER ───── -->
 <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 <aside class="mobile-sidebar" id="mobileSidebar" aria-label="Mobile Navigation">
@@ -126,6 +149,7 @@
     <button class="msb-link active" data-msb-view="analyze"><span>📊</span> Analyse</button>
     <button class="msb-link" data-msb-view="puzzles"><span>🧩</span> Puzzles</button>
     <button class="msb-link" data-msb-view="learn"><span>📖</span> Learn</button>
+    <button class="msb-link" data-msb-view="chess"><span>♟</span> Chess</button>
     <button class="msb-link" data-msb-view="news"><span>📰</span> News</button>
   </nav>
 
@@ -915,17 +939,20 @@
           <div class="coach-bubble" id="lnCoachBubble">Pick a lesson and let's dive in!</div>
         </div>
 
-        <div class="side-tabs" style="grid-template-columns:repeat(3,1fr);">
-          <button class="side-tab active" data-lnside="lessons" style="font-size:11px;padding:8px 4px;">Lessons</button>
-          <button class="side-tab" data-lnside="trainer" style="font-size:11px;padding:8px 4px;">Trainer</button>
-          <button class="side-tab" data-lnside="mistakes" style="font-size:11px;padding:8px 4px;">Mistakes</button>
-          <button class="side-tab" data-lnside="vscoach" style="font-size:11px;padding:8px 4px;">Vs. Coach</button>
-          <button class="side-tab" data-lnside="guide" style="font-size:11px;padding:8px 4px;">⭐ Skills</button>
-          <button class="side-tab" data-lnside="chess" style="font-size:11px;padding:8px 4px;">♟ Chess</button>
+        <div class="side-tabs" style="grid-template-columns:repeat(5,1fr);">
+          <button class="side-tab active" data-lnside="lessons" style="font-size:11px;padding:8px 3px;">Lessons</button>
+          <button class="side-tab" data-lnside="trainer" style="font-size:11px;padding:8px 3px;">Trainer</button>
+          <button class="side-tab" data-lnside="mistakes" style="font-size:11px;padding:8px 3px;">Mistakes</button>
+          <button class="side-tab" data-lnside="vscoach" style="font-size:11px;padding:8px 3px;">Vs. Coach</button>
+          <button class="side-tab" data-lnside="guide" style="font-size:11px;padding:8px 3px;">⭐ Skills</button>
         </div>
 
         <div class="side-body">
           <div class="side-pane active" id="lnpane-lessons">
+            <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;">
+              <input id="lnLessonSearch" type="search" placeholder="Search 280+ lessons, ECO (B90, C20), gambits…" style="flex:1;min-width:0;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
+              <span id="lnLessonCount" style="font-size:11px;color:var(--text-muted);white-space:nowrap;"></span>
+            </div>
             <div id="lnLessonList"></div>
           </div>
           <div class="side-pane" id="lnpane-mistakes">
@@ -1009,24 +1036,71 @@
             <div class="section-title" style="margin-top:12px;">⭐ Skill Unlocked Guides</div>
             <div id="lnSkillsVault" class="skills-vault"></div>
           </div>
-          <div class="side-pane" id="lnpane-chess">
-            <div class="pz-theme-pills" id="chessSubTabs" style="margin-bottom:8px;gap:5px;">
-              <button type="button" class="pz-chip active" data-chtab="rules">📖 Rules</button>
-              <button type="button" class="pz-chip" data-chtab="terms">📚 Terms</button>
-              <button type="button" class="pz-chip" data-chtab="games">🏆 Famous Games</button>
-            </div>
-            <div id="chessRulesPane"></div>
-            <div id="chessTermsPane" style="display:none;">
-              <input id="chessTermSearch" class="tc-select" placeholder="Search 32 chess terms (e.g. Fork, Zugzwang)…" style="margin-bottom:8px;" />
-              <div id="chessTermsList" class="trainer-list"></div>
-            </div>
-            <div id="chessGamesPane" style="display:none;">
-              <input id="chessGameSearch" class="tc-select" placeholder="Search famous games (e.g. Morphy, 1956)…" style="margin-bottom:8px;" />
-              <div id="chessGamesList" class="trainer-list"></div>
-            </div>
-          </div>
         </div>
       </aside>
+    </div>
+  </section>
+
+  <!-- ───── CHESS HUB VIEW (Rules · Terms · Famous Games) ───── -->
+  <section class="view" id="view-chess">
+    <div class="news-wrap">
+      <div class="news-hero">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em;">♟ Chess Hub</h2>
+          <p style="margin:0;font-size:13px;color:var(--text-dim);">Rules, 32-term glossary, 500 Historic &amp; Theory Games (1512–2026) &amp; OTB Chess Clock.</p>
+        </div>
+        <div class="pz-theme-pills" id="chessSubTabs" style="gap:6px;">
+          <button type="button" class="pz-chip active" data-chtab="rules">📖 Rules</button>
+          <button type="button" class="pz-chip" data-chtab="terms">📚 Terms</button>
+          <button type="button" class="pz-chip" data-chtab="games">🏆 Famous Games</button>
+          <button type="button" class="pz-chip" data-chtab="clock">⏱ OTB Clock</button>
+        </div>
+      </div>
+      <div id="chessRulesPane" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;"></div>
+      <div id="chessTermsPane" style="display:none;">
+        <input id="chessTermSearch" class="tc-select" placeholder="Search 32 chess terms (e.g. Fork, Zugzwang)…" style="margin-bottom:10px;max-width:420px;" />
+        <div id="chessTermsList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;"></div>
+      </div>
+      <div id="chessGamesPane" style="display:none;">
+        <input id="chessGameSearch" class="tc-select" placeholder="Search famous games (e.g. Morphy, 1956, Bongcloud)…" style="margin-bottom:10px;max-width:420px;" />
+        <div id="chessGamesList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;"></div>
+      </div>
+      <div id="chessClockPane" style="display:none;">
+        <div class="otb-clock-wrap">
+          <div class="otb-presets" id="otbPresets">
+            <button type="button" class="pz-chip" data-otb="60,0">1+0</button>
+            <button type="button" class="pz-chip" data-otb="180,0">3+0</button>
+            <button type="button" class="pz-chip" data-otb="180,2">3+2</button>
+            <button type="button" class="pz-chip active" data-otb="300,0">5+0</button>
+            <button type="button" class="pz-chip" data-otb="300,3">5+3</button>
+            <button type="button" class="pz-chip" data-otb="600,0">10+0</button>
+            <button type="button" class="pz-chip" data-otb="600,5">10+5</button>
+            <button type="button" class="pz-chip" data-otb="900,10">15+10</button>
+            <button type="button" class="pz-chip" data-otb="1800,0">30+0</button>
+          </div>
+          <div class="otb-custom-row">
+            <label>Min <input id="otbCustomMin" type="number" min="1" max="180" value="5" /></label>
+            <label>+Sec <input id="otbCustomInc" type="number" min="0" max="60" value="0" /></label>
+            <button type="button" class="btn" id="otbApplyCustom" style="padding:5px 10px;font-size:11.5px;">Apply</button>
+          </div>
+          <button type="button" class="otb-pad otb-top flipped" id="otbPadB" aria-label="Black Clock">
+            <span class="otb-side">BLACK</span>
+            <span class="otb-time" id="otbTimeB">05:00</span>
+            <span class="otb-moves" id="otbMovesB">Moves: 0</span>
+          </button>
+          <div class="otb-mid-bar">
+            <button type="button" class="btn" id="otbBtnPause">⏸ Pause</button>
+            <button type="button" class="btn" id="otbBtnReset">↻ Reset</button>
+            <button type="button" class="btn" id="otbBtnFlip" title="Rotate top clock for phone OTB">⇅ Flip Top</button>
+          </div>
+          <button type="button" class="otb-pad otb-bot" id="otbPadW" aria-label="White Clock">
+            <span class="otb-side">WHITE</span>
+            <span class="otb-time" id="otbTimeW">05:00</span>
+            <span class="otb-moves" id="otbMovesW">Moves: 0</span>
+          </button>
+          <div class="otb-hint">Tap a clock (or press <strong>Space</strong>) to switch turns!</div>
+        </div>
+      </div>
     </div>
   </section>
   <!-- ───── NEWS / CHANGELOGS VIEW ───── -->
@@ -1150,6 +1224,7 @@
             <div style="min-width:0;padding-top:18px;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <strong id="profName" style="font-size:18px;">—</strong>
+                <span id="profFlag" class="flag-inline"></span>
                 <button type="button" class="flair-pick-btn" id="btnProfFlairToggle" title="Choose emoji flair"><span id="profFlairShow">＋</span></button>
                 <span id="profTag"></span>
                 <span id="profRole" class="utag gold" style="display:none" title="Owner and Creator of this website!">ADMIN</span>
@@ -1188,10 +1263,15 @@
           <div class="avatar-grid" id="profAvatarGrid"></div>
         </div>
 
-        <!-- Bio Editor -->
-        <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <!-- Bio & Country Flag Editor -->
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
           <input class="auth-input" id="profBioInput" maxlength="120" placeholder="Add a short bio or chess status…" style="padding:6px 9px;font-size:11.5px;" />
           <button type="button" class="btn" id="btnSaveBio" style="padding:6px 10px;font-size:11.5px;">Save</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;align-items:center;">
+          <span id="profCountryPreview" class="flag-preview-box" title="Selected flag"></span>
+          <select class="auth-input" id="profCountrySelect" style="padding:6px 8px;font-size:11.5px;flex:1;min-width:0;"></select>
+          <button type="button" class="btn" id="btnSaveCountry" style="padding:6px 10px;font-size:11.5px;">Save</button>
         </div>
 
         <div class="elo-cards" style="margin-bottom:10px;">
@@ -1352,6 +1432,7 @@
           <div style="min-width:0;padding-top:20px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong id="pubProfName" style="font-size:18px;">—</strong>
+              <span id="pubProfFlag" class="flag-inline"></span>
               <span id="pubProfFlair" style="font-size:16px;"></span>
               <span id="pubProfTag"></span>
               <span id="pubProfOnline" class="online-dot" title="Offline"></span>
@@ -1649,15 +1730,19 @@
       <div data-setpane="gameplay" style="display:none;flex-direction:column;gap:14px;">
         <div class="set-group">
           <div class="set-group-title">Gameplay &amp; Audio</div>
-          <div class="set-row">
-            <div><label id="lblLanguage" for="setLanguage">Language</label><small id="lblLanguageSub">English (UK), Spanish (Spain), Uzbek, Irish &amp; Scottish Gaelic</small></div>
-            <select id="setLanguage">
-              <option value="en-GB">🇬🇧 English (UK)</option>
-              <option value="es-ES">🇪🇸 Español (España)</option>
-              <option value="uz-UZ">🇺🇿 Oʻzbekcha (UZ)</option>
-              <option value="ga-IE">🇮🇪 Gaeilge (Éire)</option>
-              <option value="gd-GB">🏴󠁧󠁢󠁳󠁣󠁴󠁿 Gàidhlig (Alba)</option>
+          <div class="set-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div>
+              <label id="lblLanguage" for="setLanguage">Language</label>
+              <small id="lblLanguageSub">English (UK), Spanish (Spain), Uzbek, Irish &amp; Scottish Gaelic</small>
+            </div>
+            <select id="setLanguage" style="display:none;" aria-hidden="true">
+              <option value="en-GB">English (UK)</option>
+              <option value="es-ES">Español (España)</option>
+              <option value="uz-UZ">Oʻzbekcha (UZ)</option>
+              <option value="ga-IE">Gaeilge (Éire)</option>
+              <option value="gd-GB">Gàidhlig (Alba)</option>
             </select>
+            <div id="langSvgPicker" class="lang-svg-strip" role="group" aria-label="Language selector with SVG flags"></div>
           </div>
           <div class="set-row">
             <div><label>Sound Effects</label><small>Synthesized WebAudio sounds</small></div>
@@ -1746,7 +1831,10 @@
 </div>
 
 <script src="lines.js"></script>
+<script src="flags.js"></script>
 <script src="i18n.js"></script>
+<script src="openings.js"></script>
+<script src="games.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
