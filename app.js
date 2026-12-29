@@ -1502,6 +1502,9 @@
       const prevWasBlunder = i > 0 && ["blunder", "worst", "mistake"].includes(analyzed[i - 1].badge);
 
       const moverIsMating = isMate && playedEvalTurn > 0;
+      const prevEvalTurn = mover === "w" ? prevEvalWhite : -prevEvalWhite;
+      const moverMatBefore = mover === "w" ? matBefore.diff : -matBefore.diff;
+      const isDrawSavingSac = (isSacOffer || moverMatDrop >= 180) && (prevEvalTurn <= -250 || moverMatBefore <= -250) && playedEvalTurn >= -35 && (isBest || lossCp <= 25);
       let badge = "good";
       if (legal.length === 1 && !m.san.endsWith("#")) {
         badge = "forced";
@@ -1509,7 +1512,7 @@
         badge = "book";
       } else if (!useWasm && preset && preset.overrides && preset.overrides[i]) {
         badge = preset.overrides[i];
-      } else if ((isSacOffer || moverMatDrop >= 180) && (playedEvalTurn >= 30 || moverIsMating) && (isBest || lossCp <= 65) && (i >= 4 || m.san.includes("+") || capVal === 0 || movedVal > capVal)) {
+      } else if ((((isSacOffer || moverMatDrop >= 180) && (playedEvalTurn >= 30 || moverIsMating)) || isDrawSavingSac) && (isBest || lossCp <= 65) && (i >= 4 || m.san.includes("+") || capVal === 0 || movedVal > capVal)) {
         badge = "brilliant";
       } else if (isBest && gapToSecond >= 160 && playedEvalTurn >= 80) {
         badge = "great";
