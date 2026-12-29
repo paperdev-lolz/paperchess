@@ -1818,6 +1818,109 @@
     pieceNodes = nextMap;
   }
 
+  // ── Board Vision & Threat Heatmap (Analyse) ──
+  let threatMapOn = false;
+  const TH_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 99 };
+
+  function countAttackers(board, r, c, byCol) {
+    let count = 0;
+    let minVal = 999;
+    const hit = pt => {
+      count++;
+      const v = TH_VAL[pt] || 1;
+      if (v < minVal) minVal = v;
+    };
+    const pDir = byCol === "w" ? 1 : -1;
+    const pawn = byCol === "w" ? "P" : "p";
+    for (const dc of [-1, 1]) {
+      const pr = r + pDir, pc = c + dc;
+      if (pr >= 0 && pr < 8 && pc >= 0 && pc < 8 && board[pr][pc] === pawn) hit("p");
+    }
+    const knight = byCol === "w" ? "N" : "n";
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === knight) hit("n");
+    }
+    const rook = byCol === "w" ? "R" : "r";
+    const queen = byCol === "w" ? "Q" : "q";
+    for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      let nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const ch = board[nr][nc];
+        if (ch) {
+          if (ch === rook || ch === queen) hit(ch.toLowerCase());
+          break;
+        }
+        nr += dr; nc += dc;
+      }
+    }
+    const bishop = byCol === "w" ? "B" : "b";
+    for (const [dr, dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      let nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const ch = board[nr][nc];
+        if (ch) {
+          if (ch === bishop || ch === queen) hit(ch.toLowerCase());
+          break;
+        }
+        nr += dr; nc += dc;
+      }
+    }
+    const king = byCol === "w" ? "K" : "k";
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === king) hit("k");
+      }
+    }
+    return { count, minVal };
+  }
+
+  function renderThreatMap(state) {
+    squareEls.forEach(el => el.classList.remove("th-w", "th-b", "th-both", "th-hang"));
+    const leg = document.getElementById("threatLegend");
+    const btn = document.getElementById("btnThreatMap");
+    if (btn) btn.classList.toggle("active", threatMapOn);
+    if (!threatMapOn || !state || !state.board) {
+      if (leg) leg.style.display = "none";
+      return;
+    }
+    let wCtrl = 0, bCtrl = 0, hangCount = 0;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const [vr, vc] = rcToVis(r, c);
+        const el = squareEls[vr * 8 + vc];
+        if (!el) continue;
+        const wA = countAttackers(state.board, r, c, "w");
+        const bA = countAttackers(state.board, r, c, "b");
+        if (wA.count > bA.count) { el.classList.add("th-w"); wCtrl++; }
+        else if (bA.count > wA.count) { el.classList.add("th-b"); bCtrl++; }
+        else if (wA.count > 0 && bA.count > 0) { el.classList.add("th-both"); }
+
+        const p = state.board[r][c];
+        if (p && p.toLowerCase() !== "k") {
+          const col = pieceColor(p);
+          const oppA = col === "w" ? bA : wA;
+          const ownD = col === "w" ? wA : bA;
+          const pVal = TH_VAL[p.toLowerCase()] || 1;
+          if (oppA.count > 0 && (oppA.count > ownD.count || oppA.minVal < pVal)) {
+            el.classList.add("th-hang");
+            hangCount++;
+          }
+        }
+      }
+    }
+    if (leg) {
+      leg.style.display = "flex";
+      leg.innerHTML =
+        `<span><i class="threat-swatch hang"></i>Hanging: <strong style="color:${hangCount ? "#fca5a5" : "var(--text)"};">${hangCount}</strong></span>` +
+        `<span><i class="threat-swatch w"></i>White control: <strong>${wCtrl}</strong></span>` +
+        `<span><i class="threat-swatch b"></i>Black control: <strong>${bCtrl}</strong></span>` +
+        `<span><i class="threat-swatch both"></i>Contested</span>`;
+    }
+  }
+
   function highlightSquares(lastMove, state) {
     squareEls.forEach(el => el.classList.remove("last", "check"));
     if (lastMove) {
@@ -3712,6 +3815,7 @@
 
     syncPieces(state.board, animate);
     highlightSquares(move, state);
+    renderThreatMap(state);
     updateEvalBar(move ? move.evalWhite : 20, move?.isMate, move?.mateIn);
     updateCaptured(state.board);
     updateBanner(move);
@@ -3844,8 +3948,20 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v7.3.23";
+  const NEWS_VER = "v7.4.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v7.4.0",
+      date: "Dec 30, 2026",
+      kind: "feature",
+      title: "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!",
+      items: [
+        "<strong>⚡ Puzzle Rush (Puzzles):</strong> Race escalating tactics in <strong>3-Min</strong>, <strong>5-Min</strong>, or <strong>Survival</strong> (3 strikes, untimed) modes! Includes live hearts, run history pills (<code>✓</code>/<code>✗</code>), hints disabled mid-run, automatic progression from curated puzzles into endless procedural levels, and personal bests saved locally.",
+        "<strong>👁 Board Vision &amp; Threat Heatmap (Analyse):</strong> Toggle in-board with the <strong>Threats</strong> button (or press <code>T</code>) to reveal White control (emerald), Black control (crimson), contested squares (amber), and pulsing red <strong>hanging piece alerts</strong> with a live legend bar.",
+        "<strong>👑 Eight Queens Puzzle (Mini Games):</strong> 5th offline Mini Game! Place 8 Queens with zero conflicts, live attack rays, conflict highlighting, Undo, timer, tracking out of all <strong>92 unique solutions</strong>, and a backtracking <strong>Smart Hint</strong> solver.",
+        "<strong>♟ Endgame Practice Lab (Chess Hub):</strong> 8 curated playable endgames (<em>Queen + King</em>, <em>Rook + King</em>, <em>Two Rooks Ladder</em>, <em>Opposition</em>, <em>Lucena Bridge</em>, <em>Philidor Defence</em>, <em>Two Bishops</em>, and <em>Queen vs Pawn on 7th</em>) with mini previews, tips, 1-click <strong>Practice vs Bot</strong>, and automatic mastery tracking on wins/draws!"
+      ]
+    },
     {
       ver: "v7.3.23",
       date: "Dec 29, 2026",
@@ -4308,6 +4424,21 @@
   document.getElementById("btnEnd").addEventListener("click", () => { stopAutoPlay(); goToPly(game.moves.length, true); });
   document.getElementById("btnPlay").addEventListener("click", toggleAutoPlay);
   document.getElementById("btnReplayFx").addEventListener("click", () => goToPly(currentPly, true, true));
+  const toggleThreatMap = () => {
+    threatMapOn = !threatMapOn;
+    const st = game
+      ? (currentPly > 0 ? game.moves[currentPly - 1].nextState : (game.startState || createStartState()))
+      : createStartState();
+    renderThreatMap(st);
+  };
+  document.getElementById("btnThreatMap")?.addEventListener("click", toggleThreatMap);
+  window.addEventListener("keydown", e => {
+    if (currentView !== "analyze") return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "t" || e.key === "T")) {
+      toggleThreatMap();
+    }
+  });
 
   /* ───── Shareable Game Review PNG Card Generator (Zero Libraries!) ───── */
   function renderReviewCardCanvas() {
@@ -7264,7 +7395,10 @@
       const bK = findKing(state.board, "b");
       if (ending.kind === "draw") {
         Sound.draw();
-        if (playMode === "bots") say(pickQuote(selectedBot, "draw"));
+        if (playMode === "bots") {
+          say(pickQuote(selectedBot, "draw"));
+          try { window.__pcEndgameResult?.("draw"); } catch {}
+        }
         else document.getElementById("botChatBubble").textContent = `Draw — ${ending.reason}`;
         if (wK) spawnBotKingFx(wK[0], wK[1], "draw", ending.reason);
         if (bK) spawnBotKingFx(bK[0], bK[1], "draw", ending.reason);
@@ -7285,6 +7419,7 @@
             Sound.win();
             say(pickQuote(selectedBot, "lose"));
             try { window.__pcCatGauntletWin?.(selectedBot?.id); } catch {}
+            try { window.__pcEndgameResult?.("win"); } catch {}
           }
           else { Sound.lose(); say(pickQuote(selectedBot, "win")); }
         }
@@ -9130,6 +9265,33 @@
         document.querySelector('[data-botside="moves"]')?.click();
       };
 
+      window.__pcLaunchEndgame = (fen, side = "w", endgameId = null) => {
+        stopVarRoomPoll();
+        window.__pcActiveEndgameId = endgameId;
+        const check = validateCustomFen(fen);
+        if (!check.ok) {
+          if (typeof showGlobalToast === "function") showGlobalToast(check.error || "Invalid endgame position.");
+          return false;
+        }
+        switchView("bots");
+        passVariant = "custom";
+        passCustomFen = check.fen;
+        passCustomBuilding = false;
+        playMode = "bots";
+        preferredSide = side === "b" ? "b" : "w";
+        try { document.querySelector('[data-playmode="bots"]')?.click(); } catch {}
+        try {
+          document.querySelectorAll(".side-opt[data-side]").forEach(b => b.classList.toggle("active", b.dataset.side === preferredSide));
+        } catch {}
+        const bInp = document.getElementById("botFenInput");
+        if (bInp) bInp.value = check.fen;
+        try { renderRoster(); } catch {}
+        try { renderBotHeaders(); } catch {}
+        const ok = startNewGame();
+        if (ok !== false) document.querySelector('[data-botside="moves"]')?.click();
+        return ok !== false;
+      };
+
       window.__pcLaunchBot = (botId) => {
         const target = BOT_ROSTER.find(b => b.id === botId);
         if (!target) return false;
@@ -9850,6 +10012,136 @@
     let wpLastTick = 0;
     let wpAdvanceTimer = null;
 
+    // ── Puzzle Rush Mode State (3-Min · 5-Min · Survival 3-Strikes) ──
+    const RUSH_STORE = "paperchess_pz_rush_v1";
+    let rushBest = { best3m: 0, best5m: 0, bestSurvival: 0 };
+    try {
+      const sr = JSON.parse(localStorage.getItem(RUSH_STORE) || "null");
+      if (sr && typeof sr === "object") {
+        rushBest = {
+          best3m: Number(sr.best3m) || 0,
+          best5m: Number(sr.best5m) || 0,
+          bestSurvival: Number(sr.bestSurvival) || 0
+        };
+      }
+    } catch {}
+    let rush = {
+      active: false,
+      mode: "3m", // "3m" | "5m" | "survival"
+      score: 0,
+      lives: 3,
+      remainingSec: 180,
+      idx: 0,
+      queue: [],
+      history: [],
+      newBest: false,
+      reason: ""
+    };
+    let rushTimerHandle = null;
+    let rushAdvanceTimer = null;
+
+    const saveRushBest = () => { try { localStorage.setItem(RUSH_STORE, JSON.stringify(rushBest)); } catch {} };
+    const rushBestKey = (m = rush.mode) => m === "5m" ? "best5m" : m === "survival" ? "bestSurvival" : "best3m";
+    const fmtRushClock = sec => {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+    function buildRushQueue() {
+      const sorted = CURATED_PUZZLES
+        .map((p, i) => ({ level: i + 1, r: Number(p.r) || 1000 }))
+        .sort((a, b) => a.r - b.r)
+        .map(x => x.level);
+      return sorted;
+    }
+    function stopRushTimer() {
+      if (rushTimerHandle) { clearInterval(rushTimerHandle); rushTimerHandle = null; }
+      clearTimeout(rushAdvanceTimer);
+      rushAdvanceTimer = null;
+    }
+    function renderRushHud() {
+      const sEl = document.getElementById("rushScore");
+      const lEl = document.getElementById("rushLives");
+      const tEl = document.getElementById("rushTimer");
+      const bEl = document.getElementById("rushBest");
+      const hEl = document.getElementById("rushHistory");
+      const startBtn = document.getElementById("btnRushStart");
+      const stopBtn = document.getElementById("btnRushStop");
+      if (sEl) sEl.textContent = String(rush.score);
+      if (lEl) lEl.textContent = "❤️".repeat(Math.max(0, rush.lives)) + "🖤".repeat(Math.max(0, 3 - rush.lives));
+      if (tEl) tEl.textContent = rush.mode === "survival" ? "∞" : fmtRushClock(rush.remainingSec);
+      if (bEl) bEl.textContent = String(rushBest[rushBestKey()] || 0);
+      if (hEl) {
+        hEl.innerHTML = rush.history.length
+          ? rush.history.map((ok, i) => `<span class="rush-pill ${ok ? "ok" : "bad"}" title="Puzzle #${i + 1}: ${ok ? "Solved" : "Missed"}">${ok ? "✓" : "✗"}</span>`).join("")
+          : `<span style="font-size:11px;color:var(--text-muted);line-height:22px;">No puzzles attempted yet.</span>`;
+      }
+      if (startBtn) startBtn.style.display = rush.active ? "none" : "inline-flex";
+      if (stopBtn) stopBtn.style.display = rush.active ? "inline-flex" : "none";
+      document.querySelectorAll("#rushModePills [data-rushmode]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.rushmode === rush.mode);
+        btn.disabled = rush.active;
+      });
+    }
+    function finishRushRun(reason) {
+      stopRushTimer();
+      rush.active = false;
+      rush.reason = reason || "Run complete";
+      const sum = document.getElementById("rushSummary");
+      const stTitle = document.getElementById("rushSummaryTitle");
+      const stStats = document.getElementById("rushSummaryStats");
+      const msg = document.getElementById("rushStatusMsg");
+      if (sum) sum.style.display = "block";
+      if (stTitle) stTitle.textContent = rush.newBest ? `🏆 New Best! (${rush.score})` : `${rush.reason}`;
+      if (stStats) {
+        const modeLbl = rush.mode === "5m" ? "5-Min" : rush.mode === "survival" ? "Survival" : "3-Min";
+        stStats.textContent = `${modeLbl} · Solved ${rush.score} · Missed ${rush.history.filter(x => !x).length} · Best ${rushBest[rushBestKey()] || 0}`;
+      }
+      if (msg) msg.textContent = "Hit Start Rush to try again!";
+      try { Sound.badge(rush.score > 0 ? "brilliant" : "good"); } catch {}
+      renderRushHud();
+    }
+    function loadNextRushPuzzle() {
+      if (!rush.active) return;
+      const lvl = rush.idx < rush.queue.length
+        ? rush.queue[rush.idx]
+        : (43 + ((rush.idx - rush.queue.length) * 17) % 8000);
+      loadPuzzle(lvl);
+      const msg = document.getElementById("rushStatusMsg");
+      if (msg) msg.textContent = `Puzzle #${rush.idx + 1} · Rating ~${currentPuzzle?.r || "?"}`;
+    }
+    function advanceRush() {
+      if (!rush.active) return;
+      rush.idx++;
+      loadNextRushPuzzle();
+    }
+    function startRushRun() {
+      stopWpTimer();
+      if (wp.active && !wp.finished) { wp.active = false; saveWp(); renderWpHud(); }
+      stopRushTimer();
+      rush.active = true;
+      rush.score = 0;
+      rush.lives = 3;
+      rush.idx = 0;
+      rush.history = [];
+      rush.newBest = false;
+      rush.reason = "";
+      rush.remainingSec = rush.mode === "5m" ? 300 : 180;
+      rush.queue = buildRushQueue();
+      const sum = document.getElementById("rushSummary");
+      if (sum) sum.style.display = "none";
+      renderRushHud();
+      loadNextRushPuzzle();
+      if (rush.mode !== "survival") {
+        rushTimerHandle = setInterval(() => {
+          if (!rush.active) { stopRushTimer(); return; }
+          rush.remainingSec--;
+          const tEl = document.getElementById("rushTimer");
+          if (tEl) tEl.textContent = fmtRushClock(rush.remainingSec);
+          if (rush.remainingSec <= 0) finishRushRun("⏱ Time's up!");
+        }, 1000);
+      }
+    }
+
     function saveWp() {
       try { localStorage.setItem(WP_STORE, JSON.stringify(wp)); } catch {}
     }
@@ -10349,6 +10641,26 @@
       legalForSelected = [];
 
       if (!isRight) {
+        if (rush.active) {
+          rush.lives--;
+          rush.history.push(false);
+          stats.streak = 0;
+          saveStats();
+          renderStats();
+          Sound.lose();
+          if (rush.lives <= 0) {
+            setFeedback("bad", "Strike 3 — Run Over!", `${moveToSan(state, mv, legal)} wasn't it. Final score: ${rush.score}.`);
+            renderBoard();
+            finishRushRun("❤️ Out of lives!");
+          } else {
+            setFeedback("bad", `Strike ${3 - rush.lives}/3!`, `${moveToSan(state, mv, legal)} missed — advancing to next puzzle…`);
+            renderRushHud();
+            renderBoard();
+            clearTimeout(rushAdvanceTimer);
+            rushAdvanceTimer = setTimeout(advanceRush, 550);
+          }
+          return;
+        }
         if (!failedOnce) {
           failedOnce = true;
           stats.streak = 0;
@@ -10383,7 +10695,20 @@
         renderLevels();
         Sound.badge("brilliant");
         playSpecialFx(mv.tr, mv.tc, currentPuzzle.line.length >= 3 ? "brilliant" : "great");
-        if (wp.active && !wp.finished) {
+        if (rush.active) {
+          rush.score++;
+          rush.history.push(true);
+          const bk = rushBestKey();
+          if (rush.score > (rushBest[bk] || 0)) {
+            rushBest[bk] = rush.score;
+            rush.newBest = true;
+            saveRushBest();
+          }
+          renderRushHud();
+          setFeedback("ok", `Solved! ${san}`, `Rush score: ${rush.score} ⚡ Next puzzle…`);
+          clearTimeout(rushAdvanceTimer);
+          rushAdvanceTimer = setTimeout(advanceRush, 420);
+        } else if (wp.active && !wp.finished) {
           wp.attempted++;
           if (!failedOnce) wp.firstTryOk++;
           saveWp();
@@ -10414,6 +10739,10 @@
     }
 
     function showHint() {
+      if (rush.active) {
+        if (typeof showGlobalToast === "function") showGlobalToast("Hints are disabled during Puzzle Rush!");
+        return;
+      }
       if (solved || stepIdx >= currentPuzzle.line.length) return;
       hintStage = Math.min(2, hintStage + 1);
       const uci = currentPuzzle.line[stepIdx];
@@ -10426,6 +10755,10 @@
     }
 
     function revealSolution() {
+      if (rush.active) {
+        if (typeof showGlobalToast === "function") showGlobalToast("Hints are disabled during Puzzle Rush!");
+        return;
+      }
       if (solved) return;
       failedOnce = true;
       stats.streak = 0;
@@ -10462,13 +10795,30 @@
       document.getElementById("btnPzSolve").addEventListener("click", revealSolution);
       document.getElementById("btnPzFlip").addEventListener("click", () => { flipped = !flipped; updateCoords(); renderBoard(); if (annots) annots.render(); });
       document.getElementById("btnPzNext").addEventListener("click", () => {
-        if (wp.active && !wp.finished) advanceWp();
+        if (rush.active) advanceRush();
+        else if (wp.active && !wp.finished) advanceWp();
         else loadPuzzle((currentPuzzle?.level || 0) + 1);
       });
       document.getElementById("btnPzNextPanel").addEventListener("click", () => {
-        if (wp.active && !wp.finished) advanceWp();
+        if (rush.active) advanceRush();
+        else if (wp.active && !wp.finished) advanceWp();
         else loadPuzzle((currentPuzzle?.level || 0) + 1);
       });
+
+      // Puzzle Rush listeners
+      document.querySelectorAll("#rushModePills [data-rushmode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (rush.active) return;
+          rush.mode = btn.dataset.rushmode;
+          rush.remainingSec = rush.mode === "5m" ? 300 : 180;
+          const sum = document.getElementById("rushSummary");
+          if (sum) sum.style.display = "none";
+          renderRushHud();
+        });
+      });
+      document.getElementById("btnRushStart")?.addEventListener("click", startRushRun);
+      document.getElementById("btnRushStop")?.addEventListener("click", () => finishRushRun("Run stopped"));
+      renderRushHud();
 
       // Woodpecker Cycle Mode listeners
       document.getElementById("wpPoolCurated")?.addEventListener("click", () => {
@@ -13112,8 +13462,11 @@
           if (bld) bld.style.display = tab === "builder" ? "block" : "none";
           const ec = document.getElementById("chessEloPane");
           if (ec) ec.style.display = tab === "elocalc" ? "block" : "none";
+          const eg = document.getElementById("chessEndgamePane");
+          if (eg) eg.style.display = tab === "endgames" ? "block" : "none";
           if (tab === "builder") window.ChessBuilder?.render?.();
           if (tab === "elocalc") window.__pcCalcElo?.();
+          if (tab === "endgames") window.__pcRenderEndgames?.();
         });
       });
       let chTermTimer = null, chGameTimer = null;
@@ -17929,7 +18282,7 @@
   const MiniGamesApp = (() => {
     const STORE = "paperchess_minigames_v1";
     const FILES = "abcdefgh";
-    let best = { coord: 0, colour: 0, knight: 1, catch: 0 };
+    let best = { coord: 0, colour: 0, knight: 1, catch: 0, queensFound: [], queensBestSec: null };
     try {
       const s = JSON.parse(localStorage.getItem(STORE) || "null");
       if (s && typeof s === "object") best = { ...best, ...s };
@@ -18310,6 +18663,179 @@
       }
     }
 
+    // 5. Eight Queens Puzzle (92 unique solutions + backtracking Smart Hint)
+    let eq = { queens: [], startTs: 0, elapsedSec: 0, timer: null, won: false };
+    const eqConflict = (a, b) => a[0] === b[0] || a[1] === b[1] || Math.abs(a[0] - b[0]) === Math.abs(a[1] - b[1]);
+    const eqFmtTime = sec => `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+    function eqCountConflicts() {
+      const bad = new Set();
+      let pairs = 0;
+      for (let i = 0; i < eq.queens.length; i++) {
+        for (let j = i + 1; j < eq.queens.length; j++) {
+          if (eqConflict(eq.queens[i], eq.queens[j])) {
+            pairs++;
+            bad.add(i);
+            bad.add(j);
+          }
+        }
+      }
+      return { pairs, bad };
+    }
+    function solveEightQueens(existing) {
+      const placed = existing.map(([r, c]) => [r, c]);
+      const usedRows = new Set(placed.map(p => p[0]));
+      const rowsLeft = [];
+      for (let r = 0; r < 8; r++) if (!usedRows.has(r)) rowsLeft.push(r);
+      const ok = (r, c) => placed.every(p => !eqConflict(p, [r, c]));
+      function bt(i) {
+        if (i >= rowsLeft.length) return placed.slice();
+        const r = rowsLeft[i];
+        const cols = [0,1,2,3,4,5,6,7];
+        for (let k = cols.length - 1; k > 0; k--) {
+          const j = Math.floor(Math.random() * (k + 1));
+          [cols[k], cols[j]] = [cols[j], cols[k]];
+        }
+        for (const c of cols) {
+          if (ok(r, c)) {
+            placed.push([r, c]);
+            const res = bt(i + 1);
+            if (res) return res;
+            placed.pop();
+          }
+        }
+        return null;
+      }
+      return bt(0);
+    }
+    function startEqTimer() {
+      if (eq.timer || eq.won) return;
+      eq.startTs = Date.now() - eq.elapsedSec * 1000;
+      eq.timer = setInterval(() => {
+        if (eq.won || currentView !== "minigames") return;
+        eq.elapsedSec = Math.floor((Date.now() - eq.startTs) / 1000);
+        const tEl = document.getElementById("mgQTime");
+        if (tEl) tEl.textContent = eqFmtTime(eq.elapsedSec);
+      }, 1000);
+    }
+    function stopEqTimer() {
+      if (eq.timer) { clearInterval(eq.timer); eq.timer = null; }
+    }
+    function renderQueensBoard() {
+      const el = document.getElementById("mgQueensBoard");
+      if (!el) return;
+      const { pairs, bad } = eqCountConflicts();
+      const qMap = new Map(eq.queens.map((q, idx) => [`${q[0]},${q[1]}`, idx]));
+      const attacked = new Set();
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (qMap.has(`${r},${c}`)) continue;
+          if (eq.queens.some(q => eqConflict(q, [r, c]))) attacked.add(`${r},${c}`);
+        }
+      }
+      const isWin = eq.queens.length === 8 && pairs === 0;
+      const html = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const key = `${r},${c}`;
+          const cls = ["home-mini-sq", isLightSq(r, c) ? "l" : "d"];
+          const qi = qMap.get(key);
+          let inner = "";
+          if (qi !== undefined) {
+            inner = pieceSvg("Q");
+            if (bad.has(qi)) cls.push("mg-q-conflict");
+            else if (isWin) cls.push("mg-q-safe");
+          } else if (attacked.has(key) && eq.queens.length > 0 && !isWin) {
+            cls.push("mg-q-ray");
+          }
+          html.push(`<div class="${cls.join(" ")}" data-mgqr="${r}" data-mgqc="${c}">${inner}</div>`);
+        }
+      }
+      el.innerHTML = html.join("");
+      el.querySelectorAll("[data-mgqr]").forEach(sq => {
+        sq.addEventListener("click", () => {
+          const r = Number(sq.dataset.mgqr), c = Number(sq.dataset.mgqc);
+          const idx = eq.queens.findIndex(q => q[0] === r && q[1] === c);
+          if (idx !== -1) {
+            eq.queens.splice(idx, 1);
+            eq.won = false;
+            try { Sound.move(); } catch {}
+          } else if (eq.queens.length < 8) {
+            if (!eq.queens.length) startEqTimer();
+            eq.queens.push([r, c]);
+            try { Sound.move(); } catch {}
+          } else {
+            const msg = document.getElementById("mgQMsg");
+            if (msg) { msg.className = "mg-feedback bad"; msg.textContent = "Already placed 8 Queens! Tap one to remove or move it."; }
+            return;
+          }
+          checkQueensWin();
+          renderQueensBoard();
+        });
+      });
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+      set("mgQPlaced", `${eq.queens.length} / 8`);
+      set("mgQConflicts", pairs);
+      set("mgQTime", eqFmtTime(eq.elapsedSec));
+      const foundList = Array.isArray(best.queensFound) ? best.queensFound : [];
+      set("mgQSolved", `${foundList.length} / 92`);
+    }
+    function checkQueensWin() {
+      const { pairs } = eqCountConflicts();
+      const msg = document.getElementById("mgQMsg");
+      if (eq.queens.length === 8 && pairs === 0) {
+        eq.won = true;
+        stopEqTimer();
+        const sig = [...eq.queens].sort((a, b) => a[0] - b[0]).map(q => q[1]).join("");
+        if (!Array.isArray(best.queensFound)) best.queensFound = [];
+        const isNew = !best.queensFound.includes(sig);
+        if (isNew) best.queensFound.push(sig);
+        if (best.queensBestSec === null || eq.elapsedSec < best.queensBestSec) best.queensBestSec = eq.elapsedSec;
+        saveBest();
+        try { Sound.badge("brilliant"); } catch {}
+        if (msg) {
+          msg.className = "mg-feedback ok";
+          msg.textContent = isNew
+            ? `👑 Solved in ${eqFmtTime(eq.elapsedSec)}! New unique solution (${best.queensFound.length} / 92)!`
+            : `👑 Solved again in ${eqFmtTime(eq.elapsedSec)}! Try finding a new layout (${best.queensFound.length} / 92 found).`;
+        }
+      } else if (pairs > 0) {
+        if (msg) { msg.className = "mg-feedback bad"; msg.textContent = `${pairs} conflict${pairs === 1 ? "" : "s"} — Queens highlighted in red can capture each other!`; }
+      } else {
+        if (msg) { msg.className = "mg-feedback"; msg.textContent = `${8 - eq.queens.length} Queen${8 - eq.queens.length === 1 ? "" : "s"} left to place.`; }
+      }
+    }
+    function giveQueensHint() {
+      const msg = document.getElementById("mgQMsg");
+      const { pairs } = eqCountConflicts();
+      if (pairs > 0) {
+        if (msg) { msg.className = "mg-feedback bad"; msg.textContent = "Remove the red conflicting Queen(s) first, then tap Smart Hint!"; }
+        return;
+      }
+      if (eq.queens.length >= 8) return;
+      const sol = solveEightQueens(eq.queens);
+      if (!sol) {
+        if (msg) { msg.className = "mg-feedback bad"; msg.textContent = "No solution from this setup — undo 1–2 Queens and try again!"; }
+        return;
+      }
+      const next = sol.find(p => !eq.queens.some(q => q[0] === p[0] && q[1] === p[1]));
+      if (next) {
+        if (!eq.queens.length) startEqTimer();
+        eq.queens.push(next);
+        try { Sound.badge("great"); } catch {}
+        checkQueensWin();
+        renderQueensBoard();
+      }
+    }
+    function resetQueens() {
+      stopEqTimer();
+      eq.queens = [];
+      eq.elapsedSec = 0;
+      eq.won = false;
+      const msg = document.getElementById("mgQMsg");
+      if (msg) { msg.className = "mg-feedback"; msg.textContent = "Tap any square to place or remove a Queen!"; }
+      renderQueensBoard();
+    }
+
     function wireOnce() {
       if (wired) return;
       wired = true;
@@ -18322,6 +18848,7 @@
           if (id === "colour") { pickColTarget(); renderColStats(); }
           if (id === "knight") renderKnightBoard();
           if (id === "catch") { spawnStar(); renderCatchStats(); renderCatchBoard(); }
+          if (id === "queens") { renderQueensBoard(); }
         });
       });
       document.getElementById("mgCoordStart")?.addEventListener("click", () => startCoord(false));
@@ -18351,6 +18878,11 @@
       });
       document.getElementById("mgCatchStart")?.addEventListener("click", () => startCatch(false));
       document.getElementById("mgCatchChill")?.addEventListener("click", () => startCatch(true));
+      document.getElementById("mgQHint")?.addEventListener("click", giveQueensHint);
+      document.getElementById("mgQUndo")?.addEventListener("click", () => {
+        if (eq.queens.length) { eq.queens.pop(); eq.won = false; checkQueensWin(); renderQueensBoard(); }
+      });
+      document.getElementById("mgQReset")?.addEventListener("click", resetQueens);
     }
 
     function render() {
@@ -20709,6 +21241,133 @@
       calcElo();
     } catch {}
     try { ForumsApp.init(); } catch {}
+    try { ForumsApp.init(); } catch {}
+    try {
+      const EG_KEY = "paperchess_endgame_lab_v1";
+      const ENDGAMES = [
+        { id: "kq_mate", title: "Queen + King Mate", diff: "Beginner", goal: "Win", side: "w",
+          fen: "8/8/8/4k3/8/8/3Q4/4K3 w - - 0 1",
+          tip: "Shrink the enemy King's box with the Queen, then bring your King close to deliver mate on the edge." },
+        { id: "kr_mate", title: "Rook + King Mate", diff: "Beginner", goal: "Win", side: "w",
+          fen: "8/8/8/4k3/8/8/3R4/4K3 w - - 0 1",
+          tip: "Use the Rook to cut off ranks and gain opposition with your King to herd the lone King to the rim." },
+        { id: "krr_ladder", title: "Two Rooks Ladder Mate", diff: "Beginner", goal: "Win", side: "w",
+          fen: "8/8/8/4k3/8/8/1RR5/4K3 w - - 0 1",
+          tip: "Alternate rank checks to push the Black King up the board — swing a Rook to the far side if attacked!" },
+        { id: "kp_opp", title: "King + Pawn Opposition", diff: "Intermediate", goal: "Win", side: "w",
+          fen: "4k3/8/4P3/4K3/8/8/8/8 w - - 0 1",
+          tip: "Seize the opposition directly in front of the pawn and march your King ahead of it to clear the promotion square." },
+        { id: "lucena", title: "Lucena Position (Bridge)", diff: "Advanced", goal: "Win", side: "w",
+          fen: "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1",
+          tip: "Lift your Rook to the 4th rank, step the King out, and build a bridge to shield against checks." },
+        { id: "philidor", title: "Philidor Defence", diff: "Intermediate", goal: "Draw", side: "b",
+          fen: "4k3/8/4P3/4K3/8/r7/8/5R2 b - - 0 1",
+          tip: "Hold the 3rd/6th rank with your Rook to block the White King; once the pawn advances, check from behind!" },
+        { id: "kbb_mate", title: "Two Bishops Mate", diff: "Intermediate", goal: "Win", side: "w",
+          fen: "8/8/8/4k3/8/8/2BB4/4K3 w - - 0 1",
+          tip: "Pair both Bishops side-by-side on neighbouring diagonals to slice the board in half and corner the King." },
+        { id: "q_vs_p7", title: "Queen vs Pawn on 7th", diff: "Advanced", goal: "Win", side: "w",
+          fen: "8/8/8/6K1/8/2Q5/3pk3/8 w - - 0 1",
+          tip: "Force the enemy King onto the promotion square d1, giving your own King a free tempo to approach and win." }
+      ];
+      let mastered = new Set();
+      try {
+        const saved = JSON.parse(localStorage.getItem(EG_KEY) || "[]");
+        if (Array.isArray(saved)) saved.forEach(id => mastered.add(id));
+      } catch {}
+      const saveEg = () => { try { localStorage.setItem(EG_KEY, JSON.stringify([...mastered])); } catch {} };
+
+      function renderMiniFen(el, fen, flipped = false) {
+        if (!el) return;
+        const rows = String(fen || "").split(" ")[0].split("/");
+        const grid = Array.from({ length: 8 }, () => Array(8).fill(""));
+        rows.forEach((row, r) => {
+          let c = 0;
+          for (const ch of row) {
+            if (/\d/.test(ch)) c += Number(ch);
+            else if (c < 8) grid[r][c++] = ch;
+          }
+        });
+        const html = [];
+        for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+          const r = flipped ? 7 - vr : vr;
+          const c = flipped ? 7 - vc : vc;
+          const p = grid[r][c];
+          html.push(`<div class="home-mini-sq ${(r + c) % 2 === 0 ? "l" : "d"}">${p ? pieceSvg(p) : ""}</div>`);
+        }
+        el.innerHTML = html.join("");
+      }
+
+      function renderEndgames() {
+        const grid = document.getElementById("egCardsGrid");
+        if (!grid) return;
+        const done = mastered.size;
+        const txt = document.getElementById("egProgressText");
+        const fill = document.getElementById("egProgressFill");
+        if (txt) txt.textContent = `${done} / ${ENDGAMES.length} Mastered`;
+        if (fill) fill.style.width = `${Math.round((done / ENDGAMES.length) * 100)}%`;
+
+        grid.innerHTML = ENDGAMES.map(eg => {
+          const isDone = mastered.has(eg.id);
+          return `
+            <div class="cb-card eg-card${isDone ? " mastered" : ""}">
+              <div class="eg-preview-wrap"><div class="home-mini-board cb-board" data-egfen="${eg.fen}" data-egside="${eg.side}"></div></div>
+              <div class="eg-meta">
+                <span class="eg-badge ${eg.goal.toLowerCase()}">${eg.goal}</span>
+                <span class="eg-badge">${eg.diff}</span>
+                <span class="eg-badge">${eg.side === "w" ? "Play White" : "Play Black"}</span>
+                ${isDone ? `<span class="eg-badge done">✓ Mastered</span>` : ""}
+              </div>
+              <h4 style="margin:0;font-size:14.5px;font-weight:800;">${eg.title}</h4>
+              <p style="margin:0;font-size:12px;color:var(--text-dim);line-height:1.45;">${eg.tip}</p>
+              <div class="eg-actions">
+                <button type="button" class="btn accent" data-egplay="${eg.id}" style="flex:1;padding:6px 10px;font-size:12px;">▶ Practice vs Bot</button>
+                <button type="button" class="btn" data-egtoggle="${eg.id}" style="padding:6px 9px;font-size:12px;" title="Toggle mastered">${isDone ? "Undo" : "✓"}</button>
+              </div>
+            </div>`;
+        }).join("");
+
+        grid.querySelectorAll("[data-egfen]").forEach(b => renderMiniFen(b, b.dataset.egfen, b.dataset.egside === "b"));
+        grid.querySelectorAll("[data-egplay]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const eg = ENDGAMES.find(x => x.id === btn.dataset.egplay);
+            if (eg) window.__pcLaunchEndgame?.(eg.fen, eg.side, eg.id);
+          });
+        });
+        grid.querySelectorAll("[data-egtoggle]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.egtoggle;
+            if (mastered.has(id)) mastered.delete(id);
+            else mastered.add(id);
+            saveEg();
+            renderEndgames();
+          });
+        });
+      }
+
+      window.__pcRenderEndgames = renderEndgames;
+      window.__pcEndgameResult = outcome => {
+        const id = window.__pcActiveEndgameId;
+        if (!id) return;
+        const eg = ENDGAMES.find(x => x.id === id);
+        if (!eg) return;
+        const ok = eg.goal === "Draw" ? (outcome === "draw" || outcome === "win") : outcome === "win";
+        if (ok && !mastered.has(id)) {
+          mastered.add(id);
+          saveEg();
+          renderEndgames();
+          if (typeof showGlobalToast === "function") showGlobalToast(`🏆 Endgame Mastered: ${eg.title}!`, "ok");
+        }
+        window.__pcActiveEndgameId = null;
+      };
+      document.getElementById("egResetBtn")?.addEventListener("click", () => {
+        if (!confirm("Reset Endgame Practice Lab progress?")) return;
+        mastered.clear();
+        saveEg();
+        renderEndgames();
+      });
+      renderEndgames();
+    } catch {}
     try { CatGauntletApp.init(); } catch {}
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");

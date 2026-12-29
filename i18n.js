@@ -1705,54 +1705,63 @@
   const SEASON7_NEWS_I18N = {
     "es-ES": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Temporada 7: Comunidad, Turso SQLite persistente, 10 idiomas y control parental",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, mapa de amenazas, Ocho Reinas y laboratorio de finales.",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Ajedrez para 4 (14×14), Foros y 5 variantes.",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bots, El Guantelete Felino, Damas, títulos WGM y voz localizada.",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Coaches más listos, flechas móviles y jugadas estrella"
     },
     "uz-UZ": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "7-mavsum: Hamjamiyat, Turso Cloud SQLite, 10 ta til va ota-ona nazorati!",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, tahdid xaritasi, Sakkiz Farzin va endshpil laboratoriyasi!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), 4 kishilik shaxmat (14×14), Forum va 5 ta variant!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bot, Mushuk Sinovi, Shashka, WGM unvonlari va oʻzbekcha yurish talaffuzi!",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Aqlliroq murabbiylar, mobil oʻqlar rejimi va sariq yulduzli yurishlar!"
     },
     "ga-IE": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Séasúr 7: Pobal, Turso Cloud SQLite, 10 dTeanga & Rialuithe Tuismitheoirí!",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Léarscáil Bhagairtí, Ocht mBanríon & Saotharlann Deireadh Cluiche!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Ficheall 4 Imreoir (14×14), Fóraim & 5 Leagan!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Bota, Lámh-Éadaigh na gCat, Dám, Teidil WGM & Caint Bogtha Logánaithe!",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Cóitseálaithe Níos Cliste, Mód Saigheada Soghluaiste & Bogtha Réalta Bhuí!"
     },
     "gd-GB": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Ràith 7: Coimhearsnachd, Turso Cloud SQLite, 10 Cànanan & Smachd Pàrantan!",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Mapa Bagairtean, Ochd Banrighrean & Obair-lann Deireadh-Gheama!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Tàileasg 4 Cluicheadairean (14×14), Fòraman & 5 Caochlaidhean!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Botaichean, Dùn nan Cat, Dàm, Tiotalan WGM & Bruidhinn Ghluasaid!",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Coidsean Nas Glic, Modh Saighdean Fòn & Gluasadan Rionnag Buidhe!"
     },
     "de-DE": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Saison 7: Community, Turso Cloud SQLite, 10 Sprachen & Kindersicherung!",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Bedrohungs-Heatmap, Acht Damen & Endspiel-Labor!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), 4-Spieler-Schach (14×14), Foren & 5 Varianten!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Bots, Katzen-Spießrutenlauf, Dame, WGM-Titel & lokalisierte Zugansage!",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Schlauere Coaches, Mobile Pfeile & Gelbe-Stern-Züge!"
     },
     "fil-PH": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Season 7: Komunidad, Turso Cloud SQLite, 10 Wika at Kontrol ng Magulang!",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Threat Heatmap, Eight Queens at Endgame Lab!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), 4-Player Chess (14×14), Forums at 5 Variants!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Bots, The Cat Gauntlet, Dama, mga Titulong WGM at Lokal na Boses!",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Mas Matalinong Coach, Mobile Arrows Mode at mga Star Moves!"
     },
     "ru-RU": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Сезон 7: Сообщество, Turso Cloud SQLite, 10 языков и родительский контроль!",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, тепловая карта угроз, Восемь ферзей и эндшпиль-лаборатория!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Шведские шахматы (2v2), Шахматы на 4 (14×14), Форум и 5 вариантов!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 ботов, Кошачье испытание, шашки, титулы WGM и озвучка ходов!",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Более умные тренеры, мобильные стрелки и звёздные ходы!"
     },
     "fr-FR": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Saison 7 : Communauté, Turso Cloud SQLite, 10 langues et contrôle parental !",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, carte des menaces, Huit Reines et labo de finales !",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Échecs à 4 (14×14), Forums & 5 variantes !",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bots, Défi des Chats, Dames, titres WGM et voix localisée !",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Coachs plus intelligents, flèches mobiles et coups étoilés !"
     },
     "pt-PT": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Temporada 7: Comunidade, Turso Cloud SQLite, 10 idiomas e controlo parental!",
+      "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, mapa de ameaças, Oito Rainhas e laboratório de finais!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Xadrez de 4 (14×14), Fóruns e 5 variantes!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bots, Desafio dos Gatos, Damas, títulos WGM e voz localizada!",
       "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Treinadores mais inteligentes, setas móveis e lances com estrela!"
