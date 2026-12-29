@@ -55,9 +55,158 @@ const MIME = {
   ".ico":  "image/x-icon"
 };
 
-/* ───── SQLite Setup (Node built-in node:sqlite) ───── */
+/* ───── SQLite Setup (Node built-in node:sqlite) + Zero-Dep Turso Cloud Sync ───── */
 const db = new DatabaseSync(DB_PATH);
 db.exec("PRAGMA foreign_keys = ON;");
+
+const TURSO_URL_RAW = String(process.env.TURSO_DATABASE_URL || "").trim();
+const TURSO_TOKEN = String(process.env.TURSO_AUTH_TOKEN || "").trim();
+const TURSO_HTTP = TURSO_URL_RAW ? TURSO_URL_RAW.replace(/^libsql:\/\//i, "https://").replace(/\/+$/, "") : "";
+const TURSO_ENABLED = !!(TURSO_HTTP && TURSO_TOKEN);
+
+const TursoSync = (() => {
+  const queue = [];
+  let flushTimer = null;
+  let flushing = false;
+  let pulling = false;
+
+  const encodeArg = v => {
+    if (v === null || v === undefined) return { type: "null" };
+    if (typeof v === "bigint") return { type: "integer", value: v.toString() };
+    if (typeof v === "number") {
+      if (!Number.isFinite(v)) return { type: "null" };
+      return Number.isInteger(v) ? { type: "integer", value: String(v) } : { type: "float", value: v };
+    }
+    if (typeof v === "boolean") return { type: "integer", value: v ? "1" : "0" };
+    return { type: "text", value: String(v) };
+  };
+
+  const decodeCell = c => {
+    if (!c || c.type === "null") return null;
+    if (c.type === "integer") return Number(c.value);
+    if (c.type === "float") return Number(c.value);
+    return c.value ?? null;
+  };
+
+  async function pipeline(requests) {
+    if (!TURSO_ENABLED || !requests.length) return null;
+    const res = await fetch(`${TURSO_HTTP}/v2/pipeline`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${TURSO_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ requests: [...requests, { type: "close" }] })
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`Turso HTTP ${res.status}: ${txt.slice(0, 180)}`);
+    }
+    return res.json();
+  }
+
+  function enqueue(sql, args = []) {
+    if (!TURSO_ENABLED || pulling) return;
+    queue.push({ type: "execute", stmt: { sql, args: args.map(encodeArg) } });
+    if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = null; flush().catch(() => {}); }, 350);
+  }
+
+  async function flush() {
+    if (!TURSO_ENABLED || flushing || !queue.length) return;
+    flushing = true;
+    const batch = queue.splice(0, 50);
+    try {
+      await pipeline(batch);
+    } catch (e) {
+      console.error("[TursoSync] flush error:", e.message);
+      // Put batch back once if transient failure (cap queue to avoid unbounded growth)
+      if (queue.length < 400) queue.unshift(...batch);
+    } finally {
+      flushing = false;
+      if (queue.length) flushTimer = setTimeout(() => { flushTimer = null; flush().catch(() => {}); }, 800);
+    }
+  }
+
+  const origPrepare = db.prepare.bind(db);
+  const origExec = db.exec.bind(db);
+  const WRITE_RE = /^\s*(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP)\b/i;
+
+  db.exec = function(sql) {
+    const out = origExec(sql);
+    if (TURSO_ENABLED && !pulling && WRITE_RE.test(String(sql || ""))) {
+      const stmts = String(sql).split(";").map(s => s.trim()).filter(s => s && WRITE_RE.test(s) && !/^PRAGMA\b/i.test(s));
+      for (const s of stmts) enqueue(s, []);
+    }
+    return out;
+  };
+
+  db.prepare = function(sql) {
+    const stmt = origPrepare(sql);
+    const isWrite = WRITE_RE.test(String(sql || ""));
+    if (!TURSO_ENABLED || !isWrite) return stmt;
+    const origRun = stmt.run.bind(stmt);
+    stmt.run = function(...args) {
+      const out = origRun(...args);
+      enqueue(sql, args);
+      return out;
+    };
+    return stmt;
+  };
+
+  async function pullOnBoot() {
+    if (!TURSO_ENABLED) return;
+    pulling = true;
+    try {
+      // Ensure local tables are also mirrored in Turso first
+      const ddlRows = origPrepare("SELECT sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL").all();
+      const ddlReqs = ddlRows.map(r => {
+        const safeSql = String(r.sql).replace(/^CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS)/i, "CREATE TABLE IF NOT EXISTS ");
+        return { type: "execute", stmt: { sql: safeSql } };
+      });
+      if (ddlReqs.length) await pipeline(ddlReqs);
+
+      // List tables from local schema and hydrate any existing Turso rows
+      const tbls = origPrepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
+      const selReqs = tbls.map(t => ({ type: "execute", stmt: { sql: `SELECT * FROM "${t}"` } }));
+      const data = await pipeline(selReqs);
+      const results = data?.results || [];
+      let totalRows = 0;
+      origExec("PRAGMA foreign_keys = OFF;");
+      try {
+        for (let i = 0; i < tbls.length; i++) {
+          const tbl = tbls[i];
+          const resObj = results[i]?.response?.result;
+          if (!resObj || !resObj.rows?.length) continue;
+          const cols = (resObj.cols || []).map(c => c.name);
+          if (!cols.length) continue;
+          const colList = cols.map(c => `"${c}"`).join(",");
+          const ph = cols.map(() => "?").join(",");
+          const ins = origPrepare(`INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${ph})`);
+          for (const row of resObj.rows) {
+            ins.run(...row.map(decodeCell));
+            totalRows++;
+          }
+        }
+      } finally {
+        origExec("PRAGMA foreign_keys = ON;");
+      }
+      console.log(`  [TursoSync] Connected! Hydrated ${totalRows} rows from ${TURSO_HTTP}`);
+    } catch (e) {
+      console.error("  [TursoSync] Boot sync failed (continuing with local SQLite):", e.message);
+    } finally {
+      pulling = false;
+    }
+  }
+
+  for (const sig of ["SIGTERM", "SIGINT"]) {
+    process.once(sig, async () => {
+      try { await flush(); } catch {}
+      process.exit(0);
+    });
+  }
+
+  return { enabled: TURSO_ENABLED, pullOnBoot, flush };
+})();
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2802,7 +2951,10 @@ server.on("upgrade", (req, socket) => {
   socket.on("error", cleanup);
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`\n  PaperChess running at http://${HOST}:${PORT}`);
-  console.log("  Stockfish 12/10 WASM headers (COOP/COEP) + SQLite DB + Auth Rate-Limit enabled.\n");
-});
+(async () => {
+  if (TursoSync.enabled) await TursoSync.pullOnBoot();
+  server.listen(PORT, HOST, () => {
+    console.log(`\n  PaperChess running at http://${HOST}:${PORT}`);
+    console.log(`  Stockfish 19 Lite WASM headers (COOP/COEP) + SQLite DB${TursoSync.enabled ? " + Turso Cloud Sync" : ""} + Auth Rate-Limit enabled.\n`);
+  });
+})();
