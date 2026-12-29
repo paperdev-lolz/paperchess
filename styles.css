@@ -7414,6 +7414,8 @@ body.mobile-arrows-mode .pieces-layer,
 body.mobile-arrows-mode .piece,
 body.mobile-arrows-mode .sq {
   touch-action: none !important;
+  -webkit-user-drag: none !important;
+  user-select: none !important;
 }
 #btnMobileArrows.active {
   background: rgba(74, 222, 128, 0.16);
