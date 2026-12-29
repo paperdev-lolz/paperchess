@@ -7064,6 +7064,7 @@
     }
 
     function onPiecePointerDown(ev, r, c, el) {
+      if (window.__pcMobileArrows) return;
       if (ev.button !== 0) return;
       ev.preventDefault();
       if (isCustomBuilding()) {
@@ -8742,7 +8743,16 @@
 
     boardWrap.addEventListener("contextmenu", e => e.preventDefault());
 
+    let lastTap = { key: "", time: 0 };
     boardWrap.addEventListener("pointerdown", e => {
+      const mobileArr = !!window.__pcMobileArrows && e.button === 0;
+      if (mobileArr) {
+        if (shouldSuppress && shouldSuppress()) return;
+        const rc = clientToRC(e);
+        if (!rc) return;
+        drag = { fr: rc[0], fc: rc[1], tr: rc[0], tc: rc[1], color: getAnnotColor(e), mobile: true };
+        return;
+      }
       if (e.button === 0) {
         // Left-click clears all arrows & highlights just like Chess.com
         clear();
@@ -8753,7 +8763,7 @@
       const rc = clientToRC(e);
       if (!rc) return;
       e.preventDefault();
-      drag = { fr: rc[0], fc: rc[1], tr: rc[0], tc: rc[1], color: getAnnotColor(e) };
+      drag = { fr: rc[0], fc: rc[1], tr: rc[0], tc: rc[1], color: getAnnotColor(e), mobile: false };
       render();
     });
 
@@ -8770,7 +8780,10 @@
     });
 
     window.addEventListener("pointerup", e => {
-      if (!drag || e.button !== 2) return;
+      if (!drag) return;
+      if (!drag.mobile && e.button !== 2) return;
+      if (drag.mobile && e.button !== 0) return;
+      const wasMobile = !!drag.mobile;
       const rc = clientToRC(e) || [drag.tr, drag.tc];
       const color = getAnnotColor(e);
       const { fr, fc } = drag;
@@ -8778,6 +8791,19 @@
       drag = null;
 
       if (fr === tr && fc === tc) {
+        if (wasMobile) {
+          const key = `${fr},${fc}`;
+          const now = Date.now();
+          if (lastTap.key === key && now - lastTap.time < 340) {
+            if (highlights.get(key) === color) highlights.delete(key);
+            else highlights.set(key, color);
+            lastTap = { key: "", time: 0 };
+            render();
+          } else {
+            lastTap = { key, time: now };
+          }
+          return;
+        }
         if (onRightClickCancel && onRightClickCancel()) { render(); return; }
         const key = `${fr},${fc}`;
         if (highlights.get(key) === color) highlights.delete(key);
@@ -9501,6 +9527,7 @@
     }
 
     function onPiecePointerDown(ev, r, c, el) {
+      if (window.__pcMobileArrows) return;
       if (ev.button !== 0 || solved || stepIdx % 2 !== 0) return;
       ev.preventDefault();
       selectedSq = [r, c];
@@ -11211,6 +11238,7 @@
     }
 
     function onPiecePointerDown(ev, r, c, el) {
+      if (window.__pcMobileArrows) return;
       if (vsCoachActive) {
         if (ev.button !== 0 || vcGameOver || vcThinking || state.turn !== vcSide) return;
       } else if (mistakesActive) {
@@ -18725,6 +18753,21 @@
       });
       document.getElementById("bvbBrkRandBtn")?.addEventListener("click", buildBracket);
       document.getElementById("bvbBrkRunBtn")?.addEventListener("click", runBracket);
+
+      // Mobile Arrows Mode (disable drag-move, tap to move, drag = arrow, double-tap = highlight)
+      const MOB_ARR_KEY = "paperchess_mobile_arrows_v1";
+      const applyMobileArrows = on => {
+        window.__pcMobileArrows = !!on;
+        document.body.classList.toggle("mobile-arrows-mode", !!on);
+        const btn = document.getElementById("btnMobileArrows");
+        if (btn) btn.classList.toggle("active", !!on);
+        const chk = document.getElementById("setMobileArrows");
+        if (chk) chk.checked = !!on;
+        try { localStorage.setItem(MOB_ARR_KEY, on ? "1" : "0"); } catch {}
+      };
+      document.getElementById("btnMobileArrows")?.addEventListener("click", () => applyMobileArrows(!window.__pcMobileArrows));
+      document.getElementById("setMobileArrows")?.addEventListener("change", e => applyMobileArrows(!!e.target.checked));
+      applyMobileArrows(localStorage.getItem(MOB_ARR_KEY) === "1");
 
       // Zen & Blindfold shortcuts
       document.getElementById("btnZenQuick")?.addEventListener("click", toggleZen);

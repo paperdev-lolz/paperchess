@@ -729,6 +729,7 @@
               <button class="ctrl-btn" id="btnBotResign" title="Resign current game">⚑ <span class="ctrl-label">Resign</span></button>
               <button class="ctrl-btn" id="btnBotFlip" title="Flip board">⇅ <span class="ctrl-label">Flip</span></button>
               <button class="ctrl-btn" id="btnBlindfoldQuick" title="Toggle Blindfold Mode">🙈 <span class="ctrl-label">Blind</span></button>
+              <button class="ctrl-btn" id="btnMobileArrows" title="Mobile Arrows Mode (drag = arrow, double-tap = highlight, tap = move)">↗ <span class="ctrl-label">Arrows</span></button>
               <button class="ctrl-btn" id="btnZenQuick" title="Toggle Focus / Zen Mode (Z)">🧘 <span class="ctrl-label">Zen</span></button>
               <form id="bfSanForm" style="display:none;align-items:center;gap:4px;">
                 <input id="bfSanInput" placeholder="Nf3" autocomplete="off" style="width:68px;padding:4px 7px;border-radius:7px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;" />
@@ -2543,6 +2544,10 @@
                 <option value="dots">Dots Only</option>
                 <option value="hide">Hide All Pieces</option>
               </select>
+            </div>
+            <div class="set-row">
+              <div><label>Mobile Arrows Mode</label><small>Disable piece dragging: tap to move, drag to draw arrows, double-tap to highlight</small></div>
+              <label class="toggle-sw"><input type="checkbox" id="setMobileArrows" /><span class="toggle-track"></span></label>
             </div>
             <div class="set-row">
               <div><label>Focus / Zen Mode</label><small>Shortcut: press Z to centre the board and hide chrome (Esc to exit)</small></div>

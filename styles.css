@@ -7402,6 +7402,16 @@ body.blindfold-dots .sq.has-piece::after {
   pointer-events: none;
 }
 
+/* Mobile Arrows Mode */
+body.mobile-arrows-mode .board-wrap {
+  touch-action: none;
+}
+#btnMobileArrows.active {
+  background: rgba(74, 222, 128, 0.16);
+  color: var(--green-bright);
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
 /* Daily Streak Banner */
 .streak-banner {
   display: flex;
