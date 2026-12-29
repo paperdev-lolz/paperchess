@@ -356,7 +356,8 @@
     prags_r: "IN", nodirbek: "UZ", javo_sins: "UZ", fabi_caro: "IT",
     guki_d: "IN", hans_chessmann: "NL",
     milo_pawn: "AU", sienna_b: "FR", bruno_k: "GB", kira_v: "AZ", dante_m: "IT", helena_q: "PT",
-    gene_tower: "PH", callum_mcrook: "GB-SCT", cian_ocastle: "IE", bilal_shah: "PK"
+    gene_tower: "PH", callum_mcrook: "GB-SCT", cian_ocastle: "IE", bilal_shah: "PK",
+    laylo_nodir: "UZ", ju_moon: "CN", tanja_storm: "IN", anna_frost: "UA"
   };
 
   const COUNTRIES = Object.entries(FLAGS)

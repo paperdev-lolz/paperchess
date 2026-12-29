@@ -2747,7 +2747,103 @@
     let localStatus = { available: false, backend: "none", detail: "" };
 
     function humanizeChessForSpeech(text) {
-      const PWORD = { K: "King", Q: "Queen", R: "Rook", B: "Bishop", N: "Knight" };
+      let useEn = false;
+      try { useEn = localStorage.getItem("paperchess_coach_english_v1") === "1"; } catch {}
+      const lang = useEn ? "en-GB" : (window.PaperChessI18n?.getLang ? window.PaperChessI18n.getLang() : "en-GB");
+      const SPEECH_I18N = {
+        "en-GB": {
+          p: { K: "King", Q: "Queen", R: "Rook", B: "Bishop", N: "Knight" },
+          ck: " with check", mt: " checkmate",
+          oo: "castles kingside", ooo: "castles queenside",
+          move: (p, d, sq) => `${p}${d} to ${sq}`,
+          cap: (p, d, sq) => `${p}${d} takes ${sq}`,
+          pcap: (f, sq) => `${f} takes ${sq}`,
+          pro: (p) => ` promotes to ${p}`
+        },
+        "uz-UZ": {
+          p: { K: "Shoh", Q: "Farzin", R: "Ruh", B: "Fil", N: "Ot" },
+          ck: " shoh", mt: " mot",
+          oo: "qisqa rokirovka", ooo: "uzun rokirovka",
+          move: (p, d, sq) => `${p}${d} ${sq} ga`,
+          cap: (p, d, sq) => `${p}${d} ${sq} ni oldi`,
+          pcap: (f, sq) => `${f} ${sq} ni oldi`,
+          pro: (p) => ` ${p}ga aylandi`
+        },
+        "ru-RU": {
+          p: { K: "Король", Q: "Ферзь", R: "Ладья", B: "Слон", N: "Конь" },
+          ck: " шах", mt: " мат",
+          oo: "короткая рокировка", ooo: "длинная рокировка",
+          move: (p, d, sq) => `${p}${d} на ${sq}`,
+          cap: (p, d, sq) => `${p}${d} берёт ${sq}`,
+          pcap: (f, sq) => `${f} берёт ${sq}`,
+          pro: (p) => ` превращается в ${p}`
+        },
+        "es-ES": {
+          p: { K: "Rey", Q: "Dama", R: "Torre", B: "Alfil", N: "Caballo" },
+          ck: " jaque", mt: " jaque mate",
+          oo: "enroque corto", ooo: "enroque largo",
+          move: (p, d, sq) => `${p}${d} a ${sq}`,
+          cap: (p, d, sq) => `${p}${d} por ${sq}`,
+          pcap: (f, sq) => `${f} por ${sq}`,
+          pro: (p) => ` corona en ${p}`
+        },
+        "fr-FR": {
+          p: { K: "Roi", Q: "Dame", R: "Tour", B: "Fou", N: "Cavalier" },
+          ck: " échec", mt: " échec et mat",
+          oo: "petit roque", ooo: "grand roque",
+          move: (p, d, sq) => `${p}${d} en ${sq}`,
+          cap: (p, d, sq) => `${p}${d} prend ${sq}`,
+          pcap: (f, sq) => `${f} prend ${sq}`,
+          pro: (p) => ` promeut en ${p}`
+        },
+        "de-DE": {
+          p: { K: "König", Q: "Dame", R: "Turm", B: "Läufer", N: "Springer" },
+          ck: " Schach", mt: " Schachmatt",
+          oo: "kurze Rochade", ooo: "lange Rochade",
+          move: (p, d, sq) => `${p}${d} nach ${sq}`,
+          cap: (p, d, sq) => `${p}${d} schlägt ${sq}`,
+          pcap: (f, sq) => `${f} schlägt ${sq}`,
+          pro: (p) => ` verwandelt in ${p}`
+        },
+        "pt-PT": {
+          p: { K: "Rei", Q: "Dama", R: "Torre", B: "Bispo", N: "Cavalo" },
+          ck: " xeque", mt: " xeque-mate",
+          oo: "roque pequeno", ooo: "roque grande",
+          move: (p, d, sq) => `${p}${d} para ${sq}`,
+          cap: (p, d, sq) => `${p}${d} captura ${sq}`,
+          pcap: (f, sq) => `${f} captura ${sq}`,
+          pro: (p) => ` promove para ${p}`
+        },
+        "fil-PH": {
+          p: { K: "Hari", Q: "Reyna", R: "Tore", B: "Obispo", N: "Kabayo" },
+          ck: " check", mt: " checkmate",
+          oo: "maikling castle", ooo: "mahabang castle",
+          move: (p, d, sq) => `${p}${d} sa ${sq}`,
+          cap: (p, d, sq) => `${p}${d} kumain sa ${sq}`,
+          pcap: (f, sq) => `${f} kumain sa ${sq}`,
+          pro: (p) => ` naging ${p}`
+        },
+        "ga-IE": {
+          p: { K: "Rí", Q: "Banríon", R: "Caiseal", B: "Easpag", N: "Ridire" },
+          ck: " le sáinn", mt: " marbhsháinn",
+          oo: "caisealú gearr", ooo: "caisealú fada",
+          move: (p, d, sq) => `${p}${d} go ${sq}`,
+          cap: (p, d, sq) => `${p}${d} ag gabháil ${sq}`,
+          pcap: (f, sq) => `${f} ag gabháil ${sq}`,
+          pro: (p) => ` á ardú go ${p}`
+        },
+        "gd-GB": {
+          p: { K: "Rìgh", Q: "Banrigh", R: "Tùr", B: "Easbaig", N: "Ridire" },
+          ck: " le cùis-chunnart", mt: " marbhadh-rìgh",
+          oo: "caistealadh goirid", ooo: "caistealadh fada",
+          move: (p, d, sq) => `${p}${d} gu ${sq}`,
+          cap: (p, d, sq) => `${p}${d} a' glacadh ${sq}`,
+          pcap: (f, sq) => `${f} a' glacadh ${sq}`,
+          pro: (p) => ` ag àrdachadh gu ${p}`
+        }
+      };
+      const L = SPEECH_I18N[lang] || SPEECH_I18N["en-GB"];
+      const PWORD = L.p;
       let out = text
         // Strip leading move numbers ("1. Nf7" -> "Nf7", "14... Qxd8" -> "Qxd8")
         .replace(/\b\d+\.(\.\.)?\s*/g, "")
@@ -2758,28 +2854,28 @@
         .replace(/\(\s*\)/g, " ")
         .replace(/→|->/g, " ")
         // Castling
-        .replace(/\bO-O-O(#|\+)?(?![a-zA-Z0-9])/g, (_, suf) => "castles queenside" + (suf === "#" ? " checkmate" : suf === "+" ? " with check" : ""))
-        .replace(/\bO-O(#|\+)?(?![a-zA-Z0-9])/g, (_, suf) => "castles kingside" + (suf === "#" ? " checkmate" : suf === "+" ? " with check" : ""))
+        .replace(/\bO-O-O(#|\+)?(?![a-zA-Z0-9])/g, (_, suf) => L.ooo + (suf === "#" ? L.mt : suf === "+" ? L.ck : ""))
+        .replace(/\bO-O(#|\+)?(?![a-zA-Z0-9])/g, (_, suf) => L.oo + (suf === "#" ? L.mt : suf === "+" ? L.ck : ""))
         // Piece moves & captures (Qb8+, Nxf7#, Rxh3+, Nbd7, R1e8, etc.)
         .replace(/\b([KQRBN])([a-h1-8]{1,2})?(x)?([a-h][1-8])(?:=([QRBN]))?(#|\+)?(?![a-zA-Z0-9])/g, (all, p, dis, cap, sq, pro, suf) => {
           const piece = PWORD[p] || p;
           const disTxt = dis ? ` ${dis}` : "";
-          const act = cap ? ` takes ${sq}` : ` to ${sq}`;
-          const proTxt = pro ? ` promotes to ${PWORD[pro] || pro}` : "";
-          const end = suf === "#" ? " checkmate" : suf === "+" ? " with check" : "";
-          return `${piece}${disTxt}${act}${proTxt}${end}`;
+          const base = cap ? L.cap(piece, disTxt, sq) : L.move(piece, disTxt, sq);
+          const proTxt = pro ? L.pro(PWORD[pro] || pro) : "";
+          const end = suf === "#" ? L.mt : suf === "+" ? L.ck : "";
+          return `${base}${proTxt}${end}`;
         })
         // Pawn captures & promotions (exd6, exf8=R#, e8=Q+)
         .replace(/\b([a-h])x([a-h][1-8])(?:=([QRBN]))?(#|\+)?(?![a-zA-Z0-9])/g, (_, f, sq, pro, suf) => {
-          const proTxt = pro ? ` promotes to ${PWORD[pro] || pro}` : "";
-          const end = suf === "#" ? " checkmate" : suf === "+" ? " with check" : "";
-          return `${f} takes ${sq}${proTxt}${end}`;
+          const proTxt = pro ? L.pro(PWORD[pro] || pro) : "";
+          const end = suf === "#" ? L.mt : suf === "+" ? L.ck : "";
+          return `${L.pcap(f, sq)}${proTxt}${end}`;
         })
         .replace(/\b([a-h][1-8])=([QRBN])(#|\+)?(?![a-zA-Z0-9])/g, (_, sq, pro, suf) => {
-          const end = suf === "#" ? " checkmate" : suf === "+" ? " with check" : "";
-          return `${sq} promotes to ${PWORD[pro] || pro}${end}`;
+          const end = suf === "#" ? L.mt : suf === "+" ? L.ck : "";
+          return `${sq}${L.pro(PWORD[pro] || pro)}${end}`;
         })
-        .replace(/\b([a-h][1-8])(#|\+)(?![a-zA-Z0-9])/g, (_, sq, suf) => `${sq}${suf === "#" ? " checkmate" : " with check"}`)
+        .replace(/\b([a-h][1-8])(#|\+)(?![a-zA-Z0-9])/g, (_, sq, suf) => `${sq}${suf === "#" ? L.mt : L.ck}`)
         // Clean stray punctuation spam
         .replace(/!{2,}/g, "!")
         .replace(/\?{2,}/g, "?")
@@ -3709,6 +3805,9 @@
     CM: "Candidates Master",
     FM: "FIDE Master",
     IM: "International Master",
+    WGM: "Woman Grandmaster",
+    WIM: "Woman International Master",
+    WFM: "Woman FIDE Master",
     GM: "Grandmaster",
     SGM: "Super Grandmaster",
     PM: "Papermaster",
@@ -5279,6 +5378,62 @@
       }
     },
     {
+      id: "laylo_nodir", tier: "Master", name: "Laylo Nodir", title: "WGM", titleClass: "wgm", elo: 2435, avatar: "🌸",
+      bio: "Uzbek Woman Grandmaster — razor-sharp queen manoeuvres, fearless attacking flair, and calm Samarkand precision.",
+      sfDepth: 8, jsDepth: 2, blunderCp: 17,
+      book: { w: ["e2e4", "d2d4", "c2c4"], b: ["c7c5", "e7e5", "g8f6"] },
+      quotes: {
+        start: ["Salom! Let's play a brilliant game.", "Uzbek steel on 64 squares."],
+        move: ["Sharp line — keep up.", "Farzin controls the centre.", "Tempo by tempo."],
+        capture: ["Ajoyib! Nice catch.", "Clean tactical strike."],
+        win: ["GG! Toshkent to Samarkand pride!", "Precise finish — well played!"],
+        lose: ["Barakalla! You played brilliantly.", "Respect — great game!"],
+        draw: ["Honourable draw after a fiery battle!"]
+      }
+    },
+    {
+      id: "ju_moon", tier: "Master", name: "Ju Moon", title: "WGM", titleClass: "wgm", elo: 2460, avatar: "🌙",
+      bio: "Chinese Woman Grandmaster — serene positional mastery and ruthless endgame squeezing.",
+      sfDepth: 8, jsDepth: 2, blunderCp: 16,
+      book: { w: ["d2d4", "c2c4", "g1f3"], b: ["e7e6", "g8f6", "d7d5"] },
+      quotes: {
+        start: ["Patience wins endgames. Shall we begin?", "Calm mind, sharp board."],
+        move: ["Small edge, steadily growing.", "No rush — perfection takes time.", "Harmony first."],
+        capture: ["Thank you for the weakness.", "Quietly decisive."],
+        win: ["GG! Smooth technique to the end.", "Calm and clinical."],
+        lose: ["Impressive calculation! Well deserved.", "You found the breakthrough — GG!"],
+        draw: ["A balanced and honourable draw."]
+      }
+    },
+    {
+      id: "tanja_storm", tier: "Master", name: "Tanja Storm", title: "WGM", titleClass: "wgm", elo: 2410, avatar: "⚡",
+      bio: "Indian Woman Grandmaster — explosive tactical sacrifices and unstoppable kingside storms.",
+      sfDepth: 8, jsDepth: 2, blunderCp: 18,
+      book: { w: ["e2e4", "d2d4", "g1f3"], b: ["c7c5", "e7e5", "d7d6"] },
+      quotes: {
+        start: ["Namaste! Ready for some fireworks?", "I never turn down a sharp sacrifice."],
+        move: ["Thunder on the kingside.", "Keep calculating!", "Double-check your back rank."],
+        capture: ["Boom — got it!", "Tactics never lie."],
+        win: ["GG! Storm passed, game over!", "Sharp attack from move one!"],
+        lose: ["Superb defence! You earned that win.", "What a thriller — GG!"],
+        draw: ["Wild battle, fair draw!"]
+      }
+    },
+    {
+      id: "anna_frost", tier: "Master", name: "Anna Frost", title: "WGM", titleClass: "wgm", elo: 2445, avatar: "❄️",
+      bio: "Ukrainian Woman Grandmaster — ice-cold nerves in time trouble and surgical endgame precision.",
+      sfDepth: 8, jsDepth: 2, blunderCp: 16,
+      book: { w: ["e2e4", "d2d4", "c2c4"], b: ["e7e5", "c7c5", "e7e6"] },
+      quotes: {
+        start: ["Stay sharp — every tempo counts.", "Let's play a clean tactical game."],
+        move: ["Cold and accurate.", "Not a single wasted move.", "Closing down counterplay."],
+        capture: ["Clinical.", "I'll gladly take that."],
+        win: ["GG! Ice-cold finish.", "Clean calculation paid off."],
+        lose: ["Brilliant game — you cracked my defence!", "Respect! Well played."],
+        draw: ["An intense and honourable draw."]
+      }
+    },
+    {
       id: "hans_chessmann", tier: "Master", name: "Hans Chessmann", title: "GM", titleClass: "gm", elo: 2728, avatar: "🍊",
       bio: "Dutch chaos agent (NOT American!) — fearless, loud, and claims the chess speaks for itself.",
       sfDepth: 11, jsDepth: 2, blunderCp: 8,
@@ -5444,7 +5599,11 @@
     gene_tower: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avGtw" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="55%" stop-color="#991b1b"/><stop offset="100%" stop-color="#0b0912"/></radialGradient></defs><rect width="64" height="64" fill="url(#avGtw)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e3a8a" stroke="#facc15" stroke-width="1.4"/><circle cx="32" cy="31" r="13" fill="#f1c27d"/><path d="M19 27c2-11 24-11 26 0z" fill="#1e293b"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 3 10 0" fill="none" stroke="#92400e" stroke-width="1.9" stroke-linecap="round"/></svg>`,
     callum_mcrook: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avClm" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="65%" stop-color="#0c4a6e"/><stop offset="100%" stop-color="#06101c"/></radialGradient></defs><rect width="64" height="64" fill="url(#avClm)"/><path d="M0 0L64 64M64 0L0 64" stroke="#ffffff" stroke-width="6" opacity=".2"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.2"/><circle cx="32" cy="31" r="13" fill="#fde2cc"/><path d="M19 27c1-12 25-12 26 0z" fill="#b45309"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     cian_ocastle: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avCin" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#16a34a"/><stop offset="65%" stop-color="#14532d"/><stop offset="100%" stop-color="#06140c"/></radialGradient></defs><rect width="64" height="64" fill="url(#avCin)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#166534" stroke="#fb923c" stroke-width="1.3"/><circle cx="32" cy="31" r="13" fill="#fde6d0"/><path d="M19 27c1-11 25-11 26 0z" fill="#c2410c"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 3 10-1" fill="none" stroke="#9a3412" stroke-width="1.9" stroke-linecap="round"/></svg>`,
-    bilal_shah: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avBll" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#047857"/><stop offset="65%" stop-color="#064e3b"/><stop offset="100%" stop-color="#031510"/></radialGradient></defs><rect width="64" height="64" fill="url(#avBll)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#f8fafc" stroke="#047857" stroke-width="1.3"/><circle cx="32" cy="31" r="13" fill="#d4a373"/><path d="M19 27c1-11 25-11 26 0z" fill="#0f172a"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#451a03" stroke-width="1.9" stroke-linecap="round"/></svg>`
+    bilal_shah: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avBll" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#047857"/><stop offset="65%" stop-color="#064e3b"/><stop offset="100%" stop-color="#031510"/></radialGradient></defs><rect width="64" height="64" fill="url(#avBll)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#f8fafc" stroke="#047857" stroke-width="1.3"/><circle cx="32" cy="31" r="13" fill="#d4a373"/><path d="M19 27c1-11 25-11 26 0z" fill="#0f172a"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#451a03" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    laylo_nodir: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avLyl" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#06b6d4"/><stop offset="60%" stop-color="#0e7490"/><stop offset="100%" stop-color="#041820"/></radialGradient></defs><rect width="64" height="64" fill="url(#avLyl)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#ec4899" stroke="#f9a8d4" stroke-width="1.3"/><path d="M16 34c0-17 32-17 32 0v14H16z" fill="#1e293b"/><circle cx="32" cy="31" r="12.5" fill="#f5d0b5"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 3 10 0" fill="none" stroke="#9d174d" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    ju_moon: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avJum" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#be123c"/><stop offset="65%" stop-color="#4c0519"/><stop offset="100%" stop-color="#140308"/></radialGradient></defs><rect width="64" height="64" fill="url(#avJum)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.3"/><path d="M17 33c0-16 30-16 30 0v13H17z" fill="#0f172a"/><circle cx="32" cy="31" r="12.5" fill="#fde6d0"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M28 38q4 2 8 0" fill="none" stroke="#9f1239" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    tanja_storm: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avTnj" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#f59e0b"/><stop offset="60%" stop-color="#9a3412"/><stop offset="100%" stop-color="#180702"/></radialGradient></defs><rect width="64" height="64" fill="url(#avTnj)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#7c2d12" stroke="#fde047" stroke-width="1.3"/><path d="M16 34c0-17 32-17 32 0v15H16z" fill="#1c1917"/><circle cx="32" cy="31" r="12.5" fill="#c68642"/><circle cx="32" cy="24.5" r="1.4" fill="#ef4444"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 3 10-1" fill="none" stroke="#451a03" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    anna_frost: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avAnf" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="60%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#061024"/></radialGradient></defs><rect width="64" height="64" fill="url(#avAnf)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e3a8a" stroke="#bae6fd" stroke-width="1.3"/><path d="M16 34c0-17 32-17 32 0v15H16z" fill="#eab308"/><circle cx="32" cy="31" r="12.5" fill="#fde8d7"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#9a3412" stroke-width="1.8" stroke-linecap="round"/></svg>`
   };
 
   const BOT_FLAVOR = {
@@ -6218,7 +6377,11 @@
         gene_tower:     { light: "#dbeafe", dark: "#991b1b", pieceSet: "classic" },
         callum_mcrook:  { light: "#e0f2fe", dark: "#0c4a6e", pieceSet: "classic" },
         cian_ocastle:   { light: "#dcfce7", dark: "#166534", pieceSet: "neo" },
-        bilal_shah:     { light: "#d1fae5", dark: "#065f46", pieceSet: "classic" }
+        bilal_shah:     { light: "#d1fae5", dark: "#065f46", pieceSet: "classic" },
+        laylo_nodir:    { light: "#fce7f3", dark: "#0e7490", pieceSet: "neo" },
+        ju_moon:        { light: "#ffe4e6", dark: "#881337", pieceSet: "classic" },
+        tanja_storm:    { light: "#fef3c7", dark: "#9a3412", pieceSet: "neo" },
+        anna_frost:     { light: "#e0f2fe", dark: "#1d4ed8", pieceSet: "neo" }
       };
       return map[botId] || { light: "#e0c49a", dark: "#8f623d", pieceSet: "neo" };
     }
