@@ -18928,10 +18928,223 @@
   })();
   window.Season7App = Season7App;
 
+  /* ── Checkers (Community: Bots · Pass & Play · Untimed Online / Friends) ── */
+  const CheckersApp = (() => {
+    let board = [], turn = "r", sel = null, mode = "bot", roomCode = "", myColor = "r", rev = -1, pollTimer = null, locked = false;
+    const isColor = (p, col) => !!p && p.toLowerCase() === col;
+    const isKing = p => !!p && p === p.toUpperCase();
+    function freshBoard() {
+      return Array.from({ length: 8 }, (_, r) =>
+        Array.from({ length: 8 }, (_, c) => ((r + c) % 2 === 1 ? (r < 3 ? "b" : r > 4 ? "r" : null) : null))
+      );
+    }
+    function movesFrom(b, r, c) {
+      const p = b[r][c];
+      if (!p) return [];
+      const col = p.toLowerCase();
+      const dirs = isKing(p) ? [[-1,-1],[-1,1],[1,-1],[1,1]] : (col === "r" ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+      const out = [];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          if (!b[nr][nc]) out.push({ fr: r, fc: c, tr: nr, tc: nc, cap: null });
+          else if (!isColor(b[nr][nc], col)) {
+            const jr = nr + dr, jc = nc + dc;
+            if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && !b[jr][jc]) {
+              out.push({ fr: r, fc: c, tr: jr, tc: jc, cap: [nr, nc] });
+            }
+          }
+        }
+      }
+      return out;
+    }
+    function allMoves(b, col) {
+      const all = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (isColor(b[r][c], col)) all.push(...movesFrom(b, r, c));
+      }
+      const caps = all.filter(m => m.cap);
+      return caps.length ? caps : all;
+    }
+    function applyMove(b, m) {
+      const nb = b.map(row => row.slice());
+      let p = nb[m.fr][m.fc];
+      nb[m.fr][m.fc] = null;
+      if (m.cap) nb[m.cap[0]][m.cap[1]] = null;
+      if (p === "r" && m.tr === 0) p = "R";
+      if (p === "b" && m.tr === 7) p = "B";
+      nb[m.tr][m.tc] = p;
+      return nb;
+    }
+    function render() {
+      const el = document.getElementById("chkBoard");
+      if (!el) return;
+      const legal = sel ? allMoves(board, turn).filter(m => m.fr === sel[0] && m.fc === sel[1]) : [];
+      const moveMap = new Map(legal.map(m => [`${m.tr},${m.tc}`, m]));
+      let rCnt = 0, bCnt = 0;
+      const html = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (isColor(p, "r")) rCnt++;
+        if (isColor(p, "b")) bCnt++;
+        const isSel = sel && sel[0] === r && sel[1] === c;
+        const mv = moveMap.get(`${r},${c}`);
+        const cls = `chk-sq ${(r + c) % 2 === 0 ? "l" : "d"}${isSel ? " sel" : ""}${mv ? (mv.cap ? " cap" : " hint") : ""}`;
+        const pcHtml = p ? `<div class="chk-pc ${p.toLowerCase()}">${isKing(p) ? "👑" : ""}</div>` : "";
+        html.push(`<div class="${cls}" data-chkr="${r}" data-chkc="${c}">${pcHtml}</div>`);
+      }
+      el.innerHTML = html.join("");
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+      set("chkRedCnt", rCnt); set("chkBlkCnt", bCnt);
+      set("chkTurnLbl", turn === "r" ? "Red" : "Black");
+      const st = document.getElementById("chkStatus");
+      if (st) {
+        const rem = allMoves(board, turn);
+        if (rCnt === 0 || (turn === "r" && !rem.length)) st.textContent = "⚫ Black wins!";
+        else if (bCnt === 0 || (turn === "b" && !rem.length)) st.textContent = "🔴 Red wins!";
+        else if (mode === "online") st.textContent = turn === myColor ? `Your turn (${myColor === "r" ? "Red" : "Black"})!` : "Waiting for friend's move…";
+        else st.textContent = turn === "r" ? "Red's turn! Tap a piece to move." : (mode === "bot" ? "Bot is thinking…" : "Black's turn!");
+      }
+      el.querySelectorAll("[data-chkr]").forEach(sq => {
+        sq.addEventListener("click", () => onClick(Number(sq.dataset.chkr), Number(sq.dataset.chkc)));
+      });
+    }
+    async function syncRoomMove() {
+      if (mode !== "online" || !roomCode) return;
+      try {
+        const r = await fetch(`/api/checkers/${roomCode}/move`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ board, turn })
+        });
+        const d = await r.json();
+        if (r.ok) rev = d.rev;
+      } catch {}
+    }
+    function pickBotMove() {
+      const diff = document.getElementById("chkBotSel")?.value || "medium";
+      const moves = allMoves(board, "b");
+      if (!moves.length) return null;
+      if (diff === "easy") return moves[Math.floor(Math.random() * moves.length)];
+      const scored = moves.map(m => {
+        let s = m.cap ? 10 : 0;
+        if (m.tr === 7 && !isKing(board[m.fr][m.fc])) s += 6;
+        if (diff === "hard") {
+          const nb = applyMove(board, m);
+          const oppCaps = allMoves(nb, "r").filter(x => x.cap).length;
+          s -= oppCaps * 4;
+          s += (m.tr - m.fr) * 0.4;
+        }
+        return { m, s: s + Math.random() * (diff === "hard" ? 0.5 : 2.5) };
+      }).sort((a, b) => b.s - a.s);
+      return scored[0].m;
+    }
+    function doBotTurn() {
+      if (mode !== "bot" || turn !== "b") return;
+      locked = true;
+      setTimeout(() => {
+        const mv = pickBotMove();
+        if (mv) {
+          board = applyMove(board, mv);
+          const chain = mv.cap ? movesFrom(board, mv.tr, mv.tc).filter(x => x.cap) : [];
+          try { mv.cap ? Sound.capture() : Sound.move(); } catch {}
+          if (chain.length) { render(); doBotTurn(); return; }
+          turn = "r";
+        }
+        locked = false;
+        render();
+      }, 360);
+    }
+    function onClick(r, c) {
+      if (locked) return;
+      if (mode === "online" && turn !== myColor) return;
+      if (mode === "bot" && turn !== "r") return;
+      const legalAll = allMoves(board, turn);
+      if (sel) {
+        const mv = legalAll.find(m => m.fr === sel[0] && m.fc === sel[1] && m.tr === r && m.tc === c);
+        if (mv) {
+          board = applyMove(board, mv);
+          const chain = mv.cap ? movesFrom(board, mv.tr, mv.tc).filter(x => x.cap) : [];
+          try { mv.cap ? Sound.capture() : Sound.move(); } catch {}
+          if (chain.length) {
+            sel = [mv.tr, mv.tc];
+            render();
+            if (mode === "online") syncRoomMove();
+            return;
+          }
+          sel = null;
+          turn = turn === "r" ? "b" : "r";
+          render();
+          if (mode === "online") syncRoomMove();
+          else if (mode === "bot" && turn === "b") doBotTurn();
+          return;
+        }
+      }
+      if (isColor(board[r][c], turn) && legalAll.some(m => m.fr === r && m.fc === c)) {
+        sel = [r, c];
+        render();
+      } else {
+        sel = null;
+        render();
+      }
+    }
+    function startNew() {
+      board = freshBoard(); turn = "r"; sel = null; locked = false;
+      render();
+      if (mode === "online" && roomCode) syncRoomMove();
+    }
+    function startPoll() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        if (mode !== "online" || !roomCode) return;
+        try {
+          const r = await fetch(`/api/checkers/${roomCode}`);
+          if (!r.ok) return;
+          const d = await r.json();
+          if (d.rev !== rev) { board = d.board; turn = d.turn; rev = d.rev; sel = null; render(); }
+        } catch {}
+      }, 1500);
+    }
+    function init() {
+      board = freshBoard();
+      render();
+      document.querySelectorAll("#chkModePills [data-chkmode]").forEach(b => b.addEventListener("click", () => {
+        mode = b.dataset.chkmode;
+        document.querySelectorAll("#chkModePills [data-chkmode]").forEach(x => x.classList.toggle("active", x === b));
+        document.getElementById("chkBotRow").style.display = mode === "bot" ? "block" : "none";
+        document.getElementById("chkOnlineRow").style.display = mode === "online" ? "flex" : "none";
+        startNew();
+      }));
+      document.getElementById("chkNewBtn")?.addEventListener("click", startNew);
+      document.getElementById("chkCreateRoomBtn")?.addEventListener("click", async () => {
+        const r = await fetch("/api/checkers/create", { method: "POST" });
+        const d = await r.json();
+        if (r.ok) {
+          roomCode = d.code; myColor = "r"; board = d.board; turn = d.turn; rev = d.rev;
+          const info = document.getElementById("chkRoomInfo");
+          if (info) info.innerHTML = `Share code: <strong>${d.code}</strong> · You are 🔴 Red`;
+          render(); startPoll();
+        }
+      });
+      document.getElementById("chkJoinRoomBtn")?.addEventListener("click", async () => {
+        const code = (document.getElementById("chkJoinCodeInp")?.value || "").trim().toUpperCase();
+        if (!code) return;
+        const r = await fetch(`/api/checkers/${code}`);
+        const d = await r.json();
+        const info = document.getElementById("chkRoomInfo");
+        if (!r.ok) { if (info) info.textContent = d.error || "Room not found."; return; }
+        roomCode = code; myColor = "b"; board = d.board; turn = d.turn; rev = d.rev;
+        if (info) info.innerHTML = `Joined <strong>${code}</strong> · You are ⚫ Black`;
+        render(); startPoll();
+      });
+    }
+    return { init, render };
+  })();
+
   (async () => {
     try { ParentalControls.init(); } catch {}
     try { CustomSelects.init(); } catch {}
     try { Season7App.init(); } catch {}
+    try { CheckersApp.init(); } catch {}
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");
     const joinCode = params.get("room");

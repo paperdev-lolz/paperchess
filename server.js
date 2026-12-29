@@ -1147,6 +1147,39 @@ async function handleApi(req, res, pathname) {
       }
     }
 
+    /* ───── Checkers (Untimed Online / Friend Rooms) ───── */
+    if (!global.__chkRooms) global.__chkRooms = new Map();
+    if (req.method === "POST" && pathname === "/api/checkers/create") {
+      const code = mkCode(6);
+      const board = Array.from({ length: 8 }, (_, r) =>
+        Array.from({ length: 8 }, (_, c) => ((r + c) % 2 === 1 ? (r < 3 ? "b" : r > 4 ? "r" : null) : null))
+      );
+      global.__chkRooms.set(code, { code, board, turn: "r", rev: 0, updatedAt: Date.now() });
+      if (global.__chkRooms.size > 200) {
+        const oldest = global.__chkRooms.keys().next().value;
+        global.__chkRooms.delete(oldest);
+      }
+      return sendJson(res, 201, { ok: true, code, board, turn: "r", rev: 0 });
+    }
+    const chkMatch = pathname.match(/^\/api\/checkers\/([A-Za-z0-9]{4,10})(?:\/(move))?$/);
+    if (chkMatch) {
+      const code = chkMatch[1].toUpperCase();
+      const action = chkMatch[2] || "";
+      const room = global.__chkRooms.get(code);
+      if (!room) return sendJson(res, 404, { error: "Checkers room not found." });
+      if (req.method === "GET" && !action) return sendJson(res, 200, room);
+      if (req.method === "POST" && action === "move") {
+        const body = await readBody(req);
+        if (Array.isArray(body.board) && body.board.length === 8) {
+          room.board = body.board;
+          room.turn = body.turn === "b" ? "b" : "r";
+          room.rev++;
+          room.updatedAt = Date.now();
+        }
+        return sendJson(res, 200, room);
+      }
+    }
+
     /* ───── Season 7: Daily Streak Sync ───── */
     if (req.method === "GET" && pathname === "/api/streak") {
       const me = getSessionUser(req);
