@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
-<link rel="stylesheet" href="styles.css?v=7.3.4" />
+<link rel="stylesheet" href="styles.css?v=7.3.5" />
 </head>
 <body>
 
@@ -484,6 +484,12 @@
             </div>
           </div>
           <div class="coach-bubble" id="coachBubble">Step forward through the game and I'll break down every move!</div>
+          <div class="coach-action-bar" id="coachActionBar" role="group" aria-label="Game Review quick actions">
+            <button type="button" class="coach-act-btn" id="btnCoachHighlights" title="Jump to next key moment (Brilliant / Great / Mistake / Blunder)">← Highlights</button>
+            <button type="button" class="coach-act-btn" id="btnCoachExplain" title="Show engine explanation &amp; main line">💡 Explain</button>
+            <button type="button" class="coach-act-btn" id="btnCoachBest" title="Show best move arrow">★ Best</button>
+            <button type="button" class="coach-act-btn" id="btnCoachNext" title="Next move">→ Next</button>
+          </div>
         </div>
 
         <div class="move-banner" id="moveBanner">
@@ -2930,7 +2936,7 @@
 <script src="openings.js"></script>
 <script src="games.js"></script>
 <script src="scanner.js"></script>
-<script src="app.js?v=7.3.4"></script>
+<script src="app.js?v=7.3.5"></script>
 <div class="pc-timelock-overlay" id="pcTimeLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Daily Play-Time Limit Reached">
   <div class="pc-timelock-card">
     <div style="font-size:40px;margin-bottom:8px;">⏰</div>

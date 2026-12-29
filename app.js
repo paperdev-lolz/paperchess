@@ -19147,6 +19147,60 @@
     return { init, render };
   })();
 
+  /* ── Coach Review Action Bar (← Highlights · 💡 Explain · ★ Best · → Next) ── */
+  (() => {
+    const KEY_BADGES = new Set(["brilliant", "great", "blunder", "mistake", "miss", "worst"]);
+    document.getElementById("btnCoachHighlights")?.addEventListener("click", () => {
+      if (!game || !game.moves?.length) return;
+      stopAutoPlay();
+      const total = game.moves.length;
+      for (let i = 1; i <= total; i++) {
+        const idx = (currentPly + i - 1) % total;
+        if (KEY_BADGES.has(game.moves[idx].badge)) {
+          goToPly(game.moves[idx].ply, true);
+          return;
+        }
+      }
+      goToPly(Math.min(total, currentPly + 1), true);
+    });
+    document.getElementById("btnCoachExplain")?.addEventListener("click", () => {
+      if (!game || currentPly <= 0) return;
+      const move = game.moves[currentPly - 1];
+      if (!move) return;
+      const bubble = document.getElementById("coachBubble");
+      if (!bubble) return;
+      const line = move.topLines?.[0];
+      const pvTxt = line?.pvSan?.length ? line.pvSan.slice(0, 6).join(" ") : (move.bestMoveSan || "");
+      const ev = typeof move.evalWhite === "number" ? `${move.evalWhite >= 0 ? "+" : ""}${(move.evalWhite / 100).toFixed(2)}` : "";
+      if (pvTxt) {
+        const existing = bubble.querySelector(".coach-explain-line");
+        if (existing) existing.remove();
+        const span = document.createElement("span");
+        span.className = "coach-explain-line";
+        span.style.cssText = "display:block;margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(255,255,255,0.06);font-size:11px;color:var(--text-dim);";
+        span.innerHTML = `<strong style="color:var(--text);">💡 Engine line${ev ? ` (${ev})` : ""}:</strong> ${pvTxt}`;
+        bubble.appendChild(span);
+      }
+    });
+    document.getElementById("btnCoachBest")?.addEventListener("click", () => {
+      if (!game || currentPly <= 0) return;
+      const move = game.moves[currentPly - 1];
+      if (!move) return;
+      const bestUci = move.bestMoveUci || move.topLines?.[0]?.pv?.[0] || "";
+      if (bestUci && bestUci.length >= 4 && typeof analyzeAnnots !== "undefined") {
+        const [fr, fc] = sqToRC(bestUci.slice(0, 2));
+        const [tr, tc] = sqToRC(bestUci.slice(2, 4));
+        if (fr >= 0 && tr >= 0) analyzeAnnots.setHint({ fr, fc, tr, tc });
+      }
+      if (move.bestMoveSan) showSettingsToast?.(`Best move: ${move.bestMoveSan}`);
+    });
+    document.getElementById("btnCoachNext")?.addEventListener("click", () => {
+      if (!game || !game.moves?.length) return;
+      stopAutoPlay();
+      if (currentPly < game.moves.length) goToPly(currentPly + 1, true);
+    });
+  })();
+
   (async () => {
     try { ParentalControls.init(); } catch {}
     try { CustomSelects.init(); } catch {}
