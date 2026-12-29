@@ -6412,6 +6412,7 @@ body.rail-collapsed .pc-left-rail .notif-panel {
 .scan-preview-board {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
   aspect-ratio: 1 / 1;
   width: 100%;
   border-radius: 8px;
@@ -6426,6 +6427,9 @@ body.rail-collapsed .pc-left-rail .notif-panel {
   cursor: pointer;
   padding: 2px;
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 .scan-sq.l { background: #e7d8c1; }
 .scan-sq.d { background: #a87b51; }
