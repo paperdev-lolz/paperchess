@@ -19197,7 +19197,15 @@
     document.getElementById("btnCoachNext")?.addEventListener("click", () => {
       if (!game || !game.moves?.length) return;
       stopAutoPlay();
-      if (currentPly < game.moves.length) goToPly(currentPly + 1, true);
+      const NEXT_BADGES = new Set(["blunder", "best", "great", "brilliant", "tricky"]);
+      const total = game.moves.length;
+      for (let i = currentPly; i < total; i++) {
+        if (NEXT_BADGES.has(game.moves[i].badge)) {
+          goToPly(game.moves[i].ply, true);
+          return;
+        }
+      }
+      if (currentPly < total) goToPly(currentPly + 1, true);
     });
   })();
 
