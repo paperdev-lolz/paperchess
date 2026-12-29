@@ -5277,7 +5277,7 @@
     },
     {
       id: "platinumman", tier: "Temporary", name: "Platinumman", title: "IM", titleClass: "im", elo: 2350, eloDisplay: "2350", avatar: "🛡️",
-      bio: "LIMITED · Mirror-polished armored tactician. Never dents, rarely blunders.",
+      bio: "LIMITED · Mirror-polished armoured tactician. Never dents, rarely blunders.",
       sfDepth: 10, jsDepth: 2, blunderCp: 22,
       quotes: {
         start: ["Armor calibrated. Prepare for gleaming precision.", "No rust, no mercy. Make your move."],
