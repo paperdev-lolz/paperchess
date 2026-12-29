@@ -14408,7 +14408,13 @@
           const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z");
           return isNaN(d.getTime()) ? "" : d.toLocaleDateString((window.PaperChessI18n?.getLang() || "en-GB"), { month: "short", day: "numeric" });
         };
-        box.innerHTML = posts.map(p => {
+        const pinKey = `paperchess_pinned_notes_v1:${username}`;
+        let pinnedIds = [];
+        try { pinnedIds = JSON.parse(localStorage.getItem(pinKey) || "[]"); } catch {}
+        const pinnedSet = new Set(pinnedIds.map(String));
+        const orderedPosts = [...posts].sort((a, b) => (pinnedSet.has(String(b.id)) ? 1 : 0) - (pinnedSet.has(String(a.id)) ? 1 : 0));
+        box.innerHTML = orderedPosts.map(p => {
+          const isPinned = pinnedSet.has(String(p.id));
           const allowDel = canDelete || (user && user.role === "admin");
           const commentsHtml = (p.comments || []).length
             ? `<div class="note-comments">${p.comments.map(c => `
@@ -14418,13 +14424,15 @@
                 </div>`).join("")}</div>`
             : "";
           return `
-            <div class="note-card" data-note-id="${p.id}">
+            <div class="note-card${isPinned ? " pinned" : ""}" data-note-id="${p.id}">
+              ${isPinned ? `<div class="note-pin-badge">📌 Pinned</div>` : ""}
               <div class="note-text">${escapeHtml(p.text)}</div>
               <div class="note-meta">
                 <span>${fmtTime(p.created_at)}</span>
                 <div class="note-actions">
                   <button type="button" class="note-act-btn note-like-btn${p.likedByMe ? " liked" : ""}" data-nlike="${p.id}">${p.likedByMe ? "❤️" : "🤍"} <span>${p.likeCount || 0}</span></button>
                   <button type="button" class="note-act-btn" data-nreply-toggle="${p.id}">💬 ${(p.comments || []).length}</button>
+                  ${allowDel ? `<button type="button" class="note-act-btn" data-npin="${p.id}" title="${isPinned ? "Unpin note" : "Pin note"}">${isPinned ? "📍" : "📌"}</button>` : ""}
                   ${allowDel ? `<button type="button" class="note-act-btn" data-ndel="${p.id}" title="Delete note">🗑</button>` : ""}
                 </div>
               </div>
@@ -14435,6 +14443,14 @@
               </form>
             </div>`;
         }).join("");
+
+        box.querySelectorAll("[data-npin]").forEach(b => b.addEventListener("click", () => {
+          const id = String(b.dataset.npin);
+          if (pinnedSet.has(id)) pinnedSet.delete(id);
+          else pinnedSet.add(id);
+          try { localStorage.setItem(pinKey, JSON.stringify([...pinnedSet])); } catch {}
+          loadNotes(username, box, canDelete, wrapEl);
+        }));
 
         box.querySelectorAll("[data-nlike]").forEach(b => b.addEventListener("click", async () => {
           if (!user) { showGlobalToast("Sign in to like notes.", "err"); return; }

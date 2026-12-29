@@ -792,8 +792,9 @@
   /* ───── Controls Bar under Board ───── */
   .controls-bar {
     width: 100%;
-    max-width: 676px;
+    max-width: 720px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
@@ -1846,7 +1847,7 @@
 
   .bots-stage {
     width: 100%;
-    max-width: 630px;
+    max-width: 720px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -4091,10 +4092,23 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
   padding: 9px 10px;
 }
 .note-card {
-  background: #14171c;
+  background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 8px 10px;
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.note-card.pinned {
+  border-color: rgba(250, 204, 21, 0.5);
+  box-shadow: inset 3px 0 0 #facc15;
+}
+.note-pin-badge {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde047;
+  margin-bottom: 3px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .note-text {
   font-size: 12.5px;
