@@ -19859,13 +19859,26 @@
       { id: "koth",       icon: "⛰️", name: "King of the Hill", desc: "Safely march your King onto d4, e4, d5, or e5 to win immediately." },
       { id: "threecheck", icon: "⚡", name: "Three-Check",      desc: "Deliver 3 checks to win immediately — live check counter on board." },
       { id: "atomic",     icon: "💥", name: "Atomic",           desc: "Captures trigger a 3×3 blast destroying non-pawns & the attacker. Pawns survive!" },
-      { id: "crazyhouse", icon: "🌀", name: "Crazyhouse",       desc: "Captured pieces go into your pocket — drop them onto any empty square!" },
-      { id: "antichess",  icon: "🔄", name: "Antichess",        desc: "Captures are mandatory, no check, lose all your pieces (or get stuck) to win!" }
+      { id: "crazyhouse", icon: "🌀", name: "Crazyhouse",       desc: "Captured pieces go into your pocket — drag or tap them onto any empty square!" },
+      { id: "antichess",  icon: "🔄", name: "Antichess",        desc: "Captures are mandatory, no check, lose all your pieces (or get stuck) to win!" },
+      { id: "bughouse",   icon: "🪲", name: "Bughouse (2v2)",   desc: "Dual-board team Crazyhouse — your partner bot feeds captured pieces straight to your pocket!", special: true },
+      { id: "4p",         icon: "🟥", name: "4-Player Chess",   desc: "Full 14×14 cross board — Red vs Blue vs Yellow vs Green. Last King standing wins!", special: true }
     ];
     function render() {
       const grid = document.getElementById("varCardsGrid");
       if (!grid) return;
-      grid.innerHTML = VARS.map(v => `
+      grid.innerHTML = VARS.map(v => v.special ? `
+        <div class="cb-card cv-card" style="border-color:rgba(129,182,76,0.38);">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:22px;">${v.icon}</span>
+            <h4 style="margin:0;font-size:15px;font-weight:800;">${v.name}</h4>
+          </div>
+          <p style="margin:0;font-size:12px;color:var(--text-dim);line-height:1.45;">${v.desc}</p>
+          <div class="cv-actions">
+            <button type="button" class="btn accent" data-varspecial="${v.id}">▶ Play Now</button>
+          </div>
+        </div>
+      ` : `
         <div class="cb-card cv-card">
           <div style="display:flex;align-items:center;gap:8px;">
             <span style="font-size:22px;">${v.icon}</span>
@@ -19879,6 +19892,12 @@
           </div>
         </div>
       `).join("");
+      grid.querySelectorAll("[data-varspecial]").forEach(b => b.addEventListener("click", () => {
+        const id = b.dataset.varspecial;
+        document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === `commPane-${id}` ? "block" : "none");
+        if (id === "bughouse") BughouseApp.open();
+        if (id === "4p") FourPlayerApp.open();
+      }));
       grid.querySelectorAll("[data-varbot]").forEach(b => b.addEventListener("click", () => window.__pcLaunchVariant?.(b.dataset.varbot, "bots")));
       grid.querySelectorAll("[data-varpass]").forEach(b => b.addEventListener("click", () => window.__pcLaunchVariant?.(b.dataset.varpass, "pass")));
       grid.querySelectorAll("[data-varonline]").forEach(b => b.addEventListener("click", async () => {
@@ -19910,6 +19929,390 @@
       render();
     }
     return { init, render };
+  })();
+
+  /* ───── Bughouse (2v2 Dual-Board Team Crazyhouse vs Bots) ───── */
+  const BughouseApp = (() => {
+    let stA = null, stB = null;
+    let pkA = { w: { p:0,n:0,b:0,r:0,q:0 }, b: { p:0,n:0,b:0,r:0,q:0 } };
+    let pkB = { w: { p:0,n:0,b:0,r:0,q:0 }, b: { p:0,n:0,b:0,r:0,q:0 } };
+    let selA = null, legA = [], dropA = null;
+    let over = false, timerB = null;
+    const VAL = { p:1, n:3, b:3, r:5, q:9, k:100 };
+    const GLYPH = { q:"♕", r:"♖", b:"♗", n:"♘", p:"♙" };
+    const BGLYPH = { q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+
+    function setMsg(t) { const el = document.getElementById("bhStatus"); if (el) el.textContent = t; }
+    function pickBotMove(st) {
+      const legal = generateLegalMoves(st);
+      if (!legal.length) return null;
+      const caps = legal.filter(m => m.captured);
+      if (caps.length && Math.random() < 0.72) {
+        caps.sort((a, b) => (VAL[b.captured.toLowerCase()] || 0) - (VAL[a.captured.toLowerCase()] || 0));
+        return caps[0];
+      }
+      return legal[Math.floor(Math.random() * legal.length)];
+    }
+    function endMatch(msg) {
+      over = true;
+      if (timerB) { clearInterval(timerB); timerB = null; }
+      setMsg(msg);
+      if (typeof showGlobalToast === "function") showGlobalToast(msg);
+      render();
+    }
+    function feedPartner(srcBoard, capColor, capType) {
+      const t = ["p","n","b","r","q"].includes(capType) ? capType : "p";
+      if (srcBoard === "A") {
+        if (capColor === "b") pkB.b[t] = (pkB.b[t] || 0) + 1;
+        else pkB.w[t] = (pkB.w[t] || 0) + 1;
+      } else {
+        if (capColor === "w") pkA.w[t] = (pkA.w[t] || 0) + 1;
+        else pkA.b[t] = (pkA.b[t] || 0) + 1;
+      }
+    }
+    function stepBoardB() {
+      if (over || !stB) return;
+      const mv = pickBotMove(stB);
+      if (!mv) {
+        const chk = inCheck(stB.board, stB.turn);
+        if (chk) endMatch(stB.turn === "b" ? "Board B mated — Team B wins!" : "🎉 Partner Bot mated Board B — Your Team WINS!");
+        else endMatch("Board B draw — Stalemate!");
+        return;
+      }
+      const cap = mv.captured || mv.isEP;
+      const capCol = stB.turn === "w" ? "b" : "w";
+      stB = applyMoveFast(stB, mv);
+      if (cap) feedPartner("B", capCol === "w" ? "w" : "b", (mv.captured || "p").toLowerCase());
+      render();
+    }
+    function botMoveA() {
+      if (over || stA.turn !== "b") return;
+      setTimeout(() => {
+        if (over || stA.turn !== "b") return;
+        const mv = pickBotMove(stA);
+        if (!mv) {
+          endMatch(inCheck(stA.board, "b") ? "🎉 Checkmate on Board A — Your Team WINS!" : "Draw on Board A!");
+          return;
+        }
+        const cap = mv.captured || mv.isEP;
+        stA = applyMoveFast(stA, mv);
+        if (cap) feedPartner("A", "w", (mv.captured || "p").toLowerCase());
+        try { cap ? Sound.capture() : Sound.move(); } catch {}
+        if (!generateLegalMoves(stA).length) {
+          endMatch(inCheck(stA.board, "w") ? "Board A mated — Team B wins!" : "Draw on Board A!");
+          return;
+        }
+        render();
+      }, 420);
+    }
+    function doDropA(pt, r, c) {
+      if (over || stA.turn !== "w" || stA.board[r][c]) return false;
+      if (pt === "p" && (r === 0 || r === 7)) return false;
+      if ((pkA.w[pt] || 0) <= 0) return false;
+      const test = cloneState(stA);
+      test.board[r][c] = pt.toUpperCase();
+      test.turn = "b";
+      test.ep = null;
+      if (inCheck(test.board, "w")) return false;
+      pkA.w[pt]--;
+      stA = test;
+      dropA = null; selA = null; legA = [];
+      try { Sound.move(); } catch {}
+      render();
+      botMoveA();
+      return true;
+    }
+    function renderBoardEl(elId, st, isA) {
+      const el = document.getElementById(elId);
+      if (!el || !st) return;
+      const chkPos = inCheck(st.board, st.turn) ? findKing(st.board, st.turn) : null;
+      const legSet = new Set(isA ? legA.map(m => `${m.tr},${m.tc}`) : []);
+      const html = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isL = (r + c) % 2 === 0;
+          const p = st.board[r][c];
+          const cls = ["bh-sq", isL ? "l" : "d"];
+          if (isA && selA && selA[0] === r && selA[1] === c) cls.push("sel");
+          if (chkPos && chkPos[0] === r && chkPos[1] === c) cls.push("chk");
+          if (isA && legSet.has(`${r},${c}`)) cls.push("dot");
+          if (isA && dropA && !p && !(dropA === "p" && (r === 0 || r === 7))) cls.push("drop");
+          html.push(`<div class="${cls.join(" ")}" data-bhr="${r}" data-bhc="${c}">${p ? pieceSvg(p) : ""}</div>`);
+        }
+      }
+      el.innerHTML = html.join("");
+      if (!isA) return;
+      el.querySelectorAll(".bh-sq").forEach(sq => {
+        sq.addEventListener("click", () => {
+          if (over || stA.turn !== "w") return;
+          const r = Number(sq.dataset.bhr), c = Number(sq.dataset.bhc);
+          if (dropA) { if (!doDropA(dropA, r, c)) { dropA = null; render(); } return; }
+          const m = legA.find(x => x.tr === r && x.tc === c);
+          if (m) {
+            const cap = m.captured || m.isEP;
+            stA = applyMoveFast(stA, m);
+            if (cap) feedPartner("A", "b", (m.captured || "p").toLowerCase());
+            selA = null; legA = [];
+            try { cap ? Sound.capture() : Sound.move(); } catch {}
+            render();
+            if (!generateLegalMoves(stA).length) {
+              endMatch(inCheck(stA.board, "b") ? "🎉 Checkmate on Board A — Your Team WINS!" : "Draw!");
+              return;
+            }
+            botMoveA();
+            return;
+          }
+          const p = stA.board[r][c];
+          if (p && pieceColor(p) === "w") {
+            selA = [r, c];
+            legA = generateLegalMoves(stA).filter(x => x.fr === r && x.fc === c);
+          } else { selA = null; legA = []; }
+          render();
+        });
+      });
+    }
+    function render() {
+      renderBoardEl("bhBoardA", stA, true);
+      renderBoardEl("bhBoardB", stB, false);
+      const pa = document.getElementById("bhPocketA");
+      if (pa) {
+        pa.innerHTML = `<span style="font-size:11px;color:#d8b4fe;font-weight:800;">Partner Fed Pocket:</span>` +
+          ["q","r","b","n","p"].map(k => {
+            const cnt = pkA.w[k] || 0;
+            return `<button type="button" class="zh-chip${dropA === k ? " active" : ""}" data-bhdrop="${k}" ${(!cnt || over || stA.turn !== "w") ? "disabled" : ""}>${GLYPH[k]} ${cnt}</button>`;
+          }).join("");
+        pa.querySelectorAll("[data-bhdrop]").forEach(btn => btn.addEventListener("click", () => {
+          const k = btn.dataset.bhdrop;
+          dropA = dropA === k ? null : k;
+          selA = null; legA = [];
+          render();
+        }));
+      }
+      const pb = document.getElementById("bhPocketB");
+      if (pb) {
+        pb.textContent = "Partner Black Pocket: " + ["q","r","b","n","p"].map(k => `${BGLYPH[k]}${pkB.b[k] || 0}`).join("  ");
+      }
+    }
+    function reset() {
+      if (timerB) clearInterval(timerB);
+      stA = createStartState();
+      stB = createStartState();
+      pkA = { w: { p:0,n:0,b:0,r:0,q:0 }, b: { p:0,n:0,b:0,r:0,q:0 } };
+      pkB = { w: { p:0,n:0,b:0,r:0,q:0 }, b: { p:0,n:0,b:0,r:0,q:0 } };
+      selA = null; legA = []; dropA = null; over = false;
+      setMsg("Your turn (White)! Board B bots are playing live!");
+      timerB = setInterval(stepBoardB, 1700);
+      render();
+    }
+    function open() { reset(); }
+    function init() {
+      document.getElementById("bhNewBtn")?.addEventListener("click", reset);
+      document.getElementById("bhBackBtn")?.addEventListener("click", () => {
+        if (timerB) { clearInterval(timerB); timerB = null; }
+        document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === "commPane-variants" ? "block" : "none");
+      });
+      document.querySelectorAll("[data-bhcall]").forEach(b => b.addEventListener("click", () => {
+        const msg = b.dataset.bhcall;
+        const replies = {
+          "Give Knight!": "Partner Bot: Hunting a knight for you! 🐴",
+          "Give Queen!": "Partner Bot: I'll try to win her!! ♕",
+          "Hold the line!": "Partner Bot: Playing solid — take your time!",
+          "Mate coming!": "Partner Bot: GO GO GO!! Finish him! 🔥"
+        };
+        const el = document.getElementById("bhPartnerMsg");
+        if (el) el.textContent = replies[msg] || "Partner Bot: Got it!";
+      }));
+    }
+    return { init, open };
+  })();
+
+  /* ───── 4-Player Chess (14x14 Cross Board · Red/Blue/Yellow/Green) ───── */
+  const FourPlayerApp = (() => {
+    const ORDER = ["r", "b", "y", "g"];
+    const META = {
+      r: { name: "Red",    hex: "#ef4444", dr: -1, dc: 0, pRank: 12, promo: 6 },
+      b: { name: "Blue",   hex: "#3b82f6", dr: 0,  dc: 1, pRank: 1,  promo: 7 },
+      y: { name: "Yellow", hex: "#eab308", dr: 1,  dc: 0, pRank: 1,  promo: 7 },
+      g: { name: "Green",  hex: "#22c55e", dr: 0,  dc: -1, pRank: 12, promo: 6 }
+    };
+    const GLYPH = { k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+    const VAL = { p:1, n:3, b:3, r:5, q:9, k:20 };
+    const isVoid = (r, c) => (r < 3 || r > 10) && (c < 3 || c > 10);
+
+    let board = [], turnIdx = 0, alive = {}, scores = {}, isBot = { r:false, b:true, y:true, g:true };
+    let sel = null, leg = [], over = false, botTimer = null;
+
+    function buildBoard() {
+      board = Array.from({ length: 14 }, () => Array(14).fill(null));
+      const back = ["r","n","b","q","k","b","n","r"];
+      const backY = ["r","n","b","k","q","b","n","r"];
+      for (let i = 0; i < 8; i++) {
+        board[13][3 + i] = { c:"r", t: back[i] }; board[12][3 + i] = { c:"r", t:"p" };
+        board[0][3 + i]  = { c:"y", t: backY[i] }; board[1][3 + i] = { c:"y", t:"p" };
+        board[3 + i][0]  = { c:"b", t: back[i] }; board[3 + i][1] = { c:"b", t:"p" };
+        board[3 + i][13] = { c:"g", t: backY[i] }; board[3 + i][12] = { c:"g", t:"p" };
+      }
+      turnIdx = 0;
+      alive = { r:true, b:true, y:true, g:true };
+      scores = { r:0, b:0, y:0, g:0 };
+      sel = null; leg = []; over = false;
+    }
+    function movesFor(r, c, col) {
+      const p = board[r][c];
+      if (!p || p.c !== col || p.dead) return [];
+      const out = [];
+      const add = (nr, nc) => {
+        if (nr < 0 || nr > 13 || nc < 0 || nc > 13 || isVoid(nr, nc)) return false;
+        const t = board[nr][nc];
+        if (!t) { out.push([nr, nc]); return true; }
+        if (t.c !== col) out.push([nr, nc]);
+        return false;
+      };
+      if (p.t === "p") {
+        const m = META[col];
+        const nr = r + m.dr, nc = c + m.dc;
+        if (nr >= 0 && nr <= 13 && nc >= 0 && nc <= 13 && !isVoid(nr, nc) && !board[nr][nc]) {
+          out.push([nr, nc]);
+          const onStart = (col === "r" || col === "y") ? r === m.pRank : c === m.pRank;
+          const nr2 = nr + m.dr, nc2 = nc + m.dc;
+          if (onStart && !isVoid(nr2, nc2) && !board[nr2][nc2]) out.push([nr2, nc2]);
+        }
+        const perp = m.dr !== 0 ? [[m.dr, -1], [m.dr, 1]] : [[-1, m.dc], [1, m.dc]];
+        for (const [dr, dc] of perp) {
+          const cr = r + dr, cc = c + dc;
+          if (cr < 0 || cr > 13 || cc < 0 || cc > 13 || isVoid(cr, cc)) continue;
+          const t = board[cr][cc];
+          if (t && t.c !== col) out.push([cr, cc]);
+        }
+      } else if (p.t === "n") {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r + dr, c + dc);
+      } else if (p.t === "k") {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r + dr, c + dc);
+      } else {
+        const dirs = p.t === "b" ? [[1,1],[1,-1],[-1,1],[-1,-1]] : p.t === "r" ? [[1,0],[-1,0],[0,1],[0,-1]] : [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (add(nr, nc)) { nr += dr; nc += dc; }
+        }
+      }
+      return out;
+    }
+    function applyMove(fr, fc, tr, tc) {
+      const p = board[fr][fc];
+      const cap = board[tr][tc];
+      board[tr][tc] = p;
+      board[fr][fc] = null;
+      if (cap && !cap.dead) {
+        scores[p.c] += VAL[cap.t] || 0;
+        if (cap.t === "k") {
+          alive[cap.c] = false;
+          for (let r = 0; r < 14; r++) for (let c = 0; c < 14; c++) {
+            if (board[r][c] && board[r][c].c === cap.c) board[r][c].dead = true;
+          }
+          if (typeof showGlobalToast === "function") showGlobalToast(`💀 ${META[cap.c].name} eliminated! (+20 to ${META[p.c].name})`);
+        }
+        try { Sound.capture(); } catch {}
+      } else {
+        try { Sound.move(); } catch {}
+      }
+      if (p.t === "p") {
+        const m = META[p.c];
+        if ((p.c === "r" && tr <= m.promo) || (p.c === "y" && tr >= m.promo) || (p.c === "b" && tc >= m.promo) || (p.c === "g" && tc <= m.promo)) {
+          p.t = "q";
+        }
+      }
+      const survivors = ORDER.filter(k => alive[k]);
+      if (survivors.length <= 1) {
+        over = true;
+        const w = survivors[0] || p.c;
+        const st = document.getElementById("fpStatus");
+        if (st) st.textContent = `👑 ${META[w].name} WINS 4-Player Chess! (${scores[w]} pts)`;
+        render();
+        return;
+      }
+      do { turnIdx = (turnIdx + 1) % 4; } while (!alive[ORDER[turnIdx]]);
+      sel = null; leg = [];
+      render();
+      maybeBot();
+    }
+    function maybeBot() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      const col = ORDER[turnIdx];
+      if (over || !isBot[col] || !alive[col]) return;
+      botTimer = setTimeout(() => {
+        if (over || ORDER[turnIdx] !== col) return;
+        const all = [];
+        for (let r = 0; r < 14; r++) for (let c = 0; c < 14; c++) {
+          if (board[r][c]?.c === col && !board[r][c].dead) {
+            movesFor(r, c, col).forEach(([tr, tc]) => all.push([r, c, tr, tc, board[tr][tc]]));
+          }
+        }
+        if (!all.length) {
+          alive[col] = false;
+          do { turnIdx = (turnIdx + 1) % 4; } while (!alive[ORDER[turnIdx]] && ORDER.some(k => alive[k]));
+          render(); maybeBot(); return;
+        }
+        const caps = all.filter(x => x[4] && !x[4].dead).sort((a, b) => (VAL[b[4].t] || 0) - (VAL[a[4].t] || 0));
+        const pick = (caps.length && Math.random() < 0.78) ? caps[0] : all[Math.floor(Math.random() * all.length)];
+        applyMove(pick[0], pick[1], pick[2], pick[3]);
+      }, 360);
+    }
+    function render() {
+      const el = document.getElementById("fpBoard");
+      if (!el) return;
+      const cur = ORDER[turnIdx];
+      const legSet = new Set(leg.map(([r, c]) => `${r},${c}`));
+      const html = [];
+      for (let r = 0; r < 14; r++) {
+        for (let c = 0; c < 14; c++) {
+          if (isVoid(r, c)) { html.push(`<div class="fp-sq void"></div>`); continue; }
+          const cls = ["fp-sq", (r + c) % 2 === 0 ? "l" : "d"];
+          const p = board[r][c];
+          if (sel && sel[0] === r && sel[1] === c) cls.push("sel");
+          if (legSet.has(`${r},${c}`)) cls.push(p ? "cap" : "dot");
+          html.push(`<div class="${cls.join(" ")}" data-fpr="${r}" data-fpc="${c}">${p ? `<span class="fp-piece c-${p.c}${p.dead ? " dead" : ""}">${GLYPH[p.t]}</span>` : ""}</div>`);
+        }
+      }
+      el.innerHTML = html.join("");
+      el.querySelectorAll(".fp-sq:not(.void)").forEach(sq => sq.addEventListener("click", () => {
+        if (over || isBot[cur]) return;
+        const r = Number(sq.dataset.fpr), c = Number(sq.dataset.fpc);
+        if (sel && legSet.has(`${r},${c}`)) { applyMove(sel[0], sel[1], r, c); return; }
+        if (board[r][c]?.c === cur && !board[r][c].dead) { sel = [r, c]; leg = movesFor(r, c, cur); }
+        else { sel = null; leg = []; }
+        render();
+      }));
+      const scEl = document.getElementById("fpScores");
+      if (scEl) {
+        scEl.innerHTML = ORDER.map(k => `<span class="fp-score-pill${k === cur && !over ? " active" : ""}${!alive[k] ? " dead" : ""}" style="color:${META[k].hex};">● ${META[k].name}: ${scores[k]}</span>`).join("");
+      }
+      const stEl = document.getElementById("fpStatus");
+      if (stEl && !over) stEl.textContent = `${META[cur].name}'s turn${isBot[cur] ? " (Bot thinking…)" : " — your move!"}`;
+      const seatEl = document.getElementById("fpSeats");
+      if (seatEl) {
+        seatEl.innerHTML = ORDER.map(k => `
+          <div class="fp-seat-row">
+            <span style="font-weight:800;color:${META[k].hex};">● ${META[k].name}</span>
+            <button type="button" class="btn" data-fpseat="${k}" style="padding:3px 9px;font-size:11px;">${isBot[k] ? "🤖 Bot" : "👤 Human"}</button>
+          </div>
+        `).join("");
+        seatEl.querySelectorAll("[data-fpseat]").forEach(b => b.addEventListener("click", () => {
+          const k = b.dataset.fpseat;
+          isBot[k] = !isBot[k];
+          render();
+          if (ORDER[turnIdx] === k && isBot[k]) maybeBot();
+        }));
+      }
+    }
+    function open() { buildBoard(); render(); maybeBot(); }
+    function init() {
+      document.getElementById("fpNewBtn")?.addEventListener("click", open);
+      document.getElementById("fpBackBtn")?.addEventListener("click", () => {
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === "commPane-variants" ? "block" : "none");
+      });
+    }
+    return { init, open };
   })();
 
   /* ───── Community: Forums (Turso Cloud SQLite-backed) ───── */
@@ -20238,6 +20641,8 @@
     try { Season7App.init(); } catch {}
     try { CheckersApp.init(); } catch {}
     try { VariantsHubApp.init(); } catch {}
+    try { BughouseApp.init(); } catch {}
+    try { FourPlayerApp.init(); } catch {}
     try { ForumsApp.init(); } catch {}
     try { CatGauntletApp.init(); } catch {}
     const params = new URLSearchParams(location.search);

@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
-<link rel="stylesheet" href="styles.css?v=7.3.21" />
+<link rel="stylesheet" href="styles.css?v=7.3.23" />
 </head>
 <body>
 
@@ -1864,6 +1864,70 @@
         <div id="fmList" class="fm-list"></div>
         <div id="fmDetail" style="display:none;"></div>
       </div>
+
+      <!-- 7. BUGHOUSE (2v2 Dual-Board Team Crazyhouse) -->
+      <div class="comm-pane" id="commPane-bughouse" style="display:none;">
+        <div class="cb-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button type="button" class="btn" id="bhBackBtn">← Variants</button>
+              <div>
+                <h3 style="margin:0;font-size:17px;font-weight:900;">🪲 Bughouse (2v2)</h3>
+                <div id="bhStatus" style="font-size:12px;color:var(--text-dim);">Your partner's captures feed your pocket — first mate wins!</div>
+              </div>
+            </div>
+            <button type="button" class="btn accent" id="bhNewBtn">↻ New Match</button>
+          </div>
+          <div class="bh-callouts" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:11px;color:var(--text-muted);font-weight:700;">Partner Callout:</span>
+            <button type="button" class="btn" data-bhcall="Give Knight!" style="padding:4px 9px;font-size:11px;">Give N!</button>
+            <button type="button" class="btn" data-bhcall="Give Queen!" style="padding:4px 9px;font-size:11px;">Give Q!</button>
+            <button type="button" class="btn" data-bhcall="Hold the line!" style="padding:4px 9px;font-size:11px;">Hold!</button>
+            <button type="button" class="btn" data-bhcall="Mate coming!" style="padding:4px 9px;font-size:11px;">Mate soon!</button>
+            <span id="bhPartnerMsg" style="font-size:11.5px;color:#86efac;margin-left:auto;font-style:italic;"></span>
+          </div>
+        </div>
+        <div class="bh-wrap">
+          <div class="bh-col">
+            <div class="bh-label">Board A · <strong>You (White)</strong> vs Bot Opponent</div>
+            <div id="bhBoardA" class="bh-board"></div>
+            <div id="bhPocketA" class="zh-pocket" style="margin-top:8px;"></div>
+          </div>
+          <div class="bh-col bh-col-side">
+            <div class="bh-label">Board B · <strong>Partner Bot (Black)</strong> vs Bot Opponent</div>
+            <div id="bhBoardB" class="bh-board bh-board-sm"></div>
+            <div id="bhPocketB" class="bh-mini-pocket"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. 4-PLAYER CHESS (14x14 Cross Board) -->
+      <div class="comm-pane" id="commPane-4p" style="display:none;">
+        <div class="cb-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button type="button" class="btn" id="fpBackBtn">← Variants</button>
+              <div>
+                <h3 style="margin:0;font-size:17px;font-weight:900;">🟥🟦🟨🟩 4-Player Chess (14×14)</h3>
+                <div id="fpStatus" style="font-size:12px;color:var(--text-dim);">Free-For-All · Capture enemy Kings (+20) or be the last one standing!</div>
+              </div>
+            </div>
+            <button type="button" class="btn accent" id="fpNewBtn">↻ New 4P Game</button>
+          </div>
+          <div class="fp-scores" id="fpScores"></div>
+        </div>
+        <div class="fp-stage">
+          <div id="fpBoard" class="fp-board"></div>
+          <div class="cb-card fp-side">
+            <h4 style="margin:0 0 8px;font-size:13.5px;font-weight:800;">Players &amp; Seats</h4>
+            <div id="fpSeats" style="display:flex;flex-direction:column;gap:7px;"></div>
+            <div style="margin-top:12px;font-size:11.5px;color:var(--text-dim);line-height:1.45;">
+              <strong>Points:</strong> Pawn +1 · N/B +3 · R +5 · Q +9 · King KO +20.<br/>
+              Click a seat toggle to switch between <strong>Human</strong> and <strong>Bot</strong> anytime!
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -3037,7 +3101,7 @@
 <script src="openings.js"></script>
 <script src="games.js"></script>
 <script src="scanner.js"></script>
-<script src="app.js?v=7.3.22"></script>
+<script src="app.js?v=7.3.23"></script>
 <div class="pc-timelock-overlay" id="pcTimeLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Daily Play-Time Limit Reached">
   <div class="pc-timelock-card">
     <div style="font-size:40px;margin-bottom:8px;">⏰</div>
