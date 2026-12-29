@@ -3721,8 +3721,33 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v6.2.0";
+  const NEWS_VER = "v7.0.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v7.0.0",
+      date: "Dec 29, 2026",
+      kind: "feature",
+      title: "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!",
+      items: [
+        "<strong>☁️ Zero-Dependency Turso Cloud SQLite Sync:</strong> Accounts, Elos, games, analyses, clans, tournaments, and daily streaks now persist permanently across redeploys — RIP Seasonal Resets (2026–2026)! Auto-falls back to local <code>paperchess.db</code> offline.",
+        "<strong>👥 New Community Tab (<code>/community</code>):</strong> <strong>Clans</strong> (create/join/leave, tags, roles, kick/promote/regen code, profanity-filtered live chat, leaderboard), <strong>Tournaments / Arenas</strong> (Arena +2/+1/+0 &amp; Swiss Buchholz, Clan-Only lock, live lobby &amp; host start), and <strong>Bot vs Bot</strong> (Start/Pause/Step/Reset, 0.2–3.0s speed slider, eval bar, <strong>PaperCoins</strong> predictions + <strong>4/8/16-Bot Knockout Brackets</strong>).",
+        "<strong>🌐 Dedicated Languages Tab (10 Locales!):</strong> Added <strong>German (<code>de-DE</code>)</strong>, <strong>Filipino (<code>fil-PH</code>)</strong>, <strong>Russian (<code>ru-RU</code>)</strong>, <strong>French (<code>fr-FR</code>)</strong>, and <strong>Portuguese (<code>pt-PT</code>)</strong> alongside <code>en-GB</code>, <code>es-ES</code>, <code>uz-UZ</code>, <code>ga-IE</code>, and <code>gd-GB</code> — plus a <strong>Use English for Coach Lines</strong> toggle! Zero American spellings anywhere.",
+        "<strong>👨‍👩‍👧 PIN-Protected Parental Controls:</strong> Optional 4-digit hashed Parent PIN, Disable Online Chat, Disable Online Multiplayer, Kid-Safe Coach Mode (locks to gentle Paper lines), and Daily Play-Time Limit with break overlay.",
+        "<strong>🪤 Learn Upgrades:</strong> <strong>9 interactive How Pieces Move</strong> beginner lessons (verified step-by-step!), <strong>Opening Trap Trainer</strong> with a playable mini-board, and <strong>Mistake Insights</strong> motif pills (Mates, Forks, Pins, Hanging).",
+        "<strong>🎮 Gameplay &amp; Tools:</strong> <strong>Blindfold Mode</strong> (Off / Dots Only / Hide All), <strong>Focus / Zen Mode</strong> (<code>Z</code> shortcut), <strong>Custom Sound Packs</strong> (Classic Wood, Mechanical Keyboard, Retro 8-Bit, PaperChess Meme SFX + Preview), <strong>WebM / PNG Replay Export</strong>, <strong>PGN Batch Import</strong> (drag-and-drop + preview count), <strong>Custom Piece Set Uploader</strong>, <strong>Daily Streak Reminders</strong>, and <strong>drag-scrubbing on <code>#evalSpark</code></strong>!"
+      ]
+    },
+    {
+      ver: "v6.3.0",
+      date: "Dec 29, 2026",
+      kind: "feature",
+      title: "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!",
+      items: [
+        "<strong>🧠 Smarter Coach Awareness:</strong> All 4 coaches (Paper, Shrimp, Levy, Maggy) now call out when a move <strong>wins a [piece]</strong>, <strong>allows the opponent to win a [piece]</strong> with a reply, <strong>misses checkmate</strong>, or keeps the initiative.",
+        "<strong>↗ Mobile Arrows Mode:</strong> Toggle in-game or in Settings to disable drag-moving so <strong>tap-to-move</strong> works cleanly, <strong>drag</strong> draws live arrows, and <strong>double-tap</strong> toggles square highlights.",
+        "<strong>⭐ Yellow-Star Skill Indicators &amp; UI Polish:</strong> Moves that count toward Yellow-Star Skills now display a glowing <code>⭐</code> badge with live progress tooltips. Fixed mobile Analyse auto-scroll, updated the mobile sidebar with monochrome SVG icons &amp; group separators, replaced native OS dropdowns with custom dark floating menus, and added full board-parity right-click arrows across Mini Games."
+      ]
+    },
     {
       ver: "v6.2.0",
       date: "Dec 28, 2026",
