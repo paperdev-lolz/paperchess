@@ -5760,12 +5760,16 @@
       const GLYPH = { q: side === "w" ? "♕" : "♛", r: side === "w" ? "♖" : "♜", b: side === "w" ? "♗" : "♝", n: side === "w" ? "♘" : "♞", p: side === "w" ? "♙" : "♟" };
       const order = ["q", "r", "b", "n", "p"];
       const canDrop = !gameOver && (playMode === "pass" || side === userColor || !!varRoomCode);
-      bar.innerHTML = `<span style="font-size:10.5px;color:var(--text-muted);font-weight:800;margin-right:2px;">${side === "w" ? "White" : "Black"} Pocket:</span>` +
+      const total = order.reduce((s, k) => s + (pk[k] || 0), 0);
+      const hint = zhDropPiece
+        ? `<span style="font-size:11px;color:#d8b4fe;margin-left:auto;font-weight:700;">Tap any purple dot to drop!</span>`
+        : (total === 0 ? `<span style="font-size:11px;color:var(--text-muted);margin-left:auto;">Capture pieces to drop them!</span>` : "");
+      bar.innerHTML = `<span style="font-size:11px;color:#d8b4fe;font-weight:800;margin-right:4px;">🌀 ${side === "w" ? "White" : "Black"} Pocket:</span>` +
         order.map(k => {
           const cnt = pk[k] || 0;
           const act = zhDropPiece === k && cnt > 0 ? " active" : "";
           return `<button type="button" class="zh-chip${act}" data-zhdrop="${k}" ${(!canDrop || cnt <= 0) ? "disabled" : ""}>${GLYPH[k]} ${cnt}</button>`;
-        }).join("");
+        }).join("") + hint;
       bar.querySelectorAll("[data-zhdrop]").forEach(btn => {
         btn.addEventListener("click", () => {
           const k = btn.dataset.zhdrop;
@@ -7361,7 +7365,18 @@
       // Highlights
       const dispBoard = premoveQueue.length ? getDisplayBoard() : state.board;
       const last = history[history.length - 1];
-      sqEls.forEach(el => el.classList.remove("last", "check", "selected", "legal-dot", "legal-cap", "premove", "premove-dot", "koth-hill"));
+      sqEls.forEach(el => el.classList.remove("last", "check", "selected", "legal-dot", "legal-cap", "premove", "premove-dot", "koth-hill", "zh-drop-ok"));
+      if (passVariant === "crazyhouse" && zhDropPiece && playMode !== "online" && !gameOver) {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (state.board[r][c]) continue;
+          if (zhDropPiece === "p" && (r === 0 || r === 7)) continue;
+          const test = cloneState(state);
+          test.board[r][c] = state.turn === "w" ? zhDropPiece.toUpperCase() : zhDropPiece;
+          if (inCheck(test.board, state.turn)) continue;
+          const [vr, vc] = rcToVis(r, c);
+          sqEls[vr * 8 + vc]?.classList.add("zh-drop-ok");
+        }
+      }
       if (passVariant === "koth" && playMode !== "online") {
         for (const [hr, hc] of [[3,3],[3,4],[4,3],[4,4]]) {
           const [vr, vc] = rcToVis(hr, hc);
