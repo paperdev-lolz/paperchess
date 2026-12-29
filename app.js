@@ -3721,10 +3721,10 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v7.0.0";
+  const NEWS_VER = "v7.3.0";
   const NEWS_ENTRIES = [
     {
-      ver: "v7.0.0",
+      ver: "v7.3.0",
       date: "Dec 29, 2026",
       kind: "feature",
       title: "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!",

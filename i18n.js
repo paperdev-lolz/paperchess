@@ -1702,6 +1702,48 @@
     "Streak Reminders": "Lembretes de série", "Daily Play-Time Limit": "Limite diário"
   };
 
+  const SEASON7_NEWS_I18N = {
+    "es-ES": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Temporada 7: Comunidad, Turso SQLite persistente, 10 idiomas y control parental",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Coaches más listos, flechas móviles y jugadas estrella"
+    },
+    "uz-UZ": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "7-mavsum: Hamjamiyat, Turso Cloud SQLite, 10 ta til va ota-ona nazorati!",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Aqlliroq murabbiylar, mobil oʻqlar rejimi va sariq yulduzli yurishlar!"
+    },
+    "ga-IE": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Séasúr 7: Pobal, Turso Cloud SQLite, 10 dTeanga & Rialuithe Tuismitheoirí!",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Cóitseálaithe Níos Cliste, Mód Saigheada Soghluaiste & Bogtha Réalta Bhuí!"
+    },
+    "gd-GB": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Ràith 7: Coimhearsnachd, Turso Cloud SQLite, 10 Cànanan & Smachd Pàrantan!",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Coidsean Nas Glic, Modh Saighdean Fòn & Gluasadan Rionnag Buidhe!"
+    },
+    "de-DE": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Saison 7: Community, Turso Cloud SQLite, 10 Sprachen & Kindersicherung!",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Schlauere Coaches, Mobile Pfeile & Gelbe-Stern-Züge!"
+    },
+    "fil-PH": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Season 7: Komunidad, Turso Cloud SQLite, 10 Wika at Kontrol ng Magulang!",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Mas Matalinong Coach, Mobile Arrows Mode at mga Star Moves!"
+    },
+    "ru-RU": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Сезон 7: Сообщество, Turso Cloud SQLite, 10 языков и родительский контроль!",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Более умные тренеры, мобильные стрелки и звёздные ходы!"
+    },
+    "fr-FR": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Saison 7 : Communauté, Turso Cloud SQLite, 10 langues et contrôle parental !",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Coachs plus intelligents, flèches mobiles et coups étoilés !"
+    },
+    "pt-PT": {
+      "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Temporada 7: Comunidade, Turso Cloud SQLite, 10 idiomas e controlo parental!",
+      "Tactically Smarter Coaches, Mobile Arrows Mode & Yellow-Star Moves!": "Treinadores mais inteligentes, setas móveis e lances com estrela!"
+    }
+  };
+  for (const [lang, extra] of Object.entries(SEASON7_NEWS_I18N)) {
+    if (PHRASES[lang]) Object.assign(PHRASES[lang], extra);
+  }
+
   // Regex pattern translators for dynamic counters/status text
   const PATTERNS = {
     "es-ES": [
