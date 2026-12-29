@@ -4061,6 +4061,7 @@
     learn: "/learn",
     chess: "/chess",
     minigames: "/minigames",
+    community: "/community",
     news: "/news",
     download: "/download"
   };
@@ -4073,6 +4074,7 @@
     "/learn": "learn",
     "/chess": "chess",
     "/minigames": "minigames",
+    "/community": "community",
     "/news": "news",
     "/download": "download"
   };
@@ -4084,6 +4086,7 @@
     learn: "Learn",
     chess: "Chess",
     minigames: "Mini Games",
+    community: "Community",
     news: "News",
     download: "Download"
   };
