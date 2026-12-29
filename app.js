@@ -18378,7 +18378,7 @@
       });
     }
     function init() {
-      document.querySelectorAll("#settingsModal select").forEach(enhance);
+      document.querySelectorAll("#settingsModal select, #chkBotSel, #trnModeSel, #trnTcSel").forEach(enhance);
       document.addEventListener("click", closeAll);
       window.addEventListener("resize", closeAll);
       document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
