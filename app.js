@@ -13110,7 +13110,10 @@
           if (clk) clk.style.display = tab === "clock" ? "block" : "none";
           const bld = document.getElementById("chessBuilderPane");
           if (bld) bld.style.display = tab === "builder" ? "block" : "none";
+          const ec = document.getElementById("chessEloPane");
+          if (ec) ec.style.display = tab === "elocalc" ? "block" : "none";
           if (tab === "builder") window.ChessBuilder?.render?.();
+          if (tab === "elocalc") window.__pcCalcElo?.();
         });
       });
       let chTermTimer = null, chGameTimer = null;
@@ -20666,6 +20669,45 @@
     try { VariantsHubApp.init(); } catch {}
     try { BughouseApp.init(); } catch {}
     try { FourPlayerApp.init(); } catch {}
+    try {
+      let curK = 20;
+      const fmtD = v => (v >= 0 ? "+" : "") + v.toFixed(1);
+      const calcElo = () => {
+        const me = Number(document.getElementById("eloMeInp")?.value) || 1500;
+        const op = Number(document.getElementById("eloOppInp")?.value) || 1600;
+        const exp = 1 / (1 + Math.pow(10, (op - me) / 400));
+        const dw = curK * (1 - exp), dd = curK * (0.5 - exp), dl = curK * (0 - exp);
+        const s = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+        s("eloExpected", `${(exp * 100).toFixed(1)}%`);
+        s("eloWinDelta", fmtD(dw)); s("eloWinNew", String(Math.round(me + dw)));
+        s("eloDrawDelta", fmtD(dd)); s("eloDrawNew", String(Math.round(me + dd)));
+        s("eloLossDelta", fmtD(dl)); s("eloLossNew", String(Math.round(me + dl)));
+        const avg = Number(document.getElementById("tprAvgInp")?.value) || 1600;
+        const w = Math.max(0, Number(document.getElementById("tprW")?.value) || 0);
+        const d = Math.max(0, Number(document.getElementById("tprD")?.value) || 0);
+        const l = Math.max(0, Number(document.getElementById("tprL")?.value) || 0);
+        const n = w + d + l;
+        if (n > 0) {
+          const score = w + 0.5 * d;
+          const pct = score / n;
+          const clamped = Math.min(0.99, Math.max(0.01, pct));
+          const dp = -400 * Math.log10(1 / clamped - 1);
+          const tpr = Math.round(avg + dp);
+          s("tprResult", pct >= 1 ? `${Math.round(avg + 800)}+` : pct <= 0 ? `${Math.round(avg - 800)}-` : String(tpr));
+          s("tprSub", `${score.toFixed(1)} / ${n} games (${(pct * 100).toFixed(1)}%)`);
+        } else { s("tprResult", "—"); s("tprSub", "Enter games above"); }
+      };
+      window.__pcCalcElo = calcElo;
+      document.querySelectorAll("#eloKPills [data-elok]").forEach(b => b.addEventListener("click", () => {
+        curK = Number(b.dataset.elok) || 20;
+        document.querySelectorAll("#eloKPills [data-elok]").forEach(x => x.classList.toggle("active", x === b));
+        calcElo();
+      }));
+      ["eloMeInp","eloOppInp","tprAvgInp","tprW","tprD","tprL"].forEach(id => {
+        document.getElementById(id)?.addEventListener("input", calcElo);
+      });
+      calcElo();
+    } catch {}
     try { ForumsApp.init(); } catch {}
     try { CatGauntletApp.init(); } catch {}
     const params = new URLSearchParams(location.search);

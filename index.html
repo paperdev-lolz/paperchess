@@ -1375,6 +1375,7 @@
           <button type="button" class="pz-chip" data-chtab="games">🏆 Famous Games</button>
           <button type="button" class="pz-chip" data-chtab="clock">⏱ OTB Clock</button>
           <button type="button" class="pz-chip" data-chtab="builder">🧱 Position Builder</button>
+          <button type="button" class="pz-chip" data-chtab="elocalc">🧮 Elo Calc</button>
         </div>
       </div>
       <div id="chessRulesPane" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;"></div>
@@ -1507,6 +1508,78 @@
                 <button type="button" class="btn" id="cbBtnPlayBot" style="padding:10px 12px;">🤖 Play vs Bot</button>
                 <button type="button" class="btn" id="cbBtnPassPlay" style="padding:10px 12px;">👥 Pass &amp; Play</button>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="chessEloPane" style="display:none;">
+        <div class="comm-grid">
+          <div class="cb-card">
+            <h3 style="margin:0 0 4px;font-size:16px;font-weight:900;">🧮 FIDE Elo Calculator</h3>
+            <p style="margin:0 0 14px;font-size:12.5px;color:var(--text-dim);">Calculate expected score and rating change for a single game.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+              <label style="font-size:11.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px;">Your Rating
+                <input id="eloMeInp" type="number" min="100" max="3500" value="1500" class="tc-select" style="font-size:14px;font-weight:800;" />
+              </label>
+              <label style="font-size:11.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px;">Opponent Rating
+                <input id="eloOppInp" type="number" min="100" max="3500" value="1600" class="tc-select" style="font-size:14px;font-weight:800;" />
+              </label>
+            </div>
+            <div style="margin-bottom:14px;">
+              <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:5px;">K-Factor</div>
+              <div class="pz-theme-pills" id="eloKPills">
+                <button type="button" class="pz-chip" data-elok="10">K=10 (2400+)</button>
+                <button type="button" class="pz-chip active" data-elok="20">K=20 (Standard)</button>
+                <button type="button" class="pz-chip" data-elok="40">K=40 (Junior/New)</button>
+              </div>
+            </div>
+            <div style="padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid var(--border);margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:12px;color:var(--text-dim);">Expected Score</span>
+                <strong id="eloExpected" style="font-size:15px;color:var(--text);">36.0%</strong>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+              <div style="padding:11px 8px;border-radius:11px;background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.35);">
+                <div style="font-size:10.5px;color:#86efac;font-weight:800;">WIN (1)</div>
+                <div id="eloWinDelta" style="font-size:18px;font-weight:900;color:#4ade80;margin:2px 0;">+12.8</div>
+                <div id="eloWinNew" style="font-size:11px;color:var(--text-dim);">1513</div>
+              </div>
+              <div style="padding:11px 8px;border-radius:11px;background:var(--panel-2);border:1px solid var(--border);">
+                <div style="font-size:10.5px;color:var(--text-dim);font-weight:800;">DRAW (½)</div>
+                <div id="eloDrawDelta" style="font-size:18px;font-weight:900;color:var(--text);margin:2px 0;">+2.8</div>
+                <div id="eloDrawNew" style="font-size:11px;color:var(--text-dim);">1503</div>
+              </div>
+              <div style="padding:11px 8px;border-radius:11px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.35);">
+                <div style="font-size:10.5px;color:#fca5a5;font-weight:800;">LOSS (0)</div>
+                <div id="eloLossDelta" style="font-size:18px;font-weight:900;color:#f87171;margin:2px 0;">-7.2</div>
+                <div id="eloLossNew" style="font-size:11px;color:var(--text-dim);">1493</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cb-card">
+            <h3 style="margin:0 0 4px;font-size:16px;font-weight:900;">🏆 Tournament Performance Rating</h3>
+            <p style="margin:0 0 14px;font-size:12.5px;color:var(--text-dim);">Estimate your TPR from average opponent rating and W/D/L.</p>
+            <label style="font-size:11.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px;margin-bottom:10px;">Average Opponent Rating
+              <input id="tprAvgInp" type="number" min="100" max="3500" value="1650" class="tc-select" style="font-size:14px;font-weight:800;" />
+            </label>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
+              <label style="font-size:11.5px;color:#86efac;display:flex;flex-direction:column;gap:4px;">Wins
+                <input id="tprW" type="number" min="0" max="99" value="4" class="tc-select" style="font-size:14px;font-weight:800;" />
+              </label>
+              <label style="font-size:11.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px;">Draws
+                <input id="tprD" type="number" min="0" max="99" value="2" class="tc-select" style="font-size:14px;font-weight:800;" />
+              </label>
+              <label style="font-size:11.5px;color:#fca5a5;display:flex;flex-direction:column;gap:4px;">Losses
+                <input id="tprL" type="number" min="0" max="99" value="1" class="tc-select" style="font-size:14px;font-weight:800;" />
+              </label>
+            </div>
+            <div style="padding:16px;border-radius:12px;background:var(--panel-2);border:1px solid rgba(129,182,76,0.35);text-align:center;">
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:var(--text-dim);text-transform:uppercase;">Performance Rating</div>
+              <div id="tprResult" style="font-size:34px;font-weight:900;color:#86efac;margin:4px 0;">1816</div>
+              <div id="tprSub" style="font-size:12px;color:var(--text-dim);">5.0 / 7 games (71.4%)</div>
             </div>
           </div>
         </div>
@@ -3105,7 +3178,7 @@
 <script src="openings.js"></script>
 <script src="games.js"></script>
 <script src="scanner.js?v=7.3.25"></script>
-<script src="app.js?v=7.3.24"></script>
+<script src="app.js?v=7.3.27"></script>
 <div class="pc-timelock-overlay" id="pcTimeLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Daily Play-Time Limit Reached">
   <div class="pc-timelock-card">
     <div style="font-size:40px;margin-bottom:8px;">⏰</div>
