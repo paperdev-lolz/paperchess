@@ -11327,10 +11327,21 @@
       if (initialized) renderMistakeList();
       return added;
     }
+    function classifyMistakeMotif(m) {
+      if (m.motif) return m.motif;
+      const best = String(m.bestSan || m.best || "");
+      const played = String(m.played || "");
+      if (/#/.test(best) || (m.lossCp >= 800 && /\+/.test(best))) return "mate";
+      if (/^N.*\+/.test(best) || /\bfork\b/i.test(m.note || "")) return "fork";
+      if (/^[BRQ]/.test(best) && (/\+/.test(best) || /\bpin|skewer\b/i.test(m.note || ""))) return "pin";
+      if (/x/.test(best) || (m.lossCp >= 280 && !/#/.test(played))) return "hanging";
+      return "general";
+    }
     function getFilteredMistakes() {
       return mistakes.filter(m => {
         if (msFilter === "all") return true;
         if (msFilter === "unsolved") return !m.solved;
+        if (msFilter.startsWith("motif:")) return classifyMistakeMotif(m) === msFilter.slice(6);
         return m.cls === msFilter;
       });
     }
@@ -11344,7 +11355,14 @@
       if (statsEl) statsEl.textContent = `${solved} / ${mistakes.length} fixed`;
       if (pctEl) pctEl.textContent = `${pct}%`;
       if (barEl) barEl.style.width = `${pct}%`;
-      document.querySelectorAll("#msFilterPills [data-msfilt]").forEach(b => b.classList.toggle("active", b.dataset.msfilt === msFilter));
+      const counts = { mate: 0, fork: 0, pin: 0, hanging: 0 };
+      mistakes.forEach(m => { const k = classifyMistakeMotif(m); if (counts[k] !== undefined) counts[k]++; });
+      const setIn = (id, lbl) => { const e = document.getElementById(id); if (e) e.textContent = lbl; };
+      setIn("msInMate", `♛ Mates (${counts.mate})`);
+      setIn("msInFork", `🐴 Forks (${counts.fork})`);
+      setIn("msInPin",  `📌 Pins (${counts.pin})`);
+      setIn("msInHang", `💥 Hanging (${counts.hanging})`);
+      document.querySelectorAll("#msFilterPills [data-msfilt], #msInsightPills [data-msfilt]").forEach(b => b.classList.toggle("active", b.dataset.msfilt === msFilter));
       if (!box) return;
       const list = getFilteredMistakes();
       if (!list.length) {
@@ -11978,8 +11996,13 @@
         }
       });
 
-      document.querySelectorAll("#msFilterPills [data-msfilt]").forEach(btn => {
-        btn.addEventListener("click", () => { msFilter = btn.dataset.msfilt; renderMistakeList(); });
+      document.querySelectorAll("#msFilterPills [data-msfilt], #msInsightPills [data-msfilt]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          msFilter = (msFilter === btn.dataset.msfilt && btn.dataset.msfilt.startsWith("motif:")) ? "all" : btn.dataset.msfilt;
+          renderMistakeList();
+          const list = getFilteredMistakes();
+          if (list.length) startMistakeDrill(list.find(x => !x.solved) || list[0]);
+        });
       });
       document.getElementById("btnMsImport")?.addEventListener("click", () => {
         if (!game) { coachSpeak("Analyse a game first in the <b>Analyse</b> tab!"); return; }
