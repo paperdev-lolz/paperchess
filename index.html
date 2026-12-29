@@ -1653,12 +1653,11 @@
       <div class="news-hero">
         <div>
           <h2 style="margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em;">👥 Community</h2>
-          <p style="margin:0;font-size:13px;color:var(--text-dim);">Clans, Arena &amp; Swiss Tournaments, and Bot vs Bot arenas &amp; brackets.</p>
+          <p style="margin:0;font-size:13px;color:var(--text-dim);">Clans and Arena &amp; Swiss Tournaments.</p>
         </div>
         <div class="pz-theme-pills" id="commSubTabs">
           <button type="button" class="pz-chip active" data-commtab="clans">🛡️ Clans</button>
           <button type="button" class="pz-chip" data-commtab="tournaments">🏆 Tournaments</button>
-          <button type="button" class="pz-chip" data-commtab="bvb">🤖 Bot vs Bot</button>
         </div>
       </div>
 
@@ -1711,87 +1710,6 @@
           </div>
         </div>
         <div class="cb-card" id="trnLobbyCard" style="display:none;margin-top:12px;"></div>
-      </div>
-
-      <!-- 3. BOT VS BOT (+ BRACKET MODE!) -->
-      <div class="comm-pane" id="commPane-bvb" style="display:none;">
-        <div class="cb-card" style="margin-bottom:12px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="utag green" id="bvbCoinsBadge">🪙 100 PaperCoins</span>
-              <span class="utag" id="bvbStreakBadge">Streak: 0</span>
-            </div>
-            <div class="pz-theme-pills" id="bvbModeTabs">
-              <button type="button" class="pz-chip active" data-bvbmode="match">⚔ 1v1 Match</button>
-              <button type="button" class="pz-chip" data-bvbmode="bracket">🏆 Bracket Mode</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="bvbMatchPane">
-          <div class="mg-grid">
-            <div class="mg-board-col" style="display:flex;gap:8px;align-items:stretch;">
-              <div class="eval-bar" id="bvbEvalBar" style="height:auto;min-height:280px;" aria-label="Bot vs Bot eval bar">
-                <div class="eval-fill-white" id="bvbEvalFill" style="height:50%"></div>
-                <div class="eval-label bot" id="bvbEvalLbl">0.0</div>
-              </div>
-              <div class="mg-board-wrap" style="flex:1;">
-                <div class="home-mini-board lg cb-board" id="bvbBoard" aria-label="Bot vs Bot board"></div>
-              </div>
-            </div>
-            <div class="mg-side-col">
-              <div class="cb-card mg-target-card">
-                <div class="mg-kicker">BOT VS BOT ARENA</div>
-                <div style="display:grid;gap:8px;width:100%;">
-                  <label style="font-size:11.5px;color:var(--text-dim);">White Bot
-                    <select id="bvbWhiteSel" style="width:100%;margin-top:3px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;"></select>
-                  </label>
-                  <label style="font-size:11.5px;color:var(--text-dim);">Black Bot
-                    <select id="bvbBlackSel" style="width:100%;margin-top:3px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;"></select>
-                  </label>
-                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-dim);">
-                    <span>Speed: <strong id="bvbSpeedLbl">0.8s</strong></span>
-                    <input type="range" id="bvbSpeedSlider" min="0.2" max="3.0" step="0.1" value="0.8" style="width:130px;accent-color:#4ade80;" />
-                  </div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-dim);">
-                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="bvbEvalChk" checked /> Eval Bar</label>
-                    <select id="bvbPredictSel" style="padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:11.5px;">
-                      <option value="">Predict Winner (Off)</option>
-                      <option value="w">Pick White (+20 🪙)</option>
-                      <option value="b">Pick Black (+20 🪙)</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="mg-opt-row">
-                  <button type="button" class="btn accent" id="bvbStartBtn" style="flex:1;">▶ Start</button>
-                  <button type="button" class="btn" id="bvbPauseBtn">⏸ Pause</button>
-                  <button type="button" class="btn" id="bvbStepBtn">⏭ Step</button>
-                  <button type="button" class="btn" id="bvbResetBtn">↻ Reset</button>
-                </div>
-                <div class="mg-feedback" id="bvbStatus">Pick any 2 bots and press Start!</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="bvbBracketPane" style="display:none;">
-          <div class="cb-card" style="margin-bottom:12px;">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <select id="bvbBrkSize" style="padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;">
-                <option value="4">4-Bot Knockout</option>
-                <option value="8" selected>8-Bot Knockout</option>
-                <option value="16">16-Bot Knockout</option>
-              </select>
-              <button type="button" class="btn" id="bvbBrkRandBtn">🎲 Randomise Seeds</button>
-              <select id="bvbBrkPickSel" style="padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;">
-                <option value="">Pick Champion (+100 🪙)</option>
-              </select>
-              <button type="button" class="btn accent" id="bvbBrkRunBtn">▶ Run Bracket</button>
-            </div>
-            <div id="bvbBrkMsg" style="margin-top:8px;font-size:12px;color:var(--text-dim);">Generate a bracket and run a single-elimination knockout!</div>
-          </div>
-          <div class="bvb-bracket-tree" id="bvbBracketTree"></div>
-        </div>
       </div>
     </div>
   </section>
