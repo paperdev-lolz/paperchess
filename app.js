@@ -5762,7 +5762,7 @@
       const canDrop = !gameOver && (playMode === "pass" || side === userColor || !!varRoomCode);
       const total = order.reduce((s, k) => s + (pk[k] || 0), 0);
       const hint = zhDropPiece
-        ? `<span style="font-size:11px;color:#d8b4fe;margin-left:auto;font-weight:700;">Tap any purple dot to drop!</span>`
+        ? `<span style="font-size:11px;color:#d8b4fe;margin-left:auto;font-weight:700;">Drag or tap any purple dot to drop!</span>`
         : (total === 0 ? `<span style="font-size:11px;color:var(--text-muted);margin-left:auto;">Capture pieces to drop them!</span>` : "");
       bar.innerHTML = `<span style="font-size:11px;color:#d8b4fe;font-weight:800;margin-right:4px;">🌀 ${side === "w" ? "White" : "Black"} Pocket:</span>` +
         order.map(k => {
@@ -5771,13 +5771,70 @@
           return `<button type="button" class="zh-chip${act}" data-zhdrop="${k}" ${(!canDrop || cnt <= 0) ? "disabled" : ""}>${GLYPH[k]} ${cnt}</button>`;
         }).join("") + hint;
       bar.querySelectorAll("[data-zhdrop]").forEach(btn => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("pointerdown", ev => {
+          if (ev.button !== 0 || btn.disabled) return;
           const k = btn.dataset.zhdrop;
-          zhDropPiece = zhDropPiece === k ? null : k;
+          if ((pk[k] || 0) <= 0 || !canDrop) return;
+          ev.preventDefault();
+          const startX = ev.clientX, startY = ev.clientY;
+          let moved = false;
+          const wasActive = zhDropPiece === k;
+          zhDropPiece = k;
           selectedSq = null;
           legalForSelected = [];
-          renderZhPocket();
           renderBoard();
+
+          const rect = wrapEl?.getBoundingClientRect();
+          const sqSize = rect ? Math.max(36, rect.width / 8) : 52;
+          const ghost = document.createElement("div");
+          ghost.className = "zh-drag-ghost";
+          ghost.style.width = `${sqSize}px`;
+          ghost.style.height = `${sqSize}px`;
+          ghost.style.left = `${ev.clientX - sqSize / 2}px`;
+          ghost.style.top = `${ev.clientY - sqSize / 2}px`;
+          ghost.innerHTML = pieceSvg(side === "w" ? k.toUpperCase() : k);
+          ghost.style.display = "none";
+          document.body.appendChild(ghost);
+
+          const onMove = me => {
+            if (!moved && Math.hypot(me.clientX - startX, me.clientY - startY) > 5) {
+              moved = true;
+              ghost.style.display = "block";
+            }
+            if (moved) {
+              ghost.style.left = `${me.clientX - sqSize / 2}px`;
+              ghost.style.top = `${me.clientY - sqSize / 2}px`;
+            }
+          };
+          const cleanup = () => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            ghost.remove();
+          };
+          const onUp = ue => {
+            cleanup();
+            if (moved && wrapEl) {
+              const r = wrapEl.getBoundingClientRect();
+              const vc = Math.floor((ue.clientX - r.left) / (r.width / 8));
+              const vr = Math.floor((ue.clientY - r.top) / (r.height / 8));
+              if (vr >= 0 && vr < 8 && vc >= 0 && vc < 8) {
+                const [tr, tc] = visToRC(vr, vc);
+                if (commitZhDrop(k, tr, tc)) return;
+              }
+              zhDropPiece = null;
+              renderZhPocket();
+              renderBoard();
+            } else {
+              // Pure click/tap toggles pocket selection cleanly
+              zhDropPiece = wasActive ? null : k;
+              renderZhPocket();
+              renderBoard();
+            }
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
         });
       });
     }
