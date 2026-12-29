@@ -946,7 +946,7 @@ async function handleApi(req, res, pathname) {
       if (!me) return sendJson(res, 401, { error: "Sign in to create a clan." });
       const existingMem = db.prepare("SELECT clan_id FROM clan_members WHERE user_id = ?").get(me.id);
       if (existingMem) return sendJson(res, 400, { error: "Leave your current clan first." });
-      const body = await readBody(req);
+      const body = await readJson(req);
       const name = censorText(String(body.name || "").trim()).slice(0, 32);
       const tag = String(body.tag || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
       const description = censorText(String(body.description || "").trim()).slice(0, 200);
@@ -990,7 +990,7 @@ async function handleApi(req, res, pathname) {
 
       const me = getSessionUser(req);
       if (!me) return sendJson(res, 401, { error: "Sign in first." });
-      const body = await readBody(req);
+      const body = await readJson(req);
 
       if (req.method === "POST" && action === "join") {
         const already = db.prepare("SELECT clan_id FROM clan_members WHERE user_id = ?").get(me.id);
@@ -1073,7 +1073,7 @@ async function handleApi(req, res, pathname) {
     if (req.method === "POST" && pathname === "/api/tournaments") {
       const me = getSessionUser(req);
       if (!me) return sendJson(res, 401, { error: "Sign in to create a tournament." });
-      const body = await readBody(req);
+      const body = await readJson(req);
       const name = censorText(String(body.name || "").trim()).slice(0, 48);
       if (name.length < 3) return sendJson(res, 400, { error: "Tournament name too short." });
       const mode = body.mode === "swiss" ? "swiss" : "arena";
@@ -1169,7 +1169,7 @@ async function handleApi(req, res, pathname) {
       if (!room) return sendJson(res, 404, { error: "Checkers room not found." });
       if (req.method === "GET" && !action) return sendJson(res, 200, room);
       if (req.method === "POST" && action === "move") {
-        const body = await readBody(req);
+        const body = await readJson(req);
         if (Array.isArray(body.board) && body.board.length === 8) {
           room.board = body.board;
           room.turn = body.turn === "b" ? "b" : "r";
@@ -1190,7 +1190,7 @@ async function handleApi(req, res, pathname) {
     if (req.method === "POST" && pathname === "/api/streak") {
       const me = getSessionUser(req);
       if (!me) return sendJson(res, 401, { error: "Not logged in." });
-      const body = await readBody(req);
+      const body = await readJson(req);
       const count = Math.max(0, Math.min(9999, Number(body.streak_count) || 0));
       const last = String(body.last_active_date || "").slice(0, 10);
       const rtime = /^\d{2}:\d{2}$/.test(String(body.reminder_time || "")) ? body.reminder_time : "18:00";
