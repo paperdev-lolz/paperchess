@@ -3844,8 +3844,20 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v7.3.13";
+  const NEWS_VER = "v7.3.23";
   const NEWS_ENTRIES = [
+    {
+      ver: "v7.3.23",
+      date: "Dec 29, 2026",
+      kind: "feature",
+      title: "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!",
+      items: [
+        "<strong>🪲 Bughouse (2v2 Dual-Board Crazyhouse):</strong> Play side-by-side with a live Partner Bot feeding captured pieces straight into your pocket, complete with quick partner callout buttons (<em>Give N!</em>, <em>Give Q!</em>, <em>Hold!</em>, <em>Mate soon!</em>). First mate on either board wins for the team!",
+        "<strong>🟥🟦🟨🟩 4-Player Chess (14×14 Cross Board):</strong> Full 160-square cross board with clockwise turns (Red → Blue → Yellow → Green), Free-For-All scoring (+1/+3/+5/+9, <strong>+20 King KO</strong>), greyed-out eliminated armies, and live Human/Bot seat toggles!",
+        "<strong>🎲 5 Variants + Online Rooms:</strong> <strong>King of the Hill</strong>, <strong>Three-Check</strong>, <strong>Atomic</strong> (3×3 blast), <strong>Crazyhouse</strong> (full drag-and-drop ghost piece + <code>@e4</code> PGN analysis support!), and <strong>Antichess</strong> (mandatory captures, lose to win) — playable vs Bots, Local, and shareable Online Rooms!",
+        "<strong>💬 Turso-Synced Forums &amp; UI Polish:</strong> Added persistent <strong>Community → Forums</strong> (categories, upvotes, replies, search, sort, pin/delete), modernised <strong>Chess / Community / News</strong> cards &amp; heroes, fixed clipped Notifications popover, and matched Challenge/Global toasts &amp; dropdowns to your warm espresso theme."
+      ]
+    },
     {
       ver: "v7.3.13",
       date: "Dec 29, 2026",
@@ -8920,6 +8932,17 @@
       document.getElementById("passAutoFlip").addEventListener("change", e => {
         autoFlipPass = e.target.checked;
         if (playMode === "pass" && autoFlipPass) { flipped = state.turn === "b"; updateCoords(); renderBotHeaders(); renderBoard(); }
+      });
+
+      document.querySelectorAll("[data-quickcomm]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.quickcomm;
+          switchView("community");
+          document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === `commPane-${id}` ? "block" : "none");
+          document.querySelectorAll("#commSubTabs [data-commtab]").forEach(b => b.classList.toggle("active", b.dataset.commtab === "variants"));
+          if (id === "bughouse") BughouseApp.open();
+          if (id === "4p") FourPlayerApp.open();
+        });
       });
 
       document.querySelectorAll("[data-botvar]").forEach(btn => {
