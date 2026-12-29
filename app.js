@@ -617,6 +617,26 @@
           const [tr, tc] = sqToRC(tok.slice(2, 4));
           const pr = tok[4]?.toLowerCase();
           found = legal.find(m => m.fr===fr && m.fc===fc && m.tr===tr && m.tc===tc && (!pr || m.promo===pr));
+        } else {
+          // Crazyhouse drop notation (e.g. @e4, P@e4, N@f3+, Q@h7#)
+          const dropM = tok.match(/^([PNBRQ])?@([a-h][1-8])$/i);
+          if (dropM) {
+            const pType = (dropM[1] || "P").toLowerCase();
+            const [tr, tc] = sqToRC(dropM[2]);
+            if (!state.board[tr][tc]) {
+              const pChar = state.turn === "w" ? pType.toUpperCase() : pType;
+              const next = cloneState(state);
+              next.board[tr][tc] = pChar;
+              next.turn = opp(state.turn);
+              next.ep = null;
+              next.halfmove = pType === "p" ? 0 : next.halfmove + 1;
+              if (state.turn === "b") next.fullmove++;
+              const dropSan = `${pType === "p" ? "" : pType.toUpperCase()}@${FILES[tc]}${8 - tr}${rawTok.endsWith("#") ? "#" : rawTok.endsWith("+") ? "+" : ""}`;
+              moves.push({ fr: tr, fc: tc, tr, tc, piece: pChar, isDrop: true, san: dropSan, color: state.turn, nextState: next, prevState: state });
+              state = next;
+              continue;
+            }
+          }
         }
       }
 
