@@ -7135,10 +7135,11 @@
 
     function onPiecePointerDown(ev, r, c, el) {
       if (window.__pcMobileArrows) {
+        ev.stopPropagation();
         const sx = ev.clientX, sy = ev.clientY;
         const onTapUp = ue => {
           window.removeEventListener("pointerup", onTapUp);
-          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 10) onSquareClick(r, c);
+          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 12) onSquareClick(r, c);
         };
         window.addEventListener("pointerup", onTapUp);
         return;
@@ -8843,7 +8844,7 @@
       e.preventDefault();
       drag = { fr: rc[0], fc: rc[1], tr: rc[0], tc: rc[1], color: getAnnotColor(e), mobile: false };
       render();
-    });
+    }, true);
 
     window.addEventListener("pointermove", e => {
       if (!drag) return;
@@ -9606,10 +9607,11 @@
 
     function onPiecePointerDown(ev, r, c, el) {
       if (window.__pcMobileArrows) {
+        ev.stopPropagation();
         const sx = ev.clientX, sy = ev.clientY;
         const onTapUp = ue => {
           window.removeEventListener("pointerup", onTapUp);
-          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 10) onSquareClick(r, c);
+          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 12) onSquareClick(r, c);
         };
         window.addEventListener("pointerup", onTapUp);
         return;
@@ -11325,10 +11327,11 @@
 
     function onPiecePointerDown(ev, r, c, el) {
       if (window.__pcMobileArrows) {
+        ev.stopPropagation();
         const sx = ev.clientX, sy = ev.clientY;
         const onTapUp = ue => {
           window.removeEventListener("pointerup", onTapUp);
-          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 10) onSquareClick(r, c);
+          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 12) onSquareClick(r, c);
         };
         window.addEventListener("pointerup", onTapUp);
         return;
