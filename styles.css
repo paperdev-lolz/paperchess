@@ -2058,6 +2058,73 @@
   .cv-card { display: flex; flex-direction: column; gap: 8px; }
   .cv-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
   .cv-actions .btn { flex: 1; min-width: 82px; padding: 7px 10px; font-size: 12px; }
+
+  /* ── Community Forums ── */
+  .fm-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .fm-tools-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fm-list { display: flex; flex-direction: column; gap: 10px; }
+  .fm-card {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 15px 18px; border-radius: 14px;
+    background: var(--panel); border: 1px solid var(--border);
+    cursor: pointer; transition: border-color 0.14s, transform 0.14s, background 0.14s;
+  }
+  .fm-card:hover { border-color: rgba(129, 182, 76, 0.5); transform: translateY(-1px); background: rgba(255,255,255,0.025); }
+  .fm-vote {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 44px; padding: 7px 6px; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--text-dim); font-size: 12px; font-weight: 800; cursor: pointer;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
+  }
+  .fm-vote:hover { border-color: var(--green-bright); color: var(--text); }
+  .fm-vote.voted { border-color: var(--green-bright); background: rgba(129, 182, 76, 0.16); color: #a3e635; }
+  .fm-main { flex: 1; min-width: 0; }
+  .fm-title { font-size: 15.5px; font-weight: 800; color: var(--text); margin: 0 0 4px; line-height: 1.3; }
+  .fm-excerpt { font-size: 12.5px; color: var(--text-dim); line-height: 1.45; margin: 0 0 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .fm-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-muted); }
+  .fm-cat { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(255,255,255,0.07); color: var(--text-dim); }
+  .fm-cat.strategy { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+  .fm-cat.openings { background: rgba(245,158,11,0.16); color: #fcd34d; }
+  .fm-cat.variants { background: rgba(168,85,247,0.16); color: #d8b4fe; }
+  .fm-cat.showcase { background: rgba(236,72,153,0.16); color: #f9a8d4; }
+  .fm-cat.feedback { background: rgba(74,222,128,0.16); color: #86efac; }
+  .fm-reply { padding: 12px 15px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); margin-top: 9px; }
+
+  /* ── Modern Polish: Chess, Community & News ── */
+  #view-community .news-hero,
+  #view-news .news-hero,
+  #view-chess .news-hero {
+    background: radial-gradient(circle at 12% 0%, rgba(129, 182, 76, 0.13), transparent 55%), var(--panel) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 18px !important;
+    padding: 22px 24px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  }
+  #view-community .cb-card,
+  #view-chess .cb-card {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  #view-community .cv-card:hover,
+  #view-chess .cb-card:hover {
+    border-color: rgba(129, 182, 76, 0.35);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  }
+  #view-news .news-card,
+  #view-news .changelog-card {
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0)), var(--panel);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+  #commSubTabs .pz-chip,
+  #newsPageTabs .pz-chip {
+    border-radius: 10px;
+    font-weight: 700;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
   .title-pill.gm  { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
   .title-pill.sgm { background: rgba(27, 172, 166, 0.2); color: #5eead4; border-color: rgba(27, 172, 166, 0.5); }
   .title-pill.pm  { background: linear-gradient(135deg, rgba(168,85,247,0.32), rgba(34,197,94,0.28)); color: #fff; border-color: rgba(192, 132, 252, 0.7); box-shadow: 0 0 10px rgba(168,85,247,0.35); }

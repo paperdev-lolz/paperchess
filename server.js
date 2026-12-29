@@ -444,6 +444,35 @@ db.exec(`
       reminder_time TEXT NOT NULL DEFAULT '18:00',
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS forum_posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      category TEXT NOT NULL DEFAULT 'general',
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      pinned INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS forum_replies (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS forum_votes (
+      post_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      PRIMARY KEY (post_id, user_id),
+      FOREIGN KEY (post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
 }
 
@@ -1227,6 +1256,111 @@ async function handleApi(req, res, pathname) {
           room.updatedAt = Date.now();
         }
         return sendJson(res, 200, room);
+      }
+    }
+
+    /* ───── Community — Forums (Turso-Synced!) ───── */
+    if (req.method === "GET" && pathname === "/api/forums") {
+      const me = getSessionUser(req);
+      const u = new URL(req.url, "http://localhost");
+      const cat = String(u.searchParams.get("category") || "").toLowerCase();
+      const sort = u.searchParams.get("sort") === "top" ? "top" : "new";
+      const q = String(u.searchParams.get("q") || "").trim().toLowerCase();
+      const where = [];
+      const params = [];
+      if (cat && cat !== "all") { where.push("p.category = ?"); params.push(cat); }
+      if (q) { where.push("(LOWER(p.title) LIKE ? OR LOWER(p.body) LIKE ?)"); params.push(`%${q}%`, `%${q}%`); }
+      const orderBy = sort === "top" ? "p.pinned DESC, votes DESC, p.id DESC" : "p.pinned DESC, p.id DESC";
+      const sql = `
+        SELECT p.id, p.user_id, p.category, p.title, p.body, p.pinned, p.created_at,
+               u.username, u.avatar, u.tag, u.tag_color,
+               (SELECT COUNT(*) FROM forum_replies r WHERE r.post_id = p.id) AS replies,
+               (SELECT COUNT(*) FROM forum_votes v WHERE v.post_id = p.id) AS votes
+        FROM forum_posts p
+        JOIN users u ON u.id = p.user_id
+        ${where.length ? "WHERE " + where.join(" AND ") : ""}
+        ORDER BY ${orderBy}
+        LIMIT 80
+      `;
+      const rows = db.prepare(sql).all(...params);
+      let myVotes = new Set();
+      if (me) {
+        try { db.prepare("SELECT post_id FROM forum_votes WHERE user_id = ?").all(me.id).forEach(r => myVotes.add(r.post_id)); } catch {}
+      }
+      return sendJson(res, 200, {
+        posts: rows.map(r => ({
+          ...r,
+          voted: myVotes.has(r.id),
+          canDelete: !!me && (me.id === r.user_id || me.role === "owner" || me.role === "admin"),
+          canPin: !!me && (me.role === "owner" || me.role === "admin")
+        }))
+      });
+    }
+    if (req.method === "POST" && pathname === "/api/forums") {
+      const me = getSessionUser(req);
+      if (!me) return sendJson(res, 401, { error: "Sign in to post a thread." });
+      const body = await readJson(req);
+      const allowedCats = new Set(["general", "strategy", "openings", "variants", "showcase", "feedback"]);
+      const category = allowedCats.has(String(body.category || "").toLowerCase()) ? String(body.category).toLowerCase() : "general";
+      const title = censorText(String(body.title || "").trim()).slice(0, 120);
+      const content = censorText(String(body.body || "").trim()).slice(0, 2000);
+      if (title.length < 3) return sendJson(res, 400, { error: "Title must be at least 3 characters." });
+      if (content.length < 3) return sendJson(res, 400, { error: "Post body is too short." });
+      const info = db.prepare("INSERT INTO forum_posts (user_id, category, title, body) VALUES (?, ?, ?, ?)").run(me.id, category, title, content);
+      return sendJson(res, 201, { ok: true, id: Number(info.lastInsertRowid) });
+    }
+    const fmMatch = pathname.match(/^\/api\/forums\/(\d+)(?:\/(reply|vote|pin))?$/);
+    if (fmMatch) {
+      const postId = Number(fmMatch[1]);
+      const action = fmMatch[2] || "";
+      const post = db.prepare(`
+        SELECT p.*, u.username, u.avatar, u.tag, u.tag_color,
+               (SELECT COUNT(*) FROM forum_votes v WHERE v.post_id = p.id) AS votes
+        FROM forum_posts p JOIN users u ON u.id = p.user_id WHERE p.id = ?
+      `).get(postId);
+      if (!post) return sendJson(res, 404, { error: "Thread not found." });
+      const me = getSessionUser(req);
+      if (req.method === "GET" && !action) {
+        const replies = db.prepare(`
+          SELECT r.id, r.body, r.created_at, r.user_id, u.username, u.avatar, u.tag, u.tag_color
+          FROM forum_replies r JOIN users u ON u.id = r.user_id
+          WHERE r.post_id = ? ORDER BY r.id ASC LIMIT 200
+        `).all(postId);
+        const voted = me ? !!db.prepare("SELECT 1 FROM forum_votes WHERE post_id = ? AND user_id = ?").get(postId, me.id) : false;
+        return sendJson(res, 200, {
+          post: {
+            ...post, voted,
+            canDelete: !!me && (me.id === post.user_id || me.role === "owner" || me.role === "admin"),
+            canPin: !!me && (me.role === "owner" || me.role === "admin")
+          },
+          replies
+        });
+      }
+      if (!me) return sendJson(res, 401, { error: "Sign in first." });
+      if (req.method === "POST" && action === "reply") {
+        const body = await readJson(req);
+        const text = censorText(String(body.body || "").trim()).slice(0, 1200);
+        if (!text) return sendJson(res, 400, { error: "Reply cannot be empty." });
+        const info = db.prepare("INSERT INTO forum_replies (post_id, user_id, body) VALUES (?, ?, ?)").run(postId, me.id, text);
+        return sendJson(res, 201, { ok: true, id: Number(info.lastInsertRowid) });
+      }
+      if (req.method === "POST" && action === "vote") {
+        const has = db.prepare("SELECT 1 FROM forum_votes WHERE post_id = ? AND user_id = ?").get(postId, me.id);
+        if (has) db.prepare("DELETE FROM forum_votes WHERE post_id = ? AND user_id = ?").run(postId, me.id);
+        else db.prepare("INSERT INTO forum_votes (post_id, user_id) VALUES (?, ?)").run(postId, me.id);
+        const cnt = db.prepare("SELECT COUNT(*) AS c FROM forum_votes WHERE post_id = ?").get(postId).c;
+        return sendJson(res, 200, { ok: true, voted: !has, votes: cnt });
+      }
+      if (req.method === "POST" && action === "pin") {
+        if (me.role !== "owner" && me.role !== "admin") return sendJson(res, 403, { error: "Admins only." });
+        const nextPin = post.pinned ? 0 : 1;
+        db.prepare("UPDATE forum_posts SET pinned = ? WHERE id = ?").run(nextPin, postId);
+        return sendJson(res, 200, { ok: true, pinned: nextPin });
+      }
+      if (req.method === "DELETE" && !action) {
+        if (me.id !== post.user_id && me.role !== "owner" && me.role !== "admin") return sendJson(res, 403, { error: "Not allowed." });
+        db.prepare("DELETE FROM forum_posts WHERE id = ?").run(postId);
+        return sendJson(res, 200, { ok: true });
       }
     }
 

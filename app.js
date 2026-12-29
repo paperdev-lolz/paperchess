@@ -18699,7 +18699,7 @@
       });
     }
     function init() {
-      document.querySelectorAll("#settingsModal select, #chkBotSel, #trnModeSel, #trnTcSel").forEach(enhance);
+      document.querySelectorAll("#settingsModal select, #chkBotSel, #trnModeSel, #trnTcSel, #fmCatSel").forEach(enhance);
       document.addEventListener("click", closeAll);
       window.addEventListener("resize", closeAll);
       document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
@@ -19347,6 +19347,7 @@
           if (tab === "clans") loadClans();
           if (tab === "tournaments") loadTournaments();
           if (tab === "variants") { try { VariantsHubApp.render(); } catch {} }
+          if (tab === "forums") { try { ForumsApp.load(); } catch {} }
           if (tab === "gauntlet") { try { CatGauntletApp.render(); } catch {} }
           if (tab === "bvb") { saveCoins(); renderBvbBoard(); }
         });
@@ -19818,6 +19819,195 @@
     return { init, render };
   })();
 
+  /* ───── Community: Forums (Turso Cloud SQLite-backed) ───── */
+  const ForumsApp = (() => {
+    let curCat = "all";
+    let curSort = "new";
+    let curQ = "";
+    let debTimer = null;
+    const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const fmtDate = s => {
+      try { return new Date(String(s || "").replace(" ", "T") + (String(s || "").includes("Z") ? "" : "Z")).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+      catch { return ""; }
+    };
+    const showList = () => {
+      const l = document.getElementById("fmList");
+      const d = document.getElementById("fmDetail");
+      if (l) l.style.display = "flex";
+      if (d) { d.style.display = "none"; d.innerHTML = ""; }
+    };
+    async function load() {
+      const list = document.getElementById("fmList");
+      if (!list) return;
+      showList();
+      list.innerHTML = `<div class="cb-card" style="text-align:center;color:var(--text-dim);font-size:13px;">Loading discussions…</div>`;
+      try {
+        const params = new URLSearchParams();
+        if (curCat !== "all") params.set("category", curCat);
+        params.set("sort", curSort);
+        if (curQ) params.set("q", curQ);
+        const res = await fetch(`/api/forums?${params.toString()}`);
+        const data = await res.json();
+        const posts = Array.isArray(data.posts) ? data.posts : [];
+        if (!posts.length) {
+          list.innerHTML = `<div class="cb-card" style="text-align:center;color:var(--text-dim);padding:28px;">No threads yet — start the first discussion!</div>`;
+          return;
+        }
+        list.innerHTML = posts.map(p => `
+          <div class="fm-card" data-fmid="${p.id}">
+            <button type="button" class="fm-vote${p.voted ? " voted" : ""}" data-fmvote="${p.id}" title="Upvote">
+              <span>▲</span>
+              <span>${p.votes || 0}</span>
+            </button>
+            <div class="fm-main">
+              <div class="fm-title">${p.pinned ? "📌 " : ""}${esc(p.title)}</div>
+              <div class="fm-excerpt">${esc(p.body)}</div>
+              <div class="fm-meta">
+                <span class="fm-cat ${esc(p.category)}">${esc(p.category)}</span>
+                <span><strong>${esc(p.username)}</strong></span>
+                <span>💬 ${p.replies || 0} replies</span>
+                <span>${fmtDate(p.created_at)}</span>
+              </div>
+            </div>
+          </div>
+        `).join("");
+        list.querySelectorAll("[data-fmvote]").forEach(btn => {
+          btn.addEventListener("click", async e => {
+            e.stopPropagation();
+            const r = await fetch(`/api/forums/${btn.dataset.fmvote}/vote`, { method: "POST" });
+            const d = await r.json();
+            if (!r.ok) { if (typeof showGlobalToast === "function") showGlobalToast(d.error || "Sign in to upvote."); return; }
+            btn.classList.toggle("voted", !!d.voted);
+            btn.querySelector("span:last-child").textContent = String(d.votes ?? 0);
+          });
+        });
+        list.querySelectorAll("[data-fmid]").forEach(card => {
+          card.addEventListener("click", () => openThread(Number(card.dataset.fmid)));
+        });
+      } catch {
+        list.innerHTML = `<div class="cb-card" style="text-align:center;color:#fca5a5;">Could not load forums right now.</div>`;
+      }
+    }
+    async function openThread(id) {
+      const list = document.getElementById("fmList");
+      const detail = document.getElementById("fmDetail");
+      if (!detail || !list) return;
+      list.style.display = "none";
+      detail.style.display = "block";
+      detail.innerHTML = `<div class="cb-card" style="color:var(--text-dim);">Loading thread…</div>`;
+      try {
+        const res = await fetch(`/api/forums/${id}`);
+        const data = await res.json();
+        if (!res.ok || !data.post) { detail.innerHTML = `<div class="cb-card">Thread not found.</div>`; return; }
+        const p = data.post;
+        const replies = Array.isArray(data.replies) ? data.replies : [];
+        detail.innerHTML = `
+          <div class="cb-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <button type="button" class="btn" id="fmBackBtn">← Back to Forums</button>
+              <div style="display:flex;gap:6px;">
+                ${p.canPin ? `<button type="button" class="btn" id="fmPinBtn">${p.pinned ? "Unpin" : "📌 Pin"}</button>` : ""}
+                ${p.canDelete ? `<button type="button" class="btn" id="fmDelBtn" style="color:#fca5a5;">Delete</button>` : ""}
+              </div>
+            </div>
+            <div style="display:flex;gap:14px;align-items:flex-start;">
+              <button type="button" class="fm-vote${p.voted ? " voted" : ""}" id="fmDetVote"><span>▲</span><span>${p.votes || 0}</span></button>
+              <div style="flex:1;min-width:0;">
+                <div class="fm-meta" style="margin-bottom:6px;">
+                  <span class="fm-cat ${esc(p.category)}">${esc(p.category)}</span>
+                  <span><strong>${esc(p.username)}</strong></span>
+                  <span>${fmtDate(p.created_at)}</span>
+                </div>
+                <h3 style="margin:0 0 10px;font-size:20px;font-weight:900;">${p.pinned ? "📌 " : ""}${esc(p.title)}</h3>
+                <div style="font-size:13.5px;line-height:1.6;white-space:pre-wrap;color:var(--text);">${esc(p.body)}</div>
+              </div>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:18px 0 14px;" />
+            <h4 style="margin:0 0 8px;font-size:13.5px;font-weight:800;">💬 ${replies.length} Repl${replies.length === 1 ? "y" : "ies"}</h4>
+            <div id="fmRepliesBox">
+              ${replies.map(r => `
+                <div class="fm-reply">
+                  <div class="fm-meta" style="margin-bottom:4px;"><strong>${esc(r.username)}</strong><span>${fmtDate(r.created_at)}</span></div>
+                  <div style="font-size:13px;line-height:1.5;white-space:pre-wrap;">${esc(r.body)}</div>
+                </div>
+              `).join("") || `<div style="font-size:12.5px;color:var(--text-muted);margin:6px 0 12px;">No replies yet. Be the first!</div>`}
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;align-items:flex-end;">
+              <textarea id="fmReplyInp" rows="2" maxlength="1200" placeholder="Write a reply…" style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:13px;resize:vertical;"></textarea>
+              <button type="button" class="btn accent" id="fmReplySendBtn">Reply</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("fmBackBtn")?.addEventListener("click", load);
+        document.getElementById("fmDetVote")?.addEventListener("click", async e => {
+          const btn = e.currentTarget;
+          const r = await fetch(`/api/forums/${id}/vote`, { method: "POST" });
+          const d = await r.json();
+          if (!r.ok) { if (typeof showGlobalToast === "function") showGlobalToast(d.error || "Sign in to upvote."); return; }
+          btn.classList.toggle("voted", !!d.voted);
+          btn.querySelector("span:last-child").textContent = String(d.votes ?? 0);
+        });
+        document.getElementById("fmPinBtn")?.addEventListener("click", async () => {
+          await fetch(`/api/forums/${id}/pin`, { method: "POST" });
+          openThread(id);
+        });
+        document.getElementById("fmDelBtn")?.addEventListener("click", async () => {
+          if (!confirm("Delete this thread permanently?")) return;
+          const r = await fetch(`/api/forums/${id}`, { method: "DELETE" });
+          if (r.ok) load();
+        });
+        document.getElementById("fmReplySendBtn")?.addEventListener("click", async () => {
+          const txt = document.getElementById("fmReplyInp")?.value || "";
+          const r = await fetch(`/api/forums/${id}/reply`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: txt }) });
+          const d = await r.json();
+          if (!r.ok) { if (typeof showGlobalToast === "function") showGlobalToast(d.error || "Sign in to reply."); return; }
+          openThread(id);
+        });
+      } catch {
+        detail.innerHTML = `<div class="cb-card">Could not load thread.</div>`;
+      }
+    }
+    function init() {
+      document.querySelectorAll("#fmCatPills [data-fmcat]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          curCat = btn.dataset.fmcat;
+          document.querySelectorAll("#fmCatPills [data-fmcat]").forEach(b => b.classList.toggle("active", b === btn));
+          load();
+        });
+      });
+      document.getElementById("fmSortBtn")?.addEventListener("click", e => {
+        curSort = curSort === "new" ? "top" : "new";
+        e.currentTarget.textContent = curSort === "top" ? "▲ Top" : "🕒 New";
+        load();
+      });
+      document.getElementById("fmSearchInp")?.addEventListener("input", e => {
+        clearTimeout(debTimer);
+        debTimer = setTimeout(() => { curQ = e.target.value.trim(); load(); }, 140);
+      });
+      const comp = document.getElementById("fmComposer");
+      document.getElementById("fmNewToggleBtn")?.addEventListener("click", () => {
+        if (!comp) return;
+        comp.style.display = comp.style.display === "none" ? "block" : "none";
+      });
+      document.getElementById("fmCancelBtn")?.addEventListener("click", () => { if (comp) comp.style.display = "none"; });
+      document.getElementById("fmSubmitBtn")?.addEventListener("click", async () => {
+        const msg = document.getElementById("fmPostMsg");
+        const title = document.getElementById("fmTitleInp")?.value || "";
+        const body = document.getElementById("fmBodyInp")?.value || "";
+        const category = document.getElementById("fmCatSel")?.value || "general";
+        const r = await fetch("/api/forums", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, body, category }) });
+        const d = await r.json();
+        if (!r.ok) { if (msg) msg.textContent = d.error || "Sign in to post."; return; }
+        if (document.getElementById("fmTitleInp")) document.getElementById("fmTitleInp").value = "";
+        if (document.getElementById("fmBodyInp")) document.getElementById("fmBodyInp").value = "";
+        if (msg) msg.textContent = "";
+        if (comp) comp.style.display = "none";
+        openThread(d.id);
+      });
+    }
+    return { init, load };
+  })();
+
   /* ───── The Cat Gauntlet (7-Rung Boss Ladder up to Catmaster & Bezkitty) ───── */
   const CatGauntletApp = (() => {
     const KEY = "paperchess_cat_gauntlet_v1";
@@ -19955,6 +20145,7 @@
     try { Season7App.init(); } catch {}
     try { CheckersApp.init(); } catch {}
     try { VariantsHubApp.init(); } catch {}
+    try { ForumsApp.init(); } catch {}
     try { CatGauntletApp.init(); } catch {}
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");

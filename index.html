@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
-<link rel="stylesheet" href="styles.css?v=7.3.16" />
+<link rel="stylesheet" href="styles.css?v=7.3.17" />
 </head>
 <body>
 
@@ -1678,6 +1678,7 @@
           <button type="button" class="pz-chip" data-commtab="tournaments">🏆 Tournaments</button>
           <button type="button" class="pz-chip" data-commtab="checkers">⚫ Checkers</button>
           <button type="button" class="pz-chip" data-commtab="variants">🎲 Chess Variants</button>
+          <button type="button" class="pz-chip" data-commtab="forums">💬 Forums</button>
           <button type="button" class="pz-chip" data-commtab="gauntlet">🐾 Cat Gauntlet</button>
         </div>
       </div>
@@ -1816,6 +1817,52 @@
           <div id="varRoomStatus" style="margin-top:8px;font-size:12px;color:var(--text-dim);"></div>
         </div>
         <div class="cv-grid" id="varCardsGrid"></div>
+      </div>
+
+      <!-- 6. FORUMS -->
+      <div class="comm-pane" id="commPane-forums" style="display:none;">
+        <div class="cb-card fm-toolbar">
+          <div class="pz-theme-pills" id="fmCatPills">
+            <button type="button" class="pz-chip active" data-fmcat="all">All</button>
+            <button type="button" class="pz-chip" data-fmcat="general">General</button>
+            <button type="button" class="pz-chip" data-fmcat="strategy">Strategy</button>
+            <button type="button" class="pz-chip" data-fmcat="openings">Openings</button>
+            <button type="button" class="pz-chip" data-fmcat="variants">Variants</button>
+            <button type="button" class="pz-chip" data-fmcat="showcase">Showcase</button>
+            <button type="button" class="pz-chip" data-fmcat="feedback">Feedback</button>
+          </div>
+          <div class="fm-tools-right">
+            <input id="fmSearchInp" placeholder="Search threads…" style="padding:7px 11px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;min-width:160px;" />
+            <button type="button" class="btn" id="fmSortBtn" data-sort="new" style="padding:7px 11px;font-size:12px;">🕒 New</button>
+            <button type="button" class="btn accent" id="fmNewToggleBtn" style="padding:7px 13px;font-size:12px;">+ New Thread</button>
+          </div>
+        </div>
+
+        <div class="cb-card fm-composer" id="fmComposer" style="display:none;margin-bottom:14px;">
+          <h4 style="margin:0 0 10px;font-size:14.5px;font-weight:800;">Start a New Discussion</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="fmTitleInp" maxlength="120" placeholder="Thread title…" style="flex:1;min-width:200px;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:13px;" />
+            <select id="fmCatSel" style="padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;">
+              <option value="general">General</option>
+              <option value="strategy">Strategy</option>
+              <option value="openings">Openings</option>
+              <option value="variants">Variants</option>
+              <option value="showcase">Showcase</option>
+              <option value="feedback">Feedback</option>
+            </select>
+          </div>
+          <textarea id="fmBodyInp" rows="4" maxlength="2000" placeholder="Share a tactic, opening idea, game PGN, or feedback…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:13px;resize:vertical;"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;gap:10px;">
+            <span id="fmPostMsg" style="font-size:12px;color:var(--text-dim);"></span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn" id="fmCancelBtn">Cancel</button>
+              <button type="button" class="btn accent" id="fmSubmitBtn">Post Thread</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="fmList" class="fm-list"></div>
+        <div id="fmDetail" style="display:none;"></div>
       </div>
     </div>
   </section>
@@ -2990,7 +3037,7 @@
 <script src="openings.js"></script>
 <script src="games.js"></script>
 <script src="scanner.js"></script>
-<script src="app.js?v=7.3.16"></script>
+<script src="app.js?v=7.3.17"></script>
 <div class="pc-timelock-overlay" id="pcTimeLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Daily Play-Time Limit Reached">
   <div class="pc-timelock-card">
     <div style="font-size:40px;margin-bottom:8px;">⏰</div>
