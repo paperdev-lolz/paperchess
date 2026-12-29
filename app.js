@@ -3823,8 +3823,21 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v7.3.0";
+  const NEWS_VER = "v7.3.13";
   const NEWS_ENTRIES = [
+    {
+      ver: "v7.3.13",
+      date: "Dec 29, 2026",
+      kind: "feature",
+      title: "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!",
+      items: [
+        "<strong>🤖 67 Bots Total (64 Chess + 3 Checkers):</strong> Added <strong>4 new GMs</strong> — <em>Gene Tower</em> (<code>PH</code>, 2580), <em>Callum McRook</em> (<code>GB-SCT</code>, 2560), <em>Cian O'Castle</em> (<code>IE</code>, 2545), and <em>Bilal Shah</em> (<code>PK</code>, 2570) — plus <strong>4 new WGMs</strong> with pink <code>WGM</code> badges: <em>Laylo Nodir</em> (<code>UZ</code>, 2435), <em>Ju Moon</em> (<code>CN</code>, 2460), <em>Tanja Storm</em> (<code>IN</code>, 2410), and <em>Anna Frost</em> (<code>UA</code>, 2445). Updated OG/Twitter preview cards to <strong>67 Bots</strong>.",
+        "<strong>🐾 The Cat Gauntlet (Community):</strong> 7-rung sequential boss-rush ladder climbing from <em>Shrimp</em> → <em>Paper</em> → <em>Platinumman</em> → <em>Catman</em> → <em>PaperBot</em> → <em>Papermaster (The Catmaster, 4367)</em> → final boss <em>Bezkitty (5000)</em>, with saved progress and 1-click boss launches.",
+        "<strong>⚫ Checkers &amp; Custom Dropdowns:</strong> Added untimed <strong>Checkers</strong> inside Community (vs <em>Sprout</em>, <em>Pebble</em>, <em>Kingpin</em>, local friend, or online room codes) and upgraded all Community dropdowns to custom dark floating menus.",
+        "<strong>🌐 Localized Coach Move Speech (All 10 Locales):</strong> Coaches now speak chess notation in your active language — e.g. Uzbek <code>Qf6</code> → <em>“Farzin f6 ga”</em>, <code>Nxf7#</code> → <em>“Ot f7 ni oldi mot”</em>, and <code>O-O</code> → <em>“qisqa rokirovka”</em> (unless <em>Use English for Coach Lines</em> is enabled).",
+        "<strong>💎 Draw-Saving Brilliant (<code>!!</code>) &amp; Fixes:</strong> Sacrificing a piece from a lost position to force a <code>0.00</code> stalemate/draw now earns <strong>Brilliant (<code>!!</code>)</strong>. Also fixed the Clans/Tournaments/Checkers/Streak <code>readBody</code> → <code>readJson</code> API bug, aligned the bigger <code>720px</code> Play board &amp; strips, added pinned notes &amp; dark theme card fix, added the free Coach Review action bar (<code>→ Next</code> jumps to next Blunder/Best/Great/Brilliant/Tricky), fixed the Opponent Theme reveal overlay, and cleaned up British spellings."
+      ]
+    },
     {
       ver: "v7.3.0",
       date: "Dec 29, 2026",
