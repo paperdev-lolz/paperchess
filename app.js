@@ -8715,12 +8715,12 @@
       window.__pcLaunchBot = (botId) => {
         const target = BOT_ROSTER.find(b => b.id === botId);
         if (!target) return false;
-        switchView("play");
+        switchView("bots");
         playMode = "bots";
         selectedBot = target;
-        try { setPlayMode("bots"); } catch {}
-        try { updateBotHeader(); } catch {}
-        try { renderBotRoster(); } catch {}
+        try { document.querySelector('[data-playmode="bots"]')?.click(); } catch {}
+        try { renderRoster(); } catch {}
+        try { renderBotHeaders(); } catch {}
         const ok = startNewGame();
         if (ok !== false) document.querySelector('[data-botside="moves"]')?.click();
         return true;
