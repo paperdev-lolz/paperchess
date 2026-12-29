@@ -1180,6 +1180,56 @@ async function handleApi(req, res, pathname) {
       }
     }
 
+    /* ───── Chess Variants Online Rooms (KOTH · 3-Check · Atomic · Crazyhouse · Antichess) ───── */
+    if (!global.__varRooms) global.__varRooms = new Map();
+    if (req.method === "POST" && pathname === "/api/variants/create") {
+      const body = await readJson(req);
+      const allowed = new Set(["koth", "threecheck", "atomic", "crazyhouse", "antichess"]);
+      const variant = allowed.has(body.variant) ? body.variant : "atomic";
+      const code = mkCode(6);
+      const room = {
+        code, variant,
+        fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        turn: "w",
+        checks: { w: 0, b: 0 },
+        pockets: { w: { p:0, n:0, b:0, r:0, q:0 }, b: { p:0, n:0, b:0, r:0, q:0 } },
+        moves: [],
+        result: "*",
+        endLabel: "",
+        rev: 0,
+        updatedAt: Date.now()
+      };
+      global.__varRooms.set(code, room);
+      if (global.__varRooms.size > 200) {
+        const oldest = global.__varRooms.keys().next().value;
+        global.__varRooms.delete(oldest);
+      }
+      return sendJson(res, 201, { ok: true, ...room });
+    }
+    const varMatch = pathname.match(/^\/api\/variants\/([A-Za-z0-9]{4,10})(?:\/(move))?$/);
+    if (varMatch) {
+      const code = varMatch[1].toUpperCase();
+      const action = varMatch[2] || "";
+      const room = global.__varRooms.get(code);
+      if (!room) return sendJson(res, 404, { error: "Variant room not found." });
+      if (req.method === "GET" && !action) return sendJson(res, 200, room);
+      if (req.method === "POST" && action === "move") {
+        const body = await readJson(req);
+        if (typeof body.fen === "string" && body.fen.includes("/")) {
+          room.fen = body.fen;
+          room.turn = body.turn === "b" ? "b" : "w";
+          if (body.checks && typeof body.checks === "object") room.checks = body.checks;
+          if (body.pockets && typeof body.pockets === "object") room.pockets = body.pockets;
+          if (typeof body.san === "string") room.moves.push(body.san.slice(0, 16));
+          if (typeof body.result === "string") room.result = body.result.slice(0, 8);
+          if (typeof body.endLabel === "string") room.endLabel = body.endLabel.slice(0, 40);
+          room.rev++;
+          room.updatedAt = Date.now();
+        }
+        return sendJson(res, 200, room);
+      }
+    }
+
     /* ───── Season 7: Daily Streak Sync ───── */
     if (req.method === "GET" && pathname === "/api/streak") {
       const me = getSessionUser(req);

@@ -414,7 +414,7 @@
     return k ? isSquareAttacked(board, k[0], k[1], opp(col)) : false;
   }
 
-  function generateLegalMoves(state, onlyCaptures = false) {
+  function generateLegalMoves(state, onlyCaptures = false, ignoreCheck = false) {
     const moves = [];
     const { board, turn, castling, ep } = state;
     const dir = turn === "w" ? -1 : 1;
@@ -422,6 +422,7 @@
     const promoRank = turn === "w" ? 0 : 7;
 
     function tryPush(m) {
+      if (ignoreCheck) { moves.push(m); return; }
       const next = applyMoveFast(state, m);
       if (!inCheck(next.board, turn)) moves.push(m);
     }
@@ -5709,10 +5710,28 @@
     let passP2Name = "Black";
     const STANDARD_START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     let autoFlipPass = false;
-    let passVariant = "classic"; // "classic" | "chess960" | "custom" | "koth" | "threecheck" | "atomic"
+    let passVariant = "classic"; // "classic" | "chess960" | "custom" | "koth" | "threecheck" | "atomic" | "crazyhouse" | "antichess"
     let checksGiven = { w: 0, b: 0 };
+    let zhPockets = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+    let zhDropPiece = null;
+    let varRoomCode = null;
+    let varRoomRev = 0;
+    let varRoomPoll = null;
     const isHillSq = (r, c) => (r === 3 || r === 4) && (c === 3 || c === 4);
+    const countSidePieces = (board, col) => {
+      let n = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (board[r][c] && pieceColor(board[r][c]) === col) n++;
+      }
+      return n;
+    };
     function getPlayLegalMoves(st) {
+      if (passVariant === "antichess" && playMode !== "online") {
+        // Antichess: no check rules, kings may be captured, captures are mandatory!
+        const all = generateLegalMoves(st, false, true);
+        const caps = all.filter(m => m.captured || m.isEP);
+        return caps.length ? caps : all;
+      }
       const base = generateLegalMoves(st);
       if (passVariant !== "atomic") return base;
       // Atomic: kings can't capture, and self-explode (capture blast hitting own king) is illegal
@@ -5723,6 +5742,120 @@
         if (ownK && Math.abs(ownK[0] - m.tr) <= 1 && Math.abs(ownK[1] - m.tc) <= 1) return false;
         return true;
       });
+    }
+    function clonePockets() {
+      return { w: { ...zhPockets.w }, b: { ...zhPockets.b } };
+    }
+    function renderZhPocket() {
+      const bar = document.getElementById("zhPocketBar");
+      if (!bar) return;
+      if (playMode === "online" || passVariant !== "crazyhouse") {
+        bar.style.display = "none";
+        zhDropPiece = null;
+        return;
+      }
+      bar.style.display = "flex";
+      const side = state.turn;
+      const pk = zhPockets[side] || {};
+      const GLYPH = { q: side === "w" ? "♕" : "♛", r: side === "w" ? "♖" : "♜", b: side === "w" ? "♗" : "♝", n: side === "w" ? "♘" : "♞", p: side === "w" ? "♙" : "♟" };
+      const order = ["q", "r", "b", "n", "p"];
+      const canDrop = !gameOver && (playMode === "pass" || side === userColor || !!varRoomCode);
+      bar.innerHTML = `<span style="font-size:10.5px;color:var(--text-muted);font-weight:800;margin-right:2px;">${side === "w" ? "White" : "Black"} Pocket:</span>` +
+        order.map(k => {
+          const cnt = pk[k] || 0;
+          const act = zhDropPiece === k && cnt > 0 ? " active" : "";
+          return `<button type="button" class="zh-chip${act}" data-zhdrop="${k}" ${(!canDrop || cnt <= 0) ? "disabled" : ""}>${GLYPH[k]} ${cnt}</button>`;
+        }).join("");
+      bar.querySelectorAll("[data-zhdrop]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.zhdrop;
+          zhDropPiece = zhDropPiece === k ? null : k;
+          selectedSq = null;
+          legalForSelected = [];
+          renderZhPocket();
+          renderBoard();
+        });
+      });
+    }
+    function commitZhDrop(pieceType, r, c, fromRemote = false) {
+      if (gameOver || state.board[r][c]) return false;
+      if (pieceType === "p" && (r === 0 || r === 7)) return false;
+      const side = state.turn;
+      if (!fromRemote && (zhPockets[side][pieceType] || 0) <= 0) return false;
+      const pieceCh = side === "w" ? pieceType.toUpperCase() : pieceType;
+      const next = cloneState(state);
+      next.board[r][c] = pieceCh;
+      next.turn = opp(side);
+      next.ep = null;
+      next.halfmove = pieceType === "p" ? 0 : next.halfmove + 1;
+      if (side === "b") next.fullmove++;
+      if (!fromRemote && inCheck(next.board, side)) return false;
+      const prev = state;
+      const prevPockets = clonePockets();
+      if (!fromRemote) zhPockets[side][pieceType] = Math.max(0, (zhPockets[side][pieceType] || 0) - 1);
+      const rk = stateKey(next);
+      repMap.set(rk, (repMap.get(rk) || 0) + 1);
+      const san = `${pieceType === "p" ? "" : pieceType.toUpperCase()}@${FILES[c]}${8 - r}`;
+      history.push({ move: { fr: r, fc: c, tr: r, tc: c, piece: pieceCh, isDrop: true }, san, prevState: prev, nextState: next, color: side, repKey: rk, isDrop: true, dropType: pieceType, prevPockets });
+      state = next;
+      zhDropPiece = null;
+      selectedSq = null;
+      legalForSelected = [];
+      Sound.move();
+      const chk = inCheck(state.board, state.turn);
+      const nextLegal = getPlayLegalMoves(state);
+      if (nextLegal.length === 0) {
+        gameOver = true;
+        endResult = chk ? (side === "w" ? "1-0" : "0-1") : "1/2-1/2";
+        showBotEnding(chk ? { kind: "mate", winner: side, winLabel: "Mate", loseLabel: "Mated" } : { kind: "draw", reason: "Stalemate" }, false);
+      }
+      if (!fromRemote && varRoomCode) syncVarRoomMove(san, gameOver ? endResult : "*", gameOver ? "Game Over" : "");
+      updateVariantBadge();
+      renderZhPocket();
+      renderBotHeaders();
+      renderBoard();
+      if (!gameOver && playMode === "bots" && state.turn !== userColor) scheduleBotMove();
+      return true;
+    }
+    async function syncVarRoomMove(san, result = "*", endLabel = "") {
+      if (!varRoomCode) return;
+      try {
+        const res = await fetch(`/api/variants/${varRoomCode}/move`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fen: stateToFen(state), turn: state.turn, checks: checksGiven, pockets: zhPockets, san, result, endLabel })
+        });
+        const d = await res.json();
+        if (d && typeof d.rev === "number") varRoomRev = d.rev;
+      } catch {}
+    }
+    function stopVarRoomPoll() {
+      if (varRoomPoll) { clearInterval(varRoomPoll); varRoomPoll = null; }
+      varRoomCode = null;
+    }
+    function startVarRoomPoll(code) {
+      stopVarRoomPoll();
+      varRoomCode = code;
+      varRoomPoll = setInterval(async () => {
+        if (!varRoomCode) return;
+        try {
+          const res = await fetch(`/api/variants/${varRoomCode}`);
+          const d = await res.json();
+          if (!res.ok || !d || d.rev <= varRoomRev) return;
+          varRoomRev = d.rev;
+          state = fenToState(d.fen);
+          if (d.checks) checksGiven = d.checks;
+          if (d.pockets) zhPockets = d.pockets;
+          if (d.result && d.result !== "*") {
+            gameOver = true;
+            endResult = d.result;
+          }
+          updateVariantBadge();
+          renderZhPocket();
+          renderBotHeaders();
+          renderBoard();
+        } catch {}
+      }, 1500);
     }
     function applyAtomicBlast(st, move) {
       // Capture triggers 3x3 blast destroying capturing piece + all non-pawns in radius
@@ -5746,14 +5879,21 @@
         return;
       }
       el.style.display = "inline-flex";
+      const roomTxt = varRoomCode ? ` · Room ${varRoomCode}` : "";
       if (passVariant === "koth") {
-        el.textContent = "⛰️ King of the Hill";
+        el.textContent = `⛰️ King of the Hill${roomTxt}`;
       } else if (passVariant === "threecheck") {
         el.classList.add("threecheck");
-        el.textContent = `⚡ 3-Check · W ${checksGiven.w}/3 · B ${checksGiven.b}/3`;
+        el.textContent = `⚡ 3-Check · W ${checksGiven.w}/3 · B ${checksGiven.b}/3${roomTxt}`;
       } else if (passVariant === "atomic") {
         el.classList.add("atomic");
-        el.textContent = "💥 Atomic";
+        el.textContent = `💥 Atomic${roomTxt}`;
+      } else if (passVariant === "crazyhouse") {
+        el.classList.add("crazyhouse");
+        el.textContent = `🌀 Crazyhouse${roomTxt}`;
+      } else if (passVariant === "antichess") {
+        el.classList.add("antichess");
+        el.textContent = `🔄 Antichess (Lose to Win!)${roomTxt}`;
       } else if (passVariant === "chess960") {
         el.textContent = `🎲 Chess960 #${pass960Label || ""}`;
       }
@@ -7419,6 +7559,10 @@
           return;
         }
       }
+      if (passVariant === "crazyhouse" && zhDropPiece && !state.board[r][c]) {
+        commitZhDrop(zhDropPiece, r, c);
+        return;
+      }
       const board = premoveMode && premoveQueue.length ? getDisplayBoard() : state.board;
       const p = board[r][c];
       if (p && pieceColor(p) === activeCol) {
@@ -7494,6 +7638,10 @@
       if (playMode === "online" && (!onlineInMatch || onlineSpectating)) return;
       const activeCol = playMode === "pass" ? state.turn : userColor;
       const premoveMode = isPremovePhase();
+      if (passVariant === "crazyhouse" && zhDropPiece && !state.board[r][c]) {
+        commitZhDrop(zhDropPiece, r, c);
+        return;
+      }
       const board = premoveMode && premoveQueue.length ? getDisplayBoard() : state.board;
       selectedSq = [r, c];
       legalForSelected = premoveMode
@@ -7644,17 +7792,25 @@
       const san = moveToSan(state, move, legal);
       const uci = moveToUci(move);
       const prev = state;
+      const prevPockets = clonePockets();
       const next = applyMoveFast(state, move);
       let atomicOppKingDead = false;
       if (playMode !== "online" && passVariant === "atomic" && (move.captured || move.isEP)) {
         applyAtomicBlast(next, move);
         atomicOppKingDead = !findKing(next.board, next.turn);
       }
+      if (playMode !== "online" && passVariant === "crazyhouse" && (move.captured || move.isEP)) {
+        const capType = (move.captured || "p").toLowerCase();
+        if (["p", "n", "b", "r", "q"].includes(capType)) {
+          zhPockets[prev.turn][capType] = (zhPockets[prev.turn][capType] || 0) + 1;
+        }
+      }
       const rk = stateKey(next);
       repMap.set(rk, (repMap.get(rk) || 0) + 1);
-      const rec = { move, san, prevState: prev, nextState: next, color: prev.turn, repKey: rk, gaveCheck: false };
+      const rec = { move, san, prevState: prev, nextState: next, color: prev.turn, repKey: rk, gaveCheck: false, prevPockets };
       history.push(rec);
       state = next;
+      zhDropPiece = null;
       selectedSq = null;
       legalForSelected = [];
       clearHint();
@@ -7668,15 +7824,24 @@
       }
 
       const nextLegal = atomicOppKingDead ? [] : getPlayLegalMoves(state);
-      const chk = !atomicOppKingDead && inCheck(state.board, state.turn);
+      const chk = !atomicOppKingDead && passVariant !== "antichess" && inCheck(state.board, state.turn);
       if (playMode !== "online" && passVariant === "threecheck" && chk) {
         checksGiven[prev.turn] = (checksGiven[prev.turn] || 0) + 1;
         rec.gaveCheck = true;
       }
       updateVariantBadge();
+      renderZhPocket();
 
       let endInfo = null;
-      if (playMode !== "online" && passVariant === "atomic" && atomicOppKingDead) {
+      if (playMode !== "online" && passVariant === "antichess") {
+        const myLeft = countSidePieces(state.board, prev.turn);
+        if (myLeft === 0) {
+          endInfo = { kind: "mate", winLabel: "No Pieces Left!", loseLabel: "Opponent Cleared" };
+        } else if (nextLegal.length === 0) {
+          // Side to move has 0 legal moves -> THEY win in Antichess!
+          endInfo = { kind: "mate", winnerOverride: state.turn, winLabel: "No Moves (Win!)", loseLabel: "Out of Pieces" };
+        }
+      } else if (playMode !== "online" && passVariant === "atomic" && atomicOppKingDead) {
         endInfo = { kind: "mate", winLabel: "BOOM!", loseLabel: "Exploded" };
       } else if (playMode !== "online" && passVariant === "koth" && move.piece.toLowerCase() === "k" && isHillSq(move.tr, move.tc)) {
         endInfo = { kind: "mate", winLabel: "King of the Hill", loseLabel: "Hill Lost" };
@@ -7685,6 +7850,12 @@
       } else if (nextLegal.length === 0) endInfo = chk ? { kind: "mate" } : { kind: "draw", reason: "Stalemate" };
       else if ((repMap.get(rk) || 0) >= 3) endInfo = { kind: "draw", reason: "Threefold" };
       else if (state.halfmove >= 100) endInfo = { kind: "draw", reason: "50 Moves" };
+
+      if (playMode !== "online" && !fromServer && varRoomCode) {
+        const w = endInfo?.winnerOverride || prev.turn;
+        const rStr = endInfo ? (endInfo.kind === "draw" ? "1/2-1/2" : (w === "w" ? "1-0" : "0-1")) : "*";
+        syncVarRoomMove(san, rStr, endInfo?.winLabel || endInfo?.reason || "");
+      }
 
       // Flash atomic blast on capture square
       if (playMode !== "online" && passVariant === "atomic" && (move.captured || move.isEP)) {
@@ -7720,9 +7891,10 @@
         if (endInfo.kind === "mate") {
           const wl = endInfo.winLabel || "Mate";
           const ll = endInfo.loseLabel || "Mated";
-          endResult = prev.turn === "w" ? "1-0" : "0-1";
-          document.getElementById("botGameStateLbl").textContent = prev.turn === userColor ? `${wl} — You win!` : `${ll} — You lose`;
-          showBotEnding({ kind: "mate", winner: prev.turn, winLabel: wl, loseLabel: ll }, false);
+          const winSide = endInfo.winnerOverride || prev.turn;
+          endResult = winSide === "w" ? "1-0" : "0-1";
+          document.getElementById("botGameStateLbl").textContent = winSide === userColor ? `${wl} — You win!` : `${ll} — You lose`;
+          showBotEnding({ kind: "mate", winner: winSide, winLabel: wl, loseLabel: ll }, false);
         } else {
           endResult = "1/2-1/2";
           document.getElementById("botGameStateLbl").textContent = `Draw — ${endInfo.reason}`;
@@ -7930,9 +8102,12 @@
       }
       history = [];
       checksGiven = { w: 0, b: 0 };
+      zhPockets = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+      zhDropPiece = null;
       repMap = new Map();
       repMap.set(stateKey(state), 1);
       updateVariantBadge();
+      renderZhPocket();
       userColor = playMode === "pass" ? "w" : (preferredSide === "r" ? (Math.random() < 0.5 ? "w" : "b") : preferredSide);
       flipped = playMode === "pass" ? (autoFlipPass ? state.turn === "b" : false) : (userColor === "b");
       updateCoords();
@@ -7960,12 +8135,15 @@
         const popped = history.pop();
         if (!popped) return;
         if (popped.gaveCheck && checksGiven[popped.color] > 0) checksGiven[popped.color]--;
+        if (popped.prevPockets) zhPockets = { w: { ...popped.prevPockets.w }, b: { ...popped.prevPockets.b } };
         repMap.set(popped.repKey, Math.max(0, (repMap.get(popped.repKey) || 1) - 1));
         state = popped.prevState;
       };
       popOne();
       if (playMode === "bots" && history.length && state.turn !== userColor) popOne();
+      zhDropPiece = null;
       updateVariantBadge();
+      renderZhPocket();
       if (playMode === "pass" && autoFlipPass) { flipped = state.turn === "b"; updateCoords(); }
       selectedSq = null;
       legalForSelected = [];
@@ -8025,7 +8203,7 @@
           movetext += " ";
         }
       }
-      const varMap = { chess960: "Chess960", koth: "King of the Hill", threecheck: "Three-check", atomic: "Atomic" };
+      const varMap = { chess960: "Chess960", koth: "King of the Hill", threecheck: "Three-check", atomic: "Atomic", crazyhouse: "Crazyhouse", antichess: "Antichess" };
       const varHeader = varMap[passVariant] ? `[Variant "${varMap[passVariant]}"]\n` : "";
       return `[Event "${event}"]\n[White "${white}"]\n[Black "${black}"]\n${varHeader}${setupHeaders}[Result "${result}"]\n\n${movetext.trim()} ${result}`;
     }
@@ -8819,6 +8997,23 @@
         const ok = startNewGame();
         if (ok !== false) document.querySelector('[data-botside="moves"]')?.click();
       });
+
+      window.__pcLaunchVariant = (variant, mode = "bots", roomCode = null) => {
+        stopVarRoomPoll();
+        switchView("bots");
+        passVariant = variant || "classic";
+        playMode = mode === "pass" ? "pass" : "bots";
+        try { document.querySelector(`[data-playmode="${playMode}"]`)?.click(); } catch {}
+        try { renderRoster(); } catch {}
+        try { renderBotHeaders(); } catch {}
+        startNewGame();
+        if (roomCode) {
+          startVarRoomPoll(roomCode);
+          updateVariantBadge();
+          if (typeof showGlobalToast === "function") showGlobalToast(`🌐 Variant Room ${roomCode} live — share code with a friend!`);
+        }
+        document.querySelector('[data-botside="moves"]')?.click();
+      };
 
       window.__pcLaunchBot = (botId) => {
         const target = BOT_ROSTER.find(b => b.id === botId);
@@ -19151,6 +19346,7 @@
           document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === `commPane-${tab}` ? "block" : "none");
           if (tab === "clans") loadClans();
           if (tab === "tournaments") loadTournaments();
+          if (tab === "variants") { try { VariantsHubApp.render(); } catch {} }
           if (tab === "gauntlet") { try { CatGauntletApp.render(); } catch {} }
           if (tab === "bvb") { saveCoins(); renderBvbBoard(); }
         });
@@ -19563,6 +19759,65 @@
     });
   })();
 
+  /* ───── Community: Chess Variants Hub + Online Variant Rooms ───── */
+  const VariantsHubApp = (() => {
+    const VARS = [
+      { id: "koth",       icon: "⛰️", name: "King of the Hill", desc: "Safely march your King onto d4, e4, d5, or e5 to win immediately." },
+      { id: "threecheck", icon: "⚡", name: "Three-Check",      desc: "Deliver 3 checks to win immediately — live check counter on board." },
+      { id: "atomic",     icon: "💥", name: "Atomic",           desc: "Captures trigger a 3×3 blast destroying non-pawns & the attacker. Pawns survive!" },
+      { id: "crazyhouse", icon: "🌀", name: "Crazyhouse",       desc: "Captured pieces go into your pocket — drop them onto any empty square!" },
+      { id: "antichess",  icon: "🔄", name: "Antichess",        desc: "Captures are mandatory, no check, lose all your pieces (or get stuck) to win!" }
+    ];
+    function render() {
+      const grid = document.getElementById("varCardsGrid");
+      if (!grid) return;
+      grid.innerHTML = VARS.map(v => `
+        <div class="cb-card cv-card">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:22px;">${v.icon}</span>
+            <h4 style="margin:0;font-size:15px;font-weight:800;">${v.name}</h4>
+          </div>
+          <p style="margin:0;font-size:12px;color:var(--text-dim);line-height:1.45;">${v.desc}</p>
+          <div class="cv-actions">
+            <button type="button" class="btn accent" data-varbot="${v.id}">🤖 vs Bot</button>
+            <button type="button" class="btn" data-varpass="${v.id}">👥 Local</button>
+            <button type="button" class="btn" data-varonline="${v.id}">🌐 Online</button>
+          </div>
+        </div>
+      `).join("");
+      grid.querySelectorAll("[data-varbot]").forEach(b => b.addEventListener("click", () => window.__pcLaunchVariant?.(b.dataset.varbot, "bots")));
+      grid.querySelectorAll("[data-varpass]").forEach(b => b.addEventListener("click", () => window.__pcLaunchVariant?.(b.dataset.varpass, "pass")));
+      grid.querySelectorAll("[data-varonline]").forEach(b => b.addEventListener("click", async () => {
+        const st = document.getElementById("varRoomStatus");
+        if (st) st.textContent = "Creating online variant room…";
+        try {
+          const res = await fetch("/api/variants/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ variant: b.dataset.varonline }) });
+          const d = await res.json();
+          if (d.code) {
+            if (st) st.innerHTML = `Room created: <strong>${d.code}</strong> — share this code with a friend!`;
+            window.__pcLaunchVariant?.(d.variant, "pass", d.code);
+          } else if (st) st.textContent = d.error || "Could not create room.";
+        } catch { if (st) st.textContent = "Network error creating room."; }
+      }));
+    }
+    function init() {
+      document.getElementById("varJoinRoomBtn")?.addEventListener("click", async () => {
+        const code = String(document.getElementById("varJoinCodeInp")?.value || "").trim().toUpperCase();
+        const st = document.getElementById("varRoomStatus");
+        if (code.length < 4) { if (st) st.textContent = "Enter a valid room code."; return; }
+        try {
+          const res = await fetch(`/api/variants/${code}`);
+          const d = await res.json();
+          if (!res.ok) { if (st) st.textContent = d.error || "Room not found."; return; }
+          if (st) st.innerHTML = `Joined <strong>${d.code}</strong> (${d.variant})!`;
+          window.__pcLaunchVariant?.(d.variant, "pass", d.code);
+        } catch { if (st) st.textContent = "Network error joining room."; }
+      });
+      render();
+    }
+    return { init, render };
+  })();
+
   /* ───── The Cat Gauntlet (7-Rung Boss Ladder up to Catmaster & Bezkitty) ───── */
   const CatGauntletApp = (() => {
     const KEY = "paperchess_cat_gauntlet_v1";
@@ -19699,6 +19954,7 @@
     try { CustomSelects.init(); } catch {}
     try { Season7App.init(); } catch {}
     try { CheckersApp.init(); } catch {}
+    try { VariantsHubApp.init(); } catch {}
     try { CatGauntletApp.init(); } catch {}
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");
