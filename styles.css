@@ -6138,11 +6138,15 @@ body.myopia-mode .piece svg, body.myopia-mode .piece .piece-img { transform: sca
   width: 100%;
 }
 .pc-left-rail .notif-panel {
+  position: fixed;
   top: auto;
-  bottom: 0;
-  left: calc(100% + 12px);
+  bottom: 16px;
+  left: 224px;
   right: auto;
-  z-index: 950;
+  z-index: 12000;
+}
+body.rail-collapsed .pc-left-rail .notif-panel {
+  left: 78px;
 }
 @media (max-width: 1099px) {
   .rail-footer {

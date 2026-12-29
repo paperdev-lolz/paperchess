@@ -16773,6 +16773,7 @@
       e.stopPropagation();
       const willOpen = !panel.classList.contains("open");
       panel.classList.toggle("open", willOpen);
+      if (willOpen) refreshFriendRequests();
       btn.setAttribute("aria-expanded", String(willOpen));
       if (willOpen && typeof AuthApp !== "undefined" && AuthApp.getUser()) refreshFriendRequests();
     });
