@@ -5223,6 +5223,62 @@
       }
     },
     {
+      id: "gene_tower", tier: "Master", name: "Gene Tower", title: "GM", titleClass: "gm", elo: 2580, avatar: "🗼",
+      bio: "Filipino legend inspired by Asia's first Grandmaster — rock-solid positional grip and fearless endgame grit.",
+      sfDepth: 9, jsDepth: 2, blunderCp: 14,
+      book: { w: ["d2d4", "e2e4", "g1f3"], b: ["e7e5", "c7c5", "g8f6"] },
+      quotes: {
+        start: ["Mabuhay! Let's play a classic fighting game.", "Respect the rook endgame — let's begin."],
+        move: ["Steady improvement.", "Holding the centre cleanly.", "One accurate move at a time."],
+        capture: ["Precision pays off.", "Nice tactic — thanks."],
+        win: ["GG! Manila pride!", "Solid positional squeeze from start to finish."],
+        lose: ["What a game — you earned that win!", "Mabuhay! Brilliant play from you."],
+        draw: ["An honourable draw — well played!"]
+      }
+    },
+    {
+      id: "callum_mcrook", tier: "Master", name: "Callum McRook", title: "GM", titleClass: "gm", elo: 2560, avatar: "🏴",
+      bio: "Scottish Grandmaster with Highland steel — ruthless on open files and unbothered by gambits.",
+      sfDepth: 9, jsDepth: 2, blunderCp: 15,
+      book: { w: ["e2e4", "c2c4", "d2d4"], b: ["c7c5", "e7e6", "g8f6"] },
+      quotes: {
+        start: ["Let's see if your attack holds up in the Highlands.", "Ready when you are — sharp and fair."],
+        move: ["Solid as granite.", "Open file belongs to Scotland.", "Calm calculation."],
+        capture: ["Aye, I'll be taking that.", "Clean win."],
+        win: ["GG! Highland rooks never miss.", "Strong endgame — thanks for the match!"],
+        lose: ["Fair play, you bested me cleanly!", "Cracking game — respect!"],
+        draw: ["Hard-fought draw — aye, well done!"]
+      }
+    },
+    {
+      id: "cian_ocastle", tier: "Master", name: "Cian O'Castle", title: "GM", titleClass: "gm", elo: 2545, avatar: "☘️",
+      bio: "Irish Grandmaster who castles early, plays razor-sharp counterattacks, and turns chaos into gold.",
+      sfDepth: 9, jsDepth: 2, blunderCp: 16,
+      book: { w: ["e2e4", "d2d4", "g1f3"], b: ["e7e5", "c7c5", "d7d6"] },
+      quotes: {
+        start: ["Céad míle fáilte — let's have a cracking game!", "Castle early and attack late."],
+        move: ["Bit of Irish steel right there.", "Quiet setup, sharp punch.", "Keep an eye on the diagonals."],
+        capture: ["Grand — I'll take that!", "Lovely tactic!"],
+        win: ["GG! Luck has nothing to do with calculation.", "Cheers for the game!"],
+        lose: ["Fair play to you — brilliant finish!", "You caught me slipping! GG!"],
+        draw: ["A fierce battle and a fair draw!"]
+      }
+    },
+    {
+      id: "bilal_shah", tier: "Master", name: "Bilal Shah", title: "GM", titleClass: "gm", elo: 2570, avatar: "🌙",
+      bio: "Pakistani Grandmaster — fearless tactical intuition, creative sacrifices, and ice-cold nerves under pressure.",
+      sfDepth: 9, jsDepth: 2, blunderCp: 14,
+      book: { w: ["e2e4", "d2d4", "c2c4"], b: ["c7c5", "e7e5", "g8f6"] },
+      quotes: {
+        start: ["Assalam-o-Alaikum! Ready for a sharp battle?", "No fear, only calculation."],
+        move: ["Opening the lines toward the king.", "Pure tactical focus.", "Watch the weak squares."],
+        capture: ["Precision strike.", "Material and initiative!"],
+        win: ["GG! Proud win!", "Strong attack from start to finish."],
+        lose: ["Mashallah, great play! Well deserved.", "Superb game from you — respect!"],
+        draw: ["Exciting game — honourable draw!"]
+      }
+    },
+    {
       id: "hans_chessmann", tier: "Master", name: "Hans Chessmann", title: "GM", titleClass: "gm", elo: 2728, avatar: "🍊",
       bio: "Dutch chaos agent (NOT American!) — fearless, loud, and claims the chess speaks for itself.",
       sfDepth: 11, jsDepth: 2, blunderCp: 8,
@@ -5384,7 +5440,11 @@
     dante_m: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avDnt" cx="50%" cy="30%" r="75%"><stop offset="0%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0f0704"/></radialGradient></defs><rect width="64" height="64" fill="url(#avDnt)"/><path d="M14 20c10-6 26-6 36 0v18c0 12-9 18-18 20c-9-2-18-8-18-20z" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><ellipse cx="24" cy="31" rx="4.5" ry="3" fill="#0f172a"/><ellipse cx="40" cy="31" rx="4.5" ry="3" fill="#0f172a"/><path d="M22 43q10 7 20 0" fill="none" stroke="#9a3412" stroke-width="2.6" stroke-linecap="round"/></svg>`,
     helena_q: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avHln" cx="50%" cy="28%" r="75%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#080c14"/></radialGradient></defs><rect width="64" height="64" fill="url(#avHln)"/><polygon points="14,34 18,16 26,28 32,12 38,28 46,16 50,34" fill="#fbbf24" stroke="#fef9c3" stroke-width="1.6"/><rect x="14" y="34" width="36" height="8" rx="3" fill="#f59e0b"/><circle cx="18" cy="15" r="2.6" fill="#fef9c3"/><circle cx="32" cy="11" r="3" fill="#fef9c3"/><circle cx="46" cy="15" r="2.6" fill="#fef9c3"/><path d="M18 46h28v6c0 2-2 4-4 4H22c-2 0-4-2-4-4z" fill="#cbd5e1"/></svg>`,
     guki_d: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avGki" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#ea580c"/><stop offset="55%" stop-color="#1e293b"/><stop offset="100%" stop-color="#060910"/></radialGradient></defs><rect width="64" height="64" fill="url(#avGki)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e3a8a" stroke="#fb923c" stroke-width="1.4"/><circle cx="32" cy="31" r="13" fill="#c68642"/><path d="M18 28c1-12 27-12 28 0-5-5-23-5-28 0z" fill="#0f172a"/><path d="M22 39q10 8 20 0v5c-5 5-15 5-20 0z" fill="#0f172a"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-    hans_chessmann: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avHns" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#ea580c"/><stop offset="60%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0f0704"/></radialGradient></defs><rect width="64" height="64" fill="url(#avHns)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#f97316" stroke="#fff7ed" stroke-width="1.4"/><circle cx="32" cy="32" r="13" fill="#fde68a"/><path d="M18 29c0-14 28-14 28 0c-3-4-8-1-14-3c-6 2-11-1-14 3z" fill="#78350f"/><circle cx="27" cy="32" r="2" fill="#0f172a"/><circle cx="37" cy="32" r="2" fill="#0f172a"/><path d="M26 39q6 4 12-2" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/></svg>`
+    hans_chessmann: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avHns" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#ea580c"/><stop offset="60%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0f0704"/></radialGradient></defs><rect width="64" height="64" fill="url(#avHns)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#f97316" stroke="#fff7ed" stroke-width="1.4"/><circle cx="32" cy="32" r="13" fill="#fde68a"/><path d="M18 29c0-14 28-14 28 0c-3-4-8-1-14-3c-6 2-11-1-14 3z" fill="#78350f"/><circle cx="27" cy="32" r="2" fill="#0f172a"/><circle cx="37" cy="32" r="2" fill="#0f172a"/><path d="M26 39q6 4 12-2" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/></svg>`,
+    gene_tower: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avGtw" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="55%" stop-color="#991b1b"/><stop offset="100%" stop-color="#0b0912"/></radialGradient></defs><rect width="64" height="64" fill="url(#avGtw)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#1e3a8a" stroke="#facc15" stroke-width="1.4"/><circle cx="32" cy="31" r="13" fill="#f1c27d"/><path d="M19 27c2-11 24-11 26 0z" fill="#1e293b"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 3 10 0" fill="none" stroke="#92400e" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    callum_mcrook: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avClm" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="65%" stop-color="#0c4a6e"/><stop offset="100%" stop-color="#06101c"/></radialGradient></defs><rect width="64" height="64" fill="url(#avClm)"/><path d="M0 0L64 64M64 0L0 64" stroke="#ffffff" stroke-width="6" opacity=".2"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.2"/><circle cx="32" cy="31" r="13" fill="#fde2cc"/><path d="M19 27c1-12 25-12 26 0z" fill="#b45309"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    cian_ocastle: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avCin" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#16a34a"/><stop offset="65%" stop-color="#14532d"/><stop offset="100%" stop-color="#06140c"/></radialGradient></defs><rect width="64" height="64" fill="url(#avCin)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#166534" stroke="#fb923c" stroke-width="1.3"/><circle cx="32" cy="31" r="13" fill="#fde6d0"/><path d="M19 27c1-11 25-11 26 0z" fill="#c2410c"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 3 10-1" fill="none" stroke="#9a3412" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+    bilal_shah: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="avBll" cx="50%" cy="26%" r="76%"><stop offset="0%" stop-color="#047857"/><stop offset="65%" stop-color="#064e3b"/><stop offset="100%" stop-color="#031510"/></radialGradient></defs><rect width="64" height="64" fill="url(#avBll)"/><path d="M12 58c3-11 10-15 20-15s17 4 20 15" fill="#f8fafc" stroke="#047857" stroke-width="1.3"/><circle cx="32" cy="31" r="13" fill="#d4a373"/><path d="M19 27c1-11 25-11 26 0z" fill="#0f172a"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/><path d="M27 38q5 2.5 10 0" fill="none" stroke="#451a03" stroke-width="1.9" stroke-linecap="round"/></svg>`
   };
 
   const BOT_FLAVOR = {
@@ -6154,7 +6214,11 @@
         javo_sins:   { light: "#fef08a", dark: "#854d0e", pieceSet: "neo" },
         fabi_caro:   { light: "#ddd6fe", dark: "#5b21b6", pieceSet: "classic" },
         guki_d:      { light: "#fed7aa", dark: "#c2410c", pieceSet: "classic" },
-        hans_chessmann: { light: "#ffedd5", dark: "#ea580c", pieceSet: "neo" }
+        hans_chessmann: { light: "#ffedd5", dark: "#ea580c", pieceSet: "neo" },
+        gene_tower:     { light: "#dbeafe", dark: "#991b1b", pieceSet: "classic" },
+        callum_mcrook:  { light: "#e0f2fe", dark: "#0c4a6e", pieceSet: "classic" },
+        cian_ocastle:   { light: "#dcfce7", dark: "#166534", pieceSet: "neo" },
+        bilal_shah:     { light: "#d1fae5", dark: "#065f46", pieceSet: "classic" }
       };
       return map[botId] || { light: "#e0c49a", dark: "#8f623d", pieceSet: "neo" };
     }
