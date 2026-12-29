@@ -4438,12 +4438,18 @@ body.streamer-mode #onlineRoomCode:hover { filter: none; }
 .opp-theme-reveal .ot-sq {
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
   place-items: center;
 }
-.opp-theme-reveal .ot-sq svg {
+.opp-theme-reveal .ot-sq svg,
+.opp-theme-reveal .ot-sq img {
   width: 84%;
   height: 84%;
+  object-fit: contain;
+  pointer-events: none;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 .opp-theme-reveal .ot-sq.l { background: var(--ot-light); }

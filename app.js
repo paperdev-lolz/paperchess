@@ -6167,10 +6167,12 @@
       clearTimeout(_oppThemeTimer2);
       wrapEl.querySelectorAll(".opp-theme-reveal").forEach(n => n.remove());
       const cur = typeof themeSummaryFromCode === "function" ? themeSummaryFromCode("") : null;
-      const pSet = ["classic", "neo", "minimal"].includes(oppPieceSet) ? oppPieceSet : (cur?.pieceSet || activePieceSet || "classic");
+      const VALID_SETS = ["classic", "neo", "minimal", "alpha", "neon", "vintage", "cardinal", "cburnett", "kosal", "maestro"];
+      const pSet = VALID_SETS.includes(oppPieceSet) ? oppPieceSet : (VALID_SETS.includes(cur?.pieceSet) ? cur.pieceSet : (activePieceSet || "classic"));
 
       const ov = document.createElement("div");
       ov.className = "opp-theme-reveal";
+      ov.style.overflow = "hidden";
       ov.style.setProperty("--ot-light", light);
       ov.style.setProperty("--ot-dark", dark);
       let sqHtml = "";
@@ -6198,7 +6200,8 @@
       clearTimeout(_oppThemeTimer2);
       wrapEl.querySelectorAll(".opp-theme-reveal").forEach(n => n.remove());
       const cur = typeof themeSummaryFromCode === "function" ? themeSummaryFromCode("") : null;
-      const pSet = ["classic", "neo", "minimal"].includes(oppPieceSet) ? oppPieceSet : (cur?.pieceSet || activePieceSet || "classic");
+      const VALID_SETS = ["classic", "neo", "minimal", "alpha", "neon", "vintage", "cardinal", "cburnett", "kosal", "maestro"];
+      const pSet = VALID_SETS.includes(oppPieceSet) ? oppPieceSet : (VALID_SETS.includes(cur?.pieceSet) ? cur.pieceSet : (activePieceSet || "classic"));
       const rows = outcome === "lose" ? 8 : 4;
 
       const ov = document.createElement("div");
