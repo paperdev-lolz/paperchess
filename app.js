@@ -3917,6 +3917,7 @@
       renderMoveList();
       renderSummary();
       goToPly(0, false, false);
+      try { window.__pcRefreshCareer?.(); window.__pcRefreshTrophies?.(false); } catch {}
       setTimeout(() => progWrap.classList.remove("show"), 320);
     } catch (err) {
       progWrap.classList.remove("show");
@@ -3948,8 +3949,20 @@
   }
 
   /* ───── News & Changelogs Data ───── */
-  const NEWS_VER = "v7.4.0";
+  const NEWS_VER = "v7.5.0";
   const NEWS_ENTRIES = [
+    {
+      ver: "v7.5.0",
+      date: "Dec 30, 2026",
+      kind: "feature",
+      title: "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!",
+      items: [
+        "<strong>🪖 Horde &amp; 🏁 Racing Kings (9 Variants Total!):</strong> <strong>Horde</strong> pits 36 White pawns against a full Black army (double-push from rank 1, win by clearing every pawn or delivering mate!). <strong>Racing Kings</strong> forbids all checks — race your King to rank 8 (Black gets 1 final move to tie for a <em>Photo Finish!</em>). Both work vs Bots, Local, and shareable Online Rooms!",
+        "<strong>🧠 Position Flash (6th Mini Game) &amp; 📸 PNG Snapshot:</strong> Memorise flashed positions (Easy 4p/5s, Medium 6p/6s, Hard 8p/7s) and rebuild them from memory with green/amber/red accuracy grading and streaks! Plus download a crisp <code>800×860</code> PNG snapshot straight from <strong>Chess → Position Builder</strong>.",
+        "<strong>📈 Career Insights &amp; 🏆 Trophy Case:</strong> Track your accuracy trend sparkline, White/Black W/D/L split bars, Brilliant count, and top 5 openings inside <strong>Analyse → Summary</strong>. Unlock <strong>16 auto-evaluated trophies</strong> inside <strong>Learn → ⭐ Skills</strong>!",
+        "<strong>🛠️ Deep Bug-Fix Sweep:</strong> Added variant-smart Bot AI &amp; kingless-FEN crash guards for Antichess, Atomic, KOTH, Three-Check, Horde, and Racing Kings; added Crazyhouse Bot pocket drops; paused hidden Bughouse/4P background timers; added 4P King-in-check warning ring + <strong>Resign Seat</strong>; added Bughouse partner pocket drops &amp; drag-and-drop ghost pieces; and translated all new sub-tabs across <strong>all 10 locales</strong>!"
+      ]
+    },
     {
       ver: "v7.4.0",
       date: "Dec 30, 2026",
@@ -4403,6 +4416,7 @@
     btn.addEventListener("click", () => {
       document.querySelectorAll(".side-tab").forEach(t => t.classList.toggle("active", t === btn));
       document.querySelectorAll(".side-pane").forEach(p => p.classList.toggle("active", p.id === `pane-${btn.dataset.side}`));
+      if (btn.dataset.side === "summary") { try { window.__pcRefreshCareer?.(); } catch {} }
     });
   });
 
@@ -5872,8 +5886,24 @@
     let passP1Name = "White";
     let passP2Name = "Black";
     const STANDARD_START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const HORDE_START_FEN = "rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1";
+    const RACING_KINGS_FEN = "8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1";
     let autoFlipPass = false;
-    let passVariant = "classic"; // "classic" | "chess960" | "custom" | "koth" | "threecheck" | "atomic" | "crazyhouse" | "antichess"
+    let passVariant = "classic"; // "classic" | "chess960" | "custom" | "koth" | "threecheck" | "atomic" | "crazyhouse" | "antichess" | "horde" | "racingkings"
+    let rkWhiteReached = false;
+    window.__pcRecordVariantPlayed = v => {
+      if (!v || v === "classic" || v === "custom") return;
+      try {
+        const k = "paperchess_variants_played_v1";
+        const arr = JSON.parse(localStorage.getItem(k) || "[]");
+        const set = new Set(Array.isArray(arr) ? arr : []);
+        if (!set.has(v)) {
+          set.add(v);
+          localStorage.setItem(k, JSON.stringify([...set]));
+          window.__pcRefreshTrophies?.(false);
+        }
+      } catch {}
+    };
     let checksGiven = { w: 0, b: 0 };
     let zhPockets = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
     let zhDropPiece = null;
@@ -5895,7 +5925,24 @@
         const caps = all.filter(m => m.captured || m.isEP);
         return caps.length ? caps : all;
       }
+      if (passVariant === "horde" && playMode !== "online" && st.turn === "w") {
+        // Horde: White has no King (cannot be in check), plus rank-1 pawns may double-push!
+        const all = generateLegalMoves(st, false, true);
+        for (let c = 0; c < 8; c++) {
+          if (st.board[7][c] === "P" && !st.board[6][c] && !st.board[5][c]) {
+            all.push({ fr: 7, fc: c, tr: 5, tc: c, piece: "P", doublePush: true });
+          }
+        }
+        return all;
+      }
       const base = generateLegalMoves(st);
+      if (passVariant === "racingkings" && playMode !== "online") {
+        // Racing Kings: giving check is strictly illegal!
+        return base.filter(m => {
+          const next = applyMoveFast(st, m);
+          return !inCheck(next.board, opp(st.turn));
+        });
+      }
       if (passVariant !== "atomic") return base;
       // Atomic: kings can't capture, and self-explode (capture blast hitting own king) is illegal
       return base.filter(m => {
@@ -6118,6 +6165,12 @@
       } else if (passVariant === "antichess") {
         el.classList.add("antichess");
         el.textContent = `🔄 Antichess (Lose to Win!)${roomTxt}`;
+      } else if (passVariant === "horde") {
+        el.classList.add("horde");
+        el.textContent = `🪖 Horde (${countSidePieces(state.board, "w")} White left)${roomTxt}`;
+      } else if (passVariant === "racingkings") {
+        el.classList.add("racingkings");
+        el.textContent = `🏁 Racing Kings${rkWhiteReached ? " · Black's last move!" : ""}${roomTxt}`;
       } else if (passVariant === "chess960") {
         el.textContent = `🎲 Chess960 #${pass960Label || ""}`;
       }
@@ -7589,7 +7642,13 @@
       // Highlights
       const dispBoard = premoveQueue.length ? getDisplayBoard() : state.board;
       const last = history[history.length - 1];
-      sqEls.forEach(el => el.classList.remove("last", "check", "selected", "legal-dot", "legal-cap", "premove", "premove-dot", "koth-hill", "zh-drop-ok"));
+      sqEls.forEach(el => el.classList.remove("last", "check", "selected", "legal-dot", "legal-cap", "premove", "premove-dot", "koth-hill", "zh-drop-ok", "rk-finish"));
+      if (passVariant === "racingkings" && playMode !== "online") {
+        for (let c = 0; c < 8; c++) {
+          const [vr, vc] = rcToVis(0, c);
+          sqEls[vr * 8 + vc]?.classList.add("rk-finish");
+        }
+      }
       if (passVariant === "crazyhouse" && zhDropPiece && playMode !== "online" && !gameOver) {
         for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
           if (state.board[r][c]) continue;
@@ -7620,7 +7679,7 @@
         sqEls[pfr * 8 + pfc].classList.add("premove");
         sqEls[ptr * 8 + ptc].classList.add("premove");
       }
-      if (inCheck(state.board, state.turn)) {
+      if (passVariant !== "antichess" && !(passVariant === "horde" && state.turn === "w") && inCheck(state.board, state.turn)) {
         const k = findKing(state.board, state.turn);
         if (k) {
           const [kr, kc] = rcToVis(k[0], k[1]);
@@ -8063,7 +8122,7 @@
       }
 
       const nextLegal = atomicOppKingDead ? [] : getPlayLegalMoves(state);
-      const chk = !atomicOppKingDead && passVariant !== "antichess" && inCheck(state.board, state.turn);
+      const chk = !atomicOppKingDead && passVariant !== "antichess" && !(passVariant === "horde" && state.turn === "w") && inCheck(state.board, state.turn);
       if (playMode !== "online" && passVariant === "threecheck" && chk) {
         checksGiven[prev.turn] = (checksGiven[prev.turn] || 0) + 1;
         rec.gaveCheck = true;
@@ -8072,7 +8131,34 @@
       renderZhPocket();
 
       let endInfo = null;
-      if (playMode !== "online" && passVariant === "antichess") {
+      if (playMode !== "online" && passVariant === "horde") {
+        if (countSidePieces(state.board, "w") === 0) {
+          endInfo = { kind: "mate", winnerOverride: "b", winLabel: "Horde Destroyed!", loseLabel: "Horde Lost" };
+        } else if (nextLegal.length === 0) {
+          endInfo = (state.turn === "b" && chk) ? { kind: "mate" } : { kind: "draw", reason: "Stalemate" };
+        }
+      } else if (playMode !== "online" && passVariant === "racingkings") {
+        const wKPos = findKing(state.board, "w");
+        const bKPos = findKing(state.board, "b");
+        const wOn8 = wKPos && wKPos[0] === 0;
+        const bOn8 = bKPos && bKPos[0] === 0;
+        if (rkWhiteReached && prev.turn === "b") {
+          endInfo = bOn8
+            ? { kind: "draw", reason: "Photo Finish!" }
+            : { kind: "mate", winnerOverride: "w", winLabel: "King Reached 8th!", loseLabel: "Outraced!" };
+        } else if (wOn8 && prev.turn === "w") {
+          if (bOn8) endInfo = { kind: "draw", reason: "Photo Finish!" };
+          else {
+            rkWhiteReached = true;
+            updateVariantBadge();
+            if (typeof showGlobalToast === "function") showGlobalToast("🏁 White reached rank 8 — Black gets 1 final move to tie!");
+          }
+        } else if (bOn8 && prev.turn === "b") {
+          endInfo = { kind: "mate", winnerOverride: "b", winLabel: "King Reached 8th!", loseLabel: "Outraced!" };
+        } else if (nextLegal.length === 0) {
+          endInfo = { kind: "draw", reason: "Stalemate" };
+        }
+      } else if (playMode !== "online" && passVariant === "antichess") {
         const myLeft = countSidePieces(state.board, prev.turn);
         if (myLeft === 0) {
           endInfo = { kind: "mate", winLabel: "No Pieces Left!", loseLabel: "Opponent Cleared" };
@@ -8188,7 +8274,173 @@
       else if (!gameOver && state.turn === userColor && premoveQueue.length) tryRunNextPremove();
     }
 
+    function chooseVariantBotMove(bot, curState, legal) {
+      if (!legal.length) return null;
+      const side = curState.turn;
+      const enemy = opp(side);
+      const pv = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+      const noiseAmp = Math.max(8, Math.min(260, (bot.blunderCp || 30) * 1.4));
+
+      if (passVariant === "antichess") {
+        const scored = legal.map(m => {
+          const next = applyMoveFast(curState, m);
+          let s = 0;
+          if (m.captured) {
+            // Prefer offering a high-value attacker so enemy is forced to recapture it
+            s += (pv[m.piece.toLowerCase()] || 100) * 0.65 - (pv[m.captured.toLowerCase()] || 100) * 0.25;
+          }
+          if (isSquareAttacked(next.board, m.tr, m.tc, enemy)) s += (pv[m.piece.toLowerCase()] || 100) * 0.85;
+          // Prefer positions where opponent HAS a capture (to shed pieces)
+          const oppAll = generateLegalMoves(next, false, true);
+          if (oppAll.some(om => om.captured || om.isEP)) s += 260;
+          s += (Math.random() - 0.5) * noiseAmp;
+          return { m, s };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+
+      if (passVariant === "atomic") {
+        const scored = legal.map(m => {
+          const next = applyMoveFast(curState, m);
+          let s = 0;
+          if (m.captured || m.isEP) {
+            applyAtomicBlast(next, m);
+            if (!findKing(next.board, enemy)) return { m, s: 999999 };
+            // Net material destroyed
+            const mb = materialBalance(curState.board);
+            const ma = materialBalance(next.board);
+            const gain = side === "w" ? (ma.diff - mb.diff) : (mb.diff - ma.diff);
+            s += gain * 1.15;
+          } else {
+            s += (m.tr >= 2 && m.tr <= 5 && m.tc >= 2 && m.tc <= 5) ? 20 : 0;
+            if (inCheck(next.board, enemy)) s += 55;
+          }
+          s += (Math.random() - 0.5) * noiseAmp;
+          return { m, s };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+
+      if (passVariant === "koth") {
+        for (const m of legal) {
+          if (m.piece.toLowerCase() === "k" && isHillSq(m.tr, m.tc)) return m;
+        }
+        const scored = legal.map(m => {
+          const next = applyMoveFast(curState, m);
+          let s = -negamax(next, 0, -30000, 30000, 1);
+          if (m.piece.toLowerCase() === "k") {
+            const dBefore = Math.abs(m.fr - 3.5) + Math.abs(m.fc - 3.5);
+            const dAfter = Math.abs(m.tr - 3.5) + Math.abs(m.tc - 3.5);
+            s += (dBefore - dAfter) * 140;
+          }
+          if (m.captured) s += 40;
+          s += (Math.random() - 0.5) * noiseAmp;
+          return { m, s };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+
+      if (passVariant === "threecheck") {
+        const myChecks = checksGiven[side] || 0;
+        const scored = legal.map(m => {
+          const next = applyMoveFast(curState, m);
+          const givesChk = inCheck(next.board, enemy);
+          if (givesChk && myChecks >= 2) return { m, s: 999999 };
+          let s = -negamax(next, 0, -30000, 30000, 1);
+          if (givesChk) s += 190;
+          if (m.captured) s += 35;
+          s += (Math.random() - 0.5) * noiseAmp;
+          return { m, s };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+
+      if (passVariant === "horde") {
+        const scored = legal.map(m => {
+          const next = applyMoveFast(curState, m);
+          let s = 0;
+          if (side === "w") {
+            if (m.promo) s += 650;
+            if (m.captured) s += (pv[m.captured.toLowerCase()] || 100) * 1.1;
+            if (m.piece === "P") s += (m.fr - m.tr) * 28 + (7 - m.tr) * 14;
+            if (inCheck(next.board, "b")) s += 120;
+            if (isSquareAttacked(next.board, m.tr, m.tc, "b") && !isSquareAttacked(next.board, m.tr, m.tc, "w")) s -= 65;
+          } else {
+            if (m.captured) s += (pv[m.captured.toLowerCase()] || 100) * 1.25;
+            if (isSquareAttacked(next.board, m.tr, m.tc, "w") && !isSquareAttacked(next.board, m.tr, m.tc, "b")) {
+              s -= (pv[m.piece.toLowerCase()] || 100) * 0.9;
+            }
+            if (m.piece.toLowerCase() === "q" || m.piece.toLowerCase() === "r") s += (7 - m.tr) * 8;
+          }
+          s += (Math.random() - 0.5) * noiseAmp;
+          return { m, s };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+
+      if (passVariant === "racingkings") {
+        for (const m of legal) {
+          if (m.piece.toLowerCase() === "k" && m.tr === 0) return m;
+        }
+        const scored = legal.map(m => {
+          let s = 0;
+          if (m.piece.toLowerCase() === "k") {
+            s += (m.fr - m.tr) * 220 + (7 - m.tr) * 90;
+          }
+          if (m.captured) s += (pv[m.captured.toLowerCase()] || 100) * 0.35;
+          if (m.tr === 0) s += 30;
+          s += (Math.random() - 0.5) * (noiseAmp * 0.6);
+          return { m, s };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        return scored[0].m;
+      }
+      return null;
+    }
+
+    function tryBotCrazyhouseDrop() {
+      if (passVariant !== "crazyhouse" || playMode !== "bots" || gameOver) return false;
+      const side = state.turn;
+      const pk = zhPockets[side];
+      if (!pk) return false;
+      const avail = ["q", "r", "b", "n", "p"].filter(k => (pk[k] || 0) > 0);
+      if (!avail.length || Math.random() > 0.45) return false;
+      const enemy = opp(side);
+      const best = [];
+      for (const pt of avail) {
+        for (let r = 0; r < 8; r++) {
+          if (pt === "p" && (r === 0 || r === 7)) continue;
+          for (let c = 0; c < 8; c++) {
+            if (state.board[r][c]) continue;
+            const test = cloneState(state);
+            test.board[r][c] = side === "w" ? pt.toUpperCase() : pt;
+            test.turn = enemy;
+            if (inCheck(test.board, side)) continue;
+            let s = (r >= 2 && r <= 5 && c >= 2 && c <= 5) ? 40 : 10;
+            if (inCheck(test.board, enemy)) s += 160;
+            if (pt === "p" && ((side === "w" && r <= 2) || (side === "b" && r >= 5))) s += 45;
+            if (!isSquareAttacked(test.board, r, c, enemy)) s += 35;
+            s += Math.random() * 25;
+            best.push({ pt, r, c, s });
+          }
+        }
+      }
+      if (!best.length) return false;
+      best.sort((a, b) => b.s - a.s);
+      return commitZhDrop(best[0].pt, best[0].r, best[0].c);
+    }
+
     async function chooseBotMove(bot, curState, legal) {
+      // Variant-smart AI & kingless-FEN crash guard (never send antichess/atomic/horde/racingkings to SF!)
+      if (playMode === "bots" && ["antichess", "atomic", "horde", "racingkings", "koth", "threecheck"].includes(passVariant)) {
+        const vm = chooseVariantBotMove(bot, curState, legal);
+        if (vm) return vm;
+      }
       // Skip classical opening books when playing Chess960 or Custom FEN starts!
       if (!matchStartFen) {
         // Exact sequence opening book (Maggy's Scandinavian, Witty Alien's Alien Gambit vs. Caro-Kann)
@@ -8271,6 +8523,7 @@
       const delay = tcBaseMs && timeMs[state.turn] < 15000 ? 120 : (selectedBot.elo < 900 ? 340 : 480);
       setTimeout(async () => {
         if (token !== botToken || gameOver) return;
+        if (tryBotCrazyhouseDrop()) { botThinking = false; return; }
         const legal = getPlayLegalMoves(state);
         if (!legal.length) { botThinking = false; return; }
         const chosen = await chooseBotMove(selectedBot, state, legal);
@@ -8329,6 +8582,14 @@
           state = check.state;
           passCustomFen = check.fen;
           matchStartFen = check.fen;
+        } else if (passVariant === "horde") {
+          passCustomBuilding = false;
+          state = fenToState(HORDE_START_FEN);
+          matchStartFen = HORDE_START_FEN;
+        } else if (passVariant === "racingkings") {
+          passCustomBuilding = false;
+          state = fenToState(RACING_KINGS_FEN);
+          matchStartFen = RACING_KINGS_FEN;
         } else {
           passCustomBuilding = false;
           state = createStartState();
@@ -8341,6 +8602,10 @@
       }
       history = [];
       checksGiven = { w: 0, b: 0 };
+      rkWhiteReached = false;
+      if (playMode !== "online" && passVariant !== "classic" && passVariant !== "custom") {
+        window.__pcRecordVariantPlayed?.(passVariant);
+      }
       zhPockets = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
       zhDropPiece = null;
       repMap = new Map();
@@ -8442,7 +8707,7 @@
           movetext += " ";
         }
       }
-      const varMap = { chess960: "Chess960", koth: "King of the Hill", threecheck: "Three-check", atomic: "Atomic", crazyhouse: "Crazyhouse", antichess: "Antichess" };
+      const varMap = { chess960: "Chess960", koth: "King of the Hill", threecheck: "Three-check", atomic: "Atomic", crazyhouse: "Crazyhouse", antichess: "Antichess", horde: "Horde", racingkings: "Racing Kings" };
       const varHeader = varMap[passVariant] ? `[Variant "${varMap[passVariant]}"]\n` : "";
       return `[Event "${event}"]\n[White "${white}"]\n[Black "${black}"]\n${varHeader}${setupHeaders}[Result "${result}"]\n\n${movetext.trim()} ${result}`;
     }
@@ -8940,6 +9205,7 @@
 
       document.querySelectorAll("[data-playmode]").forEach(btn => {
         btn.addEventListener("click", () => {
+          stopVarRoomPoll();
           playMode = btn.dataset.playmode;
           onlinePgnOverride = null;
           closePosCtxMenu();
@@ -9082,6 +9348,7 @@
 
       document.querySelectorAll("[data-botvar]").forEach(btn => {
         btn.addEventListener("click", () => {
+          stopVarRoomPoll();
           passVariant = btn.dataset.botvar;
           const errEl = document.getElementById("botFenErr");
           if (errEl) errEl.textContent = "";
@@ -9138,6 +9405,7 @@
 
       document.querySelectorAll("[data-passvar]").forEach(btn => {
         btn.addEventListener("click", () => {
+          stopVarRoomPoll();
           passVariant = btn.dataset.passvar;
           const errEl = document.getElementById("passFenErr");
           if (errEl) errEl.textContent = "";
@@ -12979,6 +13247,7 @@
             trainerActive = false;
             loadLesson(curLesson.id);
           } else if (btn.dataset.lnside === "guide") {
+            try { window.__pcRefreshTrophies?.(true); } catch {}
             if (typeof SkillsApp !== "undefined") SkillsApp.renderVault();
           } else if (btn.dataset.lnside === "chess") {
             renderChessHub();
@@ -17756,6 +18025,86 @@
           document.getElementById("btnPassLoadFen")?.click();
         }, 50);
       });
+
+      document.getElementById("cbBtnSnapshot")?.addEventListener("click", async () => {
+        const fen = computeFen();
+        const th = (typeof prefs !== "undefined" && prefs.theme === "custom")
+          ? prefs.customBoard
+          : ((typeof BOARD_THEMES !== "undefined" && typeof prefs !== "undefined" && BOARD_THEMES[prefs.theme]) || { light: "#d6b68a", dark: "#8c623d" });
+        const cv = document.createElement("canvas");
+        cv.width = 800;
+        cv.height = 860;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#17191d";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        const sq = 100;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? th.light : th.dark;
+            ctx.fillRect(c * sq, r * sq, sq, sq);
+          }
+        }
+        // Subtle coordinates
+        ctx.font = "bold 14px system-ui, sans-serif";
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = i % 2 === 0 ? th.dark : th.light;
+          ctx.fillText(String(8 - i), 6, i * sq + 18);
+          ctx.fillStyle = (7 + i) % 2 === 0 ? th.dark : th.light;
+          ctx.fillText("abcdefgh"[i], i * sq + sq - 15, 8 * sq - 7);
+        }
+        // Rasterise SVG pieces cleanly onto canvas
+        const loadSvgImg = svgHtml => new Promise(resolve => {
+          const m = svgHtml.match(/<svg[\s\S]*<\/svg>/i);
+          if (m) {
+            const blob = new Blob([m[0].includes("xmlns=") ? m[0] : m[0].replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"')], { type: "image/svg+xml;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const im = new Image();
+            im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+            im.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+            im.src = url;
+            return;
+          }
+          const srcM = svgHtml.match(/src="([^"]+)"/);
+          if (srcM) {
+            const im = new Image();
+            im.crossOrigin = "anonymous";
+            im.onload = () => resolve(im);
+            im.onerror = () => resolve(null);
+            im.src = srcM[1];
+            return;
+          }
+          resolve(null);
+        });
+        const cache = new Map();
+        const tasks = [];
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = state.board[r][c];
+            if (!p) continue;
+            if (!cache.has(p)) cache.set(p, loadSvgImg(pieceSvg(p)));
+            tasks.push({ p, r, c });
+          }
+        }
+        for (const t of tasks) {
+          const im = await cache.get(t.p);
+          if (im) ctx.drawImage(im, t.c * sq + 8, t.r * sq + 8, sq - 16, sq - 16);
+        }
+        // Footer bar
+        ctx.fillStyle = "#17191d";
+        ctx.fillRect(0, 800, 800, 60);
+        ctx.fillStyle = "#e5e7eb";
+        ctx.font = "bold 20px system-ui, sans-serif";
+        ctx.fillText("PaperChess · Position Snapshot", 22, 836);
+        ctx.fillStyle = "#9ca3af";
+        ctx.font = "12px monospace";
+        const shortFen = fen.length > 52 ? fen.slice(0, 49) + "…" : fen;
+        ctx.fillText(shortFen, 360, 835);
+        const link = document.createElement("a");
+        link.download = "paperchess-position.png";
+        link.href = cv.toDataURL("image/png");
+        link.click();
+        showGlobalToast?.("📸 Saved paperchess-position.png!", "ok");
+      });
     }
 
     function render() {
@@ -18282,7 +18631,7 @@
   const MiniGamesApp = (() => {
     const STORE = "paperchess_minigames_v1";
     const FILES = "abcdefgh";
-    let best = { coord: 0, colour: 0, knight: 1, catch: 0, queensFound: [], queensBestSec: null };
+    let best = { coord: 0, colour: 0, knight: 1, catch: 0, queensFound: [], queensBestSec: null, memoryBest: 0 };
     try {
       const s = JSON.parse(localStorage.getItem(STORE) || "null");
       if (s && typeof s === "object") best = { ...best, ...s };
@@ -18836,6 +19185,163 @@
       renderQueensBoard();
     }
 
+    // 6. Position Flash (Memory / Blindfold Trainer)
+    const MEM_CFG = {
+      easy: { count: 4, ms: 5000 },
+      med:  { count: 6, ms: 6000 },
+      hard: { count: 8, ms: 7000 }
+    };
+    const MEM_PALETTE = ["K", "Q", "R", "B", "N", "P", "", "k", "q", "r", "b", "n", "p", "erase"];
+    let mem = { diff: "easy", phase: "idle", target: null, guess: null, tool: "K", streak: 0, lastAcc: null, timer: null, remMs: 0 };
+    const blankBoard8 = () => Array.from({ length: 8 }, () => Array(8).fill(""));
+    function generateMemPos(totalPieces) {
+      const b = blankBoard8();
+      const empties = () => {
+        const list = [];
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (!b[r][c]) list.push([r, c]);
+        return list;
+      };
+      const wkr = Math.floor(Math.random() * 8), wkc = Math.floor(Math.random() * 8);
+      b[wkr][wkc] = "K";
+      const bkCands = empties().filter(([r, c]) => Math.abs(r - wkr) > 1 || Math.abs(c - wkc) > 1);
+      const [bkr, bkc] = bkCands[Math.floor(Math.random() * bkCands.length)];
+      b[bkr][bkc] = "k";
+      const pool = ["Q","R","B","N","P","q","r","b","n","p"];
+      let placed = 2;
+      let guard = 0;
+      while (placed < totalPieces && guard++ < 120) {
+        const pc = pool[Math.floor(Math.random() * pool.length)];
+        const isPawn = pc.toLowerCase() === "p";
+        const cands = empties().filter(([r]) => !isPawn || (r > 0 && r < 7));
+        if (!cands.length) break;
+        const [r, c] = cands[Math.floor(Math.random() * cands.length)];
+        b[r][c] = pc;
+        placed++;
+      }
+      return b;
+    }
+    function renderMemPalette() {
+      const wrap = document.getElementById("mgMemPalette");
+      if (!wrap) return;
+      wrap.innerHTML = MEM_PALETTE.map(p => {
+        if (p === "") return `<span style="pointer-events:none;"></span>`;
+        if (p === "erase") return `<button type="button" class="mg-mem-btn${mem.tool === "" ? " active" : ""}" data-memtool="" title="Erase">✕</button>`;
+        return `<button type="button" class="mg-mem-btn${mem.tool === p ? " active" : ""}" data-memtool="${p}" title="${p}">${pieceSvg(p)}</button>`;
+      }).join("");
+      wrap.querySelectorAll("[data-memtool]").forEach(b => b.addEventListener("click", () => {
+        mem.tool = b.dataset.memtool;
+        renderMemPalette();
+      }));
+    }
+    function renderMemStats() {
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+      set("mgMemAcc", mem.lastAcc === null ? "—" : `${mem.lastAcc}%`);
+      set("mgMemStreak", `${mem.streak} 🔥`);
+      set("mgMemBest", `${best.memoryBest || 0}%`);
+      const chkBtn = document.getElementById("mgMemCheck");
+      const clrBtn = document.getElementById("mgMemClear");
+      if (chkBtn) chkBtn.disabled = mem.phase !== "guess";
+      if (clrBtn) clrBtn.disabled = mem.phase !== "guess";
+    }
+    function renderMemBoard() {
+      const el = document.getElementById("mgMemBoard");
+      if (!el) return;
+      const html = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const cls = ["home-mini-sq", isLightSq(r, c) ? "l" : "d"];
+          let inner = "";
+          if (mem.phase === "show" && mem.target) {
+            const p = mem.target[r][c];
+            if (p) inner = pieceSvg(p);
+          } else if (mem.phase === "guess" && mem.guess) {
+            const p = mem.guess[r][c];
+            if (p) inner = pieceSvg(p);
+          } else if (mem.phase === "done" && mem.target && mem.guess) {
+            const tp = mem.target[r][c];
+            const gp = mem.guess[r][c];
+            if (tp && gp === tp) { cls.push("mg-mem-ok"); inner = pieceSvg(gp); }
+            else if (tp && gp && gp !== tp) { cls.push("mg-mem-near"); inner = pieceSvg(gp); }
+            else if (tp && !gp) { cls.push("mg-mem-miss"); inner = pieceSvg(tp); }
+            else if (!tp && gp) { cls.push("mg-mem-miss"); inner = pieceSvg(gp); }
+          }
+          html.push(`<div class="${cls.join(" ")}" data-memr="${r}" data-memc="${c}">${inner}</div>`);
+        }
+      }
+      el.innerHTML = html.join("");
+      if (mem.phase === "guess") {
+        el.querySelectorAll("[data-memr]").forEach(sq => sq.addEventListener("click", () => {
+          const r = Number(sq.dataset.memr), c = Number(sq.dataset.memc);
+          if (mem.tool === "") mem.guess[r][c] = "";
+          else mem.guess[r][c] = mem.guess[r][c] === mem.tool ? "" : mem.tool;
+          try { Sound.move(); } catch {}
+          renderMemBoard();
+        }));
+      }
+    }
+    function startMemFlash() {
+      clearInterval(mem.timer);
+      const cfg = MEM_CFG[mem.diff] || MEM_CFG.easy;
+      mem.target = generateMemPos(cfg.count);
+      mem.guess = blankBoard8();
+      mem.phase = "show";
+      mem.remMs = cfg.ms;
+      const msg = document.getElementById("mgMemMsg");
+      if (msg) { msg.className = "mg-feedback"; msg.textContent = `Memorise all ${cfg.count} pieces!`; }
+      const bar = document.getElementById("mgMemBarFill");
+      if (bar) bar.style.width = "100%";
+      renderMemPalette();
+      renderMemStats();
+      renderMemBoard();
+      mem.timer = setInterval(() => {
+        mem.remMs -= 100;
+        if (bar) bar.style.width = `${Math.max(0, Math.round((mem.remMs / cfg.ms) * 100))}%`;
+        if (mem.remMs <= 0) {
+          clearInterval(mem.timer);
+          mem.timer = null;
+          mem.phase = "guess";
+          if (msg) { msg.className = "mg-feedback"; msg.textContent = "Rebuild the position from memory, then tap Check!"; }
+          renderMemStats();
+          renderMemBoard();
+        }
+      }, 100);
+    }
+    function checkMemFlash() {
+      if (mem.phase !== "guess" || !mem.target || !mem.guess) return;
+      let total = 0, exact = 0, wrongExtra = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const tp = mem.target[r][c], gp = mem.guess[r][c];
+        if (tp) {
+          total++;
+          if (gp === tp) exact++;
+        } else if (gp) {
+          wrongExtra++;
+        }
+      }
+      const raw = Math.round(((exact - wrongExtra * 0.5) / Math.max(1, total)) * 100);
+      const acc = Math.max(0, Math.min(100, raw));
+      mem.lastAcc = acc;
+      mem.phase = "done";
+      if (acc >= 80) mem.streak++;
+      else mem.streak = 0;
+      if (acc > (best.memoryBest || 0)) { best.memoryBest = acc; saveBest(); }
+      if (acc === 100) {
+        try { Sound.badge("brilliant"); } catch {}
+        window.__pcRefreshTrophies?.(false);
+      } else if (acc >= 80) {
+        try { Sound.badge("great"); } catch {}
+      } else {
+        try { Sound.lose(); } catch {}
+      }
+      const msg = document.getElementById("mgMemMsg");
+      if (msg) {
+        msg.className = `mg-feedback ${acc >= 80 ? "ok" : "bad"}`;
+        msg.textContent = `Score: ${acc}% (${exact}/${total} exact${wrongExtra ? `, ${wrongExtra} extra` : ""}) — Green = right, Red = missed/wrong.`;
+      }
+      renderMemStats();
+      renderMemBoard();
+    }
+
     function wireOnce() {
       if (wired) return;
       wired = true;
@@ -18849,6 +19355,7 @@
           if (id === "knight") renderKnightBoard();
           if (id === "catch") { spawnStar(); renderCatchStats(); renderCatchBoard(); }
           if (id === "queens") { renderQueensBoard(); }
+          if (id === "memory") { renderMemPalette(); renderMemStats(); renderMemBoard(); }
         });
       });
       document.getElementById("mgCoordStart")?.addEventListener("click", () => startCoord(false));
@@ -18883,6 +19390,17 @@
         if (eq.queens.length) { eq.queens.pop(); eq.won = false; checkQueensWin(); renderQueensBoard(); }
       });
       document.getElementById("mgQReset")?.addEventListener("click", resetQueens);
+      document.querySelectorAll("#mgMemDiff [data-memdiff]").forEach(b => b.addEventListener("click", () => {
+        mem.diff = b.dataset.memdiff;
+        document.querySelectorAll("#mgMemDiff [data-memdiff]").forEach(x => x.classList.toggle("active", x === b));
+      }));
+      document.getElementById("mgMemStart")?.addEventListener("click", startMemFlash);
+      document.getElementById("mgMemCheck")?.addEventListener("click", checkMemFlash);
+      document.getElementById("mgMemClear")?.addEventListener("click", () => {
+        if (mem.phase !== "guess") return;
+        mem.guess = blankBoard8();
+        renderMemBoard();
+      });
     }
 
     function render() {
@@ -20419,6 +20937,8 @@
       { id: "atomic",     icon: "💥", name: "Atomic",           desc: "Captures trigger a 3×3 blast destroying non-pawns & the attacker. Pawns survive!" },
       { id: "crazyhouse", icon: "🌀", name: "Crazyhouse",       desc: "Captured pieces go into your pocket — drag or tap them onto any empty square!" },
       { id: "antichess",  icon: "🔄", name: "Antichess",        desc: "Captures are mandatory, no check, lose all your pieces (or get stuck) to win!" },
+      { id: "horde",      icon: "🪖", name: "Horde",            desc: "36 White pawns invade a full Black army! Capture every pawn or deliver checkmate." },
+      { id: "racingkings",icon: "🏁", name: "Racing Kings",     desc: "No checks allowed! First King to reach the 8th rank wins (Black gets 1 move to tie)." },
       { id: "bughouse",   icon: "🪲", name: "Bughouse (2v2)",   desc: "Dual-board team Crazyhouse — your partner bot feeds captured pieces straight to your pocket!", special: true },
       { id: "4p",         icon: "🟥", name: "4-Player Chess",   desc: "Full 14×14 cross board — Red vs Blue vs Yellow vs Green. Last King standing wins!", special: true }
     ];
@@ -20530,6 +21050,31 @@
     }
     function stepBoardB() {
       if (over || !stB) return;
+      const pane = document.getElementById("commPane-bughouse");
+      if (currentView !== "community" || !pane || pane.style.display === "none") return;
+      // Partner Bot occasionally drops a piece from its Black pocket!
+      if (stB.turn === "b") {
+        const bAvail = ["q","r","b","n","p"].filter(k => (pkB.b[k] || 0) > 0);
+        if (bAvail.length && Math.random() < 0.4) {
+          const pt = bAvail[0];
+          const empties = [];
+          for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+            if (!stB.board[r][c] && !(pt === "p" && (r === 0 || r === 7))) empties.push([r, c]);
+          }
+          if (empties.length) {
+            const [dr, dc] = empties[Math.floor(Math.random() * empties.length)];
+            const test = cloneState(stB);
+            test.board[dr][dc] = pt;
+            test.turn = "w";
+            if (!inCheck(test.board, "b")) {
+              pkB.b[pt]--;
+              stB = test;
+              render();
+              return;
+            }
+          }
+        }
+      }
       const mv = pickBotMove(stB);
       if (!mv) {
         const chk = inCheck(stB.board, stB.turn);
@@ -20639,11 +21184,53 @@
             const cnt = pkA.w[k] || 0;
             return `<button type="button" class="zh-chip${dropA === k ? " active" : ""}" data-bhdrop="${k}" ${(!cnt || over || stA.turn !== "w") ? "disabled" : ""}>${GLYPH[k]} ${cnt}</button>`;
           }).join("");
-        pa.querySelectorAll("[data-bhdrop]").forEach(btn => btn.addEventListener("click", () => {
+        pa.querySelectorAll("[data-bhdrop]").forEach(btn => btn.addEventListener("pointerdown", ev => {
+          if (ev.button !== 0 || btn.disabled) return;
           const k = btn.dataset.bhdrop;
-          dropA = dropA === k ? null : k;
-          selA = null; legA = [];
+          if ((pkA.w[k] || 0) <= 0 || over || stA.turn !== "w") return;
+          ev.preventDefault();
+          const startX = ev.clientX, startY = ev.clientY;
+          let moved = false;
+          const wasActive = dropA === k;
+          dropA = k; selA = null; legA = [];
           render();
+          const boardEl = document.getElementById("bhBoardA");
+          const br = boardEl?.getBoundingClientRect();
+          const sqSize = br ? Math.max(32, br.width / 8) : 48;
+          const ghost = document.createElement("div");
+          ghost.className = "zh-drag-ghost";
+          ghost.style.width = `${sqSize}px`; ghost.style.height = `${sqSize}px`;
+          ghost.style.display = "none";
+          ghost.innerHTML = pieceSvg(k.toUpperCase());
+          document.body.appendChild(ghost);
+          const onMove = me => {
+            if (!moved && Math.hypot(me.clientX - startX, me.clientY - startY) > 5) {
+              moved = true; ghost.style.display = "block";
+            }
+            if (moved) { ghost.style.left = `${me.clientX - sqSize / 2}px`; ghost.style.top = `${me.clientY - sqSize / 2}px`; }
+          };
+          const cleanup = () => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            ghost.remove();
+          };
+          const onUp = ue => {
+            cleanup();
+            if (moved && boardEl) {
+              const r = boardEl.getBoundingClientRect();
+              const c = Math.floor((ue.clientX - r.left) / (r.width / 8));
+              const rr = Math.floor((ue.clientY - r.top) / (r.height / 8));
+              if (rr >= 0 && rr < 8 && c >= 0 && c < 8 && doDropA(k, rr, c)) return;
+              dropA = null; render();
+            } else {
+              dropA = wasActive ? null : k;
+              render();
+            }
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
         }));
       }
       const pb = document.getElementById("bhPocketB");
@@ -20662,7 +21249,7 @@
       timerB = setInterval(stepBoardB, 1700);
       render();
     }
-    function open() { reset(); }
+    function open() { window.__pcRecordVariantPlayed?.("bughouse"); reset(); }
     function init() {
       document.getElementById("bhNewBtn")?.addEventListener("click", reset);
       document.getElementById("bhBackBtn")?.addEventListener("click", () => {
@@ -20795,6 +21382,8 @@
     }
     function maybeBot() {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      const pane = document.getElementById("commPane-4p");
+      if (currentView !== "community" || !pane || pane.style.display === "none") return;
       const col = ORDER[turnIdx];
       if (over || !isBot[col] || !alive[col]) return;
       botTimer = setTimeout(() => {
@@ -20815,10 +21404,27 @@
         applyMove(pick[0], pick[1], pick[2], pick[3]);
       }, 360);
     }
+    function isKingAttacked4P(col) {
+      let kr = -1, kc = -1;
+      for (let r = 0; r < 14; r++) for (let c = 0; c < 14; c++) {
+        if (board[r][c]?.c === col && board[r][c].t === "k" && !board[r][c].dead) { kr = r; kc = c; break; }
+      }
+      if (kr === -1) return null;
+      for (const other of ORDER) {
+        if (other === col || !alive[other]) continue;
+        for (let r = 0; r < 14; r++) for (let c = 0; c < 14; c++) {
+          if (board[r][c]?.c === other && !board[r][c].dead) {
+            if (movesFor(r, c, other).some(([tr, tc]) => tr === kr && tc === kc)) return [kr, kc];
+          }
+        }
+      }
+      return null;
+    }
     function render() {
       const el = document.getElementById("fpBoard");
       if (!el) return;
       const cur = ORDER[turnIdx];
+      const chkPos = !over ? isKingAttacked4P(cur) : null;
       const legSet = new Set(leg.map(([r, c]) => `${r},${c}`));
       const html = [];
       for (let r = 0; r < 14; r++) {
@@ -20827,6 +21433,7 @@
           const cls = ["fp-sq", (r + c) % 2 === 0 ? "l" : "d"];
           const p = board[r][c];
           if (sel && sel[0] === r && sel[1] === c) cls.push("sel");
+          if (chkPos && chkPos[0] === r && chkPos[1] === c) cls.push("chk");
           if (legSet.has(`${r},${c}`)) cls.push(p ? "cap" : "dot");
           html.push(`<div class="${cls.join(" ")}" data-fpr="${r}" data-fpc="${c}">${p ? `<span class="fp-piece c-${p.c}${p.dead ? " dead" : ""}">${GLYPH[p.t]}</span>` : ""}</div>`);
         }
@@ -20862,9 +21469,33 @@
         }));
       }
     }
-    function open() { buildBoard(); render(); maybeBot(); }
+    function open() { window.__pcRecordVariantPlayed?.("4p"); buildBoard(); render(); maybeBot(); }
+    function resignCurrentSeat() {
+      if (over) return;
+      const cur = ORDER[turnIdx];
+      if (!alive[cur]) return;
+      alive[cur] = false;
+      for (let r = 0; r < 14; r++) for (let c = 0; c < 14; c++) {
+        if (board[r][c] && board[r][c].c === cur) board[r][c].dead = true;
+      }
+      const survivors = ORDER.filter(k => alive[k]);
+      if (survivors.length <= 1) {
+        over = true;
+        const w = survivors[0] || cur;
+        const st = document.getElementById("fpStatus");
+        if (st) st.textContent = `👑 ${META[w].name} WINS 4-Player Chess! (${scores[w]} pts)`;
+        render();
+        return;
+      }
+      if (typeof showGlobalToast === "function") showGlobalToast(`🏳️ ${META[cur].name} resigned!`);
+      do { turnIdx = (turnIdx + 1) % 4; } while (!alive[ORDER[turnIdx]]);
+      sel = null; leg = [];
+      render();
+      maybeBot();
+    }
     function init() {
       document.getElementById("fpNewBtn")?.addEventListener("click", open);
+      document.getElementById("fpResignBtn")?.addEventListener("click", resignCurrentSeat);
       document.getElementById("fpBackBtn")?.addEventListener("click", () => {
         if (botTimer) { clearTimeout(botTimer); botTimer = null; }
         document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === "commPane-variants" ? "block" : "none");
@@ -21241,7 +21872,185 @@
       calcElo();
     } catch {}
     try { ForumsApp.init(); } catch {}
-    try { ForumsApp.init(); } catch {}
+    try {
+      // ── Personal Career Insights Dashboard (Analyse → Summary) ──
+      const escCI = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      function renderCareerInsights() {
+        const gEl = document.getElementById("careerGamesCnt");
+        const aEl = document.getElementById("careerAvgAcc");
+        const wEl = document.getElementById("careerWinRate");
+        const bEl = document.getElementById("careerBrilliants");
+        const svg = document.getElementById("careerAccSvg");
+        const splitEl = document.getElementById("careerSplitBars");
+        const opEl = document.getElementById("careerTopOpenings");
+        if (!gEl) return;
+
+        let localHist = [];
+        let savedReviews = [];
+        try { localHist = JSON.parse(localStorage.getItem("paperchess_local_history_v1") || "[]") || []; } catch {}
+        try { savedReviews = JSON.parse(localStorage.getItem("paperchess_saved_analyses_v1") || "[]") || []; } catch {}
+
+        const totalGames = localHist.length + savedReviews.length + (game ? 0 : 0);
+        const wdl = { w: { w:0, d:0, l:0 }, b: { w:0, d:0, l:0 } };
+        let wins = 0, totalOutcome = 0;
+        for (const h of localHist) {
+          const out = h.outcome || (h.result === "1/2-1/2" ? "d" : h.result === "1-0" ? "w" : "l");
+          const col = (h.userColor === "b" || h.user_color === "b") ? "b" : "w";
+          if (out === "w") { wins++; wdl[col].w++; }
+          else if (out === "d") wdl[col].d++;
+          else wdl[col].l++;
+          totalOutcome++;
+        }
+
+        const accPts = [];
+        let brilliants = 0;
+        const opMap = new Map();
+        const addOp = (name, out) => {
+          const clean = String(name || "").trim();
+          if (!clean || clean === "Custom Position") return;
+          const e = opMap.get(clean) || { name: clean, n: 0, w: 0, d: 0, l: 0 };
+          e.n++;
+          if (out === "w") e.w++;
+          else if (out === "d") e.d++;
+          else if (out === "l") e.l++;
+          opMap.set(clean, e);
+        };
+        for (const rv of savedReviews) {
+          const acc = Number(rv.summary?.white?.accuracy ?? rv.accuracy ?? rv.white_acc);
+          if (Number.isFinite(acc) && acc > 0 && acc <= 100) accPts.push(acc);
+          brilliants += Number(rv.summary?.white?.counts?.brilliant || 0) + Number(rv.summary?.black?.counts?.brilliant || 0);
+          if (rv.opening) addOp(typeof rv.opening === "string" ? rv.opening : rv.opening.name, null);
+        }
+        if (game && game.summary) {
+          const gAcc = Number(game.summary.white?.accuracy);
+          if (Number.isFinite(gAcc) && gAcc > 0) accPts.push(gAcc);
+          brilliants += Number(game.summary.white?.counts?.brilliant || 0) + Number(game.summary.black?.counts?.brilliant || 0);
+          if (game.opening?.name) addOp(game.opening.name, null);
+        }
+        for (const h of localHist) {
+          if (h.opening) addOp(h.opening, h.outcome || null);
+        }
+
+        gEl.textContent = String(Math.max(totalGames, game ? 1 : 0));
+        const avgAcc = accPts.length ? (accPts.reduce((s, x) => s + x, 0) / accPts.length).toFixed(1) + "%" : "—";
+        aEl.textContent = avgAcc;
+        wEl.textContent = totalOutcome ? Math.round((wins / totalOutcome) * 100) + "%" : "—";
+        bEl.textContent = String(brilliants);
+
+        if (svg) {
+          const last20 = accPts.slice(-20);
+          if (last20.length >= 2) {
+            const pts = last20.map((v, i) => {
+              const x = (i / (last20.length - 1)) * 252 + 4;
+              const y = 50 - ((Math.max(0, Math.min(100, v)) / 100) * 44);
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(" ");
+            svg.innerHTML =
+              `<line x1="0" y1="28" x2="260" y2="28" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>` +
+              `<polyline fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>`;
+          } else if (last20.length === 1) {
+            const y = 50 - ((last20[0] / 100) * 44);
+            svg.innerHTML = `<circle cx="130" cy="${y.toFixed(1)}" r="4" fill="#4ade80"/><text x="130" y="48" fill="#9ca3af" font-size="9" text-anchor="middle">${last20[0].toFixed(1)}% (analyse more games for trend)</text>`;
+          } else {
+            svg.innerHTML = `<text x="130" y="31" fill="#9ca3af" font-size="10" text-anchor="middle">Save or analyse games to plot your trend!</text>`;
+          }
+        }
+
+        if (splitEl) {
+          const row = (label, s) => {
+            const t = s.w + s.d + s.l;
+            if (!t) return `<div class="career-split-row"><div style="display:flex;justify-content:space-between;"><span>${label}</span><span>0 games</span></div><div class="career-bar"></div></div>`;
+            return `<div class="career-split-row">
+              <div style="display:flex;justify-content:space-between;"><span>${label}</span><span>${s.w}W · ${s.d}D · ${s.l}L</span></div>
+              <div class="career-bar">
+                <span class="cw" style="width:${(s.w/t)*100}%;"></span>
+                <span class="cd" style="width:${(s.d/t)*100}%;"></span>
+                <span class="cl" style="width:${(s.l/t)*100}%;"></span>
+              </div>
+            </div>`;
+          };
+          splitEl.innerHTML = row("♔ As White", wdl.w) + row("♚ As Black", wdl.b);
+        }
+
+        if (opEl) {
+          const top = [...opMap.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+          opEl.innerHTML = top.length
+            ? top.map(o => `<div class="career-op-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escCI(o.name)}</span><strong style="color:var(--text-dim);white-space:nowrap;">${o.n}×</strong></div>`).join("")
+            : `<div style="font-size:11px;color:var(--text-muted);">No opening data yet — play or analyse a game!</div>`;
+        }
+      }
+      window.__pcRefreshCareer = renderCareerInsights;
+      document.getElementById("btnRefreshCareer")?.addEventListener("click", renderCareerInsights);
+      renderCareerInsights();
+    } catch {}
+    try {
+      // ── Trophy Case & Achievements (16 Auto-Evaluated Milestones) ──
+      const TROPHY_KEY = "paperchess_trophies_v1";
+      const readJsonLS = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? fb; } catch { return fb; } };
+      const TROPHIES = [
+        { id: "first_review", icon: "🔍", name: "First Review", desc: "Analyse a game with SF19.", check: () => (readJsonLS("paperchess_saved_analyses_v1", []).length > 0) || !!game },
+        { id: "first_brilliant", icon: "💎", name: "Brilliant Mind", desc: "Find a Brilliant (!!) move.", check: () => !!(game?.summary?.white?.counts?.brilliant || game?.summary?.black?.counts?.brilliant || readJsonLS("paperchess_saved_analyses_v1", []).some(r => (r.summary?.white?.counts?.brilliant || 0) + (r.summary?.black?.counts?.brilliant || 0) > 0)) },
+        { id: "pz_10", icon: "🧩", name: "Tactician", desc: "Solve 10 curated puzzles.", check: () => (readJsonLS("paperchess_puzzles_v1", {}).solved || []).length >= 10 },
+        { id: "pz_50", icon: "🔥", name: "Puzzle Fanatic", desc: "Solve 40+ curated puzzles.", check: () => (readJsonLS("paperchess_puzzles_v1", {}).solved || []).length >= 40 },
+        { id: "rush_10", icon: "⚡", name: "Speed Demon", desc: "Score 10+ in Puzzle Rush.", check: () => { const r = readJsonLS("paperchess_pz_rush_v1", {}); return Math.max(r.best3m || 0, r.best5m || 0, r.bestSurvival || 0) >= 10; } },
+        { id: "rush_surv_15", icon: "❤️", name: "Iron Nerves", desc: "Score 15+ in Rush Survival.", check: () => (readJsonLS("paperchess_pz_rush_v1", {}).bestSurvival || 0) >= 15 },
+        { id: "eight_queens", icon: "👑", name: "Queen Wrangler", desc: "Solve an Eight Queens layout.", check: () => (readJsonLS("paperchess_minigames_v1", {}).queensFound || []).length >= 1 },
+        { id: "pos_flash_100", icon: "🧠", name: "Photographic", desc: "Score 100% in Position Flash.", check: () => (readJsonLS("paperchess_minigames_v1", {}).memoryBest || 0) >= 100 },
+        { id: "eg_3", icon: "♟️", name: "Endgame Student", desc: "Master 3 Endgame Lab drills.", check: () => readJsonLS("paperchess_endgame_lab_v1", []).length >= 3 },
+        { id: "eg_8", icon: "🏛️", name: "Endgame Master", desc: "Master all 8 Endgame Lab drills.", check: () => readJsonLS("paperchess_endgame_lab_v1", []).length >= 8 },
+        { id: "gauntlet_3", icon: "🐾", name: "Claw Collector", desc: "Beat 3 Cat Gauntlet bosses.", check: () => readJsonLS("paperchess_cat_gauntlet_v1", []).length >= 3 },
+        { id: "catmaster_slayer", icon: "🐈", name: "Catmaster Slayer", desc: "Defeat Papermaster (4367).", check: () => readJsonLS("paperchess_cat_gauntlet_v1", []).includes("papermaster") },
+        { id: "bezkitty_survivor", icon: "🐱", name: "Nine Lives", desc: "Defeat final boss Bezkitty.", check: () => readJsonLS("paperchess_cat_gauntlet_v1", []).includes("bezkitty") },
+        { id: "variant_3", icon: "🎲", name: "Chaos Enjoyer", desc: "Try 3 different chess variants.", check: () => readJsonLS("paperchess_variants_played_v1", []).length >= 3 },
+        { id: "streak_3", icon: "📅", name: "Habit Builder", desc: "Reach a 3-day play streak.", check: () => (readJsonLS("paperchess_streak_v1", {}).count || 0) >= 3 },
+        { id: "lessons_5", icon: "🎓", name: "Scholar", desc: "Complete 5 Learn lessons.", check: () => readJsonLS("paperchess_lessons_v1", []).length >= 5 }
+      ];
+      let unlocked = new Set();
+      try {
+        const s = JSON.parse(localStorage.getItem(TROPHY_KEY) || "[]");
+        if (Array.isArray(s)) s.forEach(id => unlocked.add(id));
+      } catch {}
+      const saveTr = () => { try { localStorage.setItem(TROPHY_KEY, JSON.stringify([...unlocked])); } catch {} };
+
+      function renderTrophies() {
+        const grid = document.getElementById("trophyGrid");
+        const lbl = document.getElementById("trophyCountLbl");
+        if (lbl) lbl.textContent = `${unlocked.size} / ${TROPHIES.length}`;
+        if (!grid) return;
+        grid.innerHTML = TROPHIES.map(t => {
+          const on = unlocked.has(t.id);
+          return `<div class="trophy-card${on ? " unlocked" : ""}">
+            <div class="trophy-ic">${on ? t.icon : "🔒"}</div>
+            <div class="trophy-info">
+              <div class="trophy-name">${t.name}</div>
+              <div class="trophy-desc">${t.desc}</div>
+            </div>
+          </div>`;
+        }).join("");
+      }
+
+      function evaluate(silent = false) {
+        let added = 0;
+        for (const t of TROPHIES) {
+          if (unlocked.has(t.id)) continue;
+          let met = false;
+          try { met = !!t.check(); } catch {}
+          if (met) {
+            unlocked.add(t.id);
+            added++;
+            if (!silent && typeof showGlobalToast === "function") {
+              showGlobalToast(`🏆 Trophy Unlocked: ${t.name}!`, "ok");
+            }
+          }
+        }
+        if (added) saveTr();
+        renderTrophies();
+      }
+
+      window.__pcRefreshTrophies = evaluate;
+      window.__pcTrophyCount = () => TROPHIES.length;
+      evaluate(true);
+    } catch {}
     try {
       const EG_KEY = "paperchess_endgame_lab_v1";
       const ENDGAMES = [

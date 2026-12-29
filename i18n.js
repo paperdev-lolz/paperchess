@@ -297,6 +297,18 @@
     ['#chessSubTabs [data-chtab="games"]',   { "en-GB": "🏆 Famous Games",     "es-ES": "🏆 Partidas famosas", "uz-UZ": "🏆 Mashhur oʻyinlar",  "ga-IE": "🏆 Cluichí Cáiliúla", "gd-GB": "🏆 Geamannan Ainmeil", "de-DE": "🏆 Berühmte Partien","fil-PH": "🏆 Sikat na Laro" }],
     ['#chessSubTabs [data-chtab="clock"]',   { "en-GB": "⏱ OTB Clock",        "es-ES": "⏱ Reloj OTB",         "uz-UZ": "⏱ OTB soati",          "ga-IE": "⏱ Clog OTB",          "gd-GB": "⏱ Uaireadair OTB",     "de-DE": "⏱ Schachuhr",        "fil-PH": "⏱ Orasan" }],
     ['#chessSubTabs [data-chtab="builder"]', { "en-GB": "🧱 Position Builder", "es-ES": "🧱 Constructor",       "uz-UZ": "🧱 Pozitsiya tuzuvchi","ga-IE": "🧱 Tógálaí Suímh",    "gd-GB": "🧱 Togair Suidheachaidh","de-DE": "🧱 Stellungseditor","fil-PH": "🧱 Tagabuo ng Posisyon" }],
+    ['#chessSubTabs [data-chtab="elocalc"]', { "en-GB": "🧮 Elo Calc",         "es-ES": "🧮 Calc. Elo",        "uz-UZ": "🧮 Elo kalkulyator",   "ga-IE": "🧮 Áireamhán Elo",    "gd-GB": "🧮 Àireamhair Elo",    "de-DE": "🧮 Elo-Rechner",     "fil-PH": "🧮 Elo Calc",          "ru-RU": "🧮 Эло",             "fr-FR": "🧮 Calc. Elo",        "pt-PT": "🧮 Calc. Elo" }],
+    ['#chessSubTabs [data-chtab="endgames"]',{ "en-GB": "♟️ Endgame Lab",      "es-ES": "♟️ Finales",          "uz-UZ": "♟️ Endshpil",          "ga-IE": "♟️ Deireadh Cluiche", "gd-GB": "♟️ Deireadh-Gheama",   "de-DE": "♟️ Endspiel-Labor",  "fil-PH": "♟️ Endgame Lab",       "ru-RU": "♟️ Эндшпили",        "fr-FR": "♟️ Finales",          "pt-PT": "♟️ Finais" }],
+    ['#commSubTabs [data-commtab="clans"]',       { "en-GB": "🛡️ Clans",          "es-ES": "🛡️ Clanes",         "uz-UZ": "🛡️ Klanlar",          "ga-IE": "🛡️ Clanna",           "gd-GB": "🛡️ Clanna",            "de-DE": "🛡️ Clans",           "fil-PH": "🛡️ Mga Klan",          "ru-RU": "🛡️ Кланы",           "fr-FR": "🛡️ Clans",            "pt-PT": "🛡️ Clãs" }],
+    ['#commSubTabs [data-commtab="tournaments"]', { "en-GB": "🏆 Tournaments",    "es-ES": "🏆 Torneos",          "uz-UZ": "🏆 Turnirlar",         "ga-IE": "🏆 Comórtais",        "gd-GB": "🏆 Farpaisean",        "de-DE": "🏆 Turniere",        "fil-PH": "🏆 Mga Torneo",        "ru-RU": "🏆 Турниры",         "fr-FR": "🏆 Tournois",         "pt-PT": "🏆 Torneios" }],
+    ['#commSubTabs [data-commtab="checkers"]',    { "en-GB": "⚫ Checkers",       "es-ES": "⚫ Damas",            "uz-UZ": "⚫ Shashka",           "ga-IE": "⚫ Dám",              "gd-GB": "⚫ Dàm",               "de-DE": "⚫ Dame",            "fil-PH": "⚫ Dama",              "ru-RU": "⚫ Шашки",           "fr-FR": "⚫ Dames",            "pt-PT": "⚫ Damas" }],
+    ['#commSubTabs [data-commtab="variants"]',    { "en-GB": "🎲 Chess Variants", "es-ES": "🎲 Variantes",        "uz-UZ": "🎲 Variantlar",        "ga-IE": "🎲 Leaganacha",       "gd-GB": "🎲 Caochlaidhean",     "de-DE": "🎲 Varianten",       "fil-PH": "🎲 Mga Variant",       "ru-RU": "🎲 Варианты",        "fr-FR": "🎲 Variantes",        "pt-PT": "🎲 Variantes" }],
+    ['#commSubTabs [data-commtab="forums"]',      { "en-GB": "💬 Forums",         "es-ES": "💬 Foros",            "uz-UZ": "💬 Forum",             "ga-IE": "💬 Fóraim",           "gd-GB": "💬 Fòraman",           "de-DE": "💬 Foren",           "fil-PH": "💬 Forums",            "ru-RU": "💬 Форум",           "fr-FR": "💬 Forums",           "pt-PT": "💬 Fóruns" }],
+    ['#commSubTabs [data-commtab="gauntlet"]',    { "en-GB": "🐾 Cat Gauntlet",   "es-ES": "🐾 Reto Felino",      "uz-UZ": "🐾 Mushuk Sinovi",     "ga-IE": "🐾 Lámh na gCat",     "gd-GB": "🐾 Dùn nan Cat",       "de-DE": "🐾 Katzen-Lauf",     "fil-PH": "🐾 Cat Gauntlet",      "ru-RU": "🐾 Кошки",           "fr-FR": "🐾 Défi Chats",       "pt-PT": "🐾 Desafio Gatos" }],
+    ['[data-pzside="rush"]',                      { "en-GB": "⚡ Rush",           "es-ES": "⚡ Rush",             "uz-UZ": "⚡ Rush",              "ga-IE": "⚡ Ruathar",          "gd-GB": "⚡ Ruith",             "de-DE": "⚡ Rush",            "fil-PH": "⚡ Rush",              "ru-RU": "⚡ Штурм",           "fr-FR": "⚡ Rush",             "pt-PT": "⚡ Rush" }],
+    ['#btnThreatMap .ctrl-label',                 { "en-GB": "Threats",           "es-ES": "Amenazas",           "uz-UZ": "Tahdid",              "ga-IE": "Bagairtí",           "gd-GB": "Bagairtean",          "de-DE": "Drohungen",         "fil-PH": "Banta",               "ru-RU": "Угрозы",            "fr-FR": "Menaces",            "pt-PT": "Ameaças" }],
+    ['#mgTabs [data-mg="queens"]',                { "en-GB": "👑 Eight Queens",   "es-ES": "👑 Ocho Reinas",      "uz-UZ": "👑 8 Farzin",          "ga-IE": "👑 Ocht mBanríon",    "gd-GB": "👑 Ochd Banrighrean",  "de-DE": "👑 Acht Damen",      "fil-PH": "👑 Eight Queens",      "ru-RU": "👑 8 ферзей",        "fr-FR": "👑 Huit Reines",      "pt-PT": "👑 Oito Rainhas" }],
+    ['#mgTabs [data-mg="memory"]',                { "en-GB": "🧠 Position Flash", "es-ES": "🧠 Memoria",          "uz-UZ": "🧠 Xotira",            "ga-IE": "🧠 Cuimhne",          "gd-GB": "🧠 Cuimhne",           "de-DE": "🧠 Gedächtnis",      "fil-PH": "🧠 Position Flash",    "ru-RU": "🧠 Память",          "fr-FR": "🧠 Mémoire",          "pt-PT": "🧠 Memória" }],
 
     ['#newsPageTabs [data-newspage="changelogs"]',  { "en-GB": "Changelogs",      "es-ES": "Cambios",         "uz-UZ": "Yangilanishlar", "ga-IE": "Logaí Athraithe",   "gd-GB": "Clàran Atharrachaidh",   "de-DE": "Änderungsprotokoll","fil-PH": "Mga Pagbabago" }],
     ['#newsPageTabs [data-newspage="bugs"]',        { "en-GB": "🐞 Report a Bug", "es-ES": "🐞 Informar fallo","uz-UZ": "🐞 Xato xabar",    "ga-IE": "🐞 Tuairiscigh Fabht","gd-GB": "🐞 Dèan aithris air mearachd","de-DE": "🐞 Fehler melden","fil-PH": "🐞 Mag-ulat ng Bug" }],
@@ -1705,6 +1717,7 @@
   const SEASON7_NEWS_I18N = {
     "es-ES": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Temporada 7: Comunidad, Turso SQLite persistente, 10 idiomas y control parental",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horda, Racing Kings, Memoria, Estadísticas, Trofeos y IA de variantes.",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, mapa de amenazas, Ocho Reinas y laboratorio de finales.",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Ajedrez para 4 (14×14), Foros y 5 variantes.",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bots, El Guantelete Felino, Damas, títulos WGM y voz localizada.",
@@ -1712,6 +1725,7 @@
     },
     "uz-UZ": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "7-mavsum: Hamjamiyat, Turso Cloud SQLite, 10 ta til va ota-ona nazorati!",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horde, Racing Kings, Xotira, Statistika, Kuboklar va bot tuzatishlari!",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, tahdid xaritasi, Sakkiz Farzin va endshpil laboratoriyasi!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), 4 kishilik shaxmat (14×14), Forum va 5 ta variant!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bot, Mushuk Sinovi, Shashka, WGM unvonlari va oʻzbekcha yurish talaffuzi!",
@@ -1719,6 +1733,7 @@
     },
     "ga-IE": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Séasúr 7: Pobal, Turso Cloud SQLite, 10 dTeanga & Rialuithe Tuismitheoirí!",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horde, Racing Kings, Cuimhne, Staitisticí, Trófaithe & Ceartúcháin AI!",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Léarscáil Bhagairtí, Ocht mBanríon & Saotharlann Deireadh Cluiche!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Ficheall 4 Imreoir (14×14), Fóraim & 5 Leagan!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Bota, Lámh-Éadaigh na gCat, Dám, Teidil WGM & Caint Bogtha Logánaithe!",
@@ -1726,6 +1741,7 @@
     },
     "gd-GB": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Ràith 7: Coimhearsnachd, Turso Cloud SQLite, 10 Cànanan & Smachd Pàrantan!",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horde, Racing Kings, Cuimhne, Staitistig, Duaisean & Càradh AI!",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Mapa Bagairtean, Ochd Banrighrean & Obair-lann Deireadh-Gheama!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Tàileasg 4 Cluicheadairean (14×14), Fòraman & 5 Caochlaidhean!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Botaichean, Dùn nan Cat, Dàm, Tiotalan WGM & Bruidhinn Ghluasaid!",
@@ -1733,6 +1749,7 @@
     },
     "de-DE": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Saison 7: Community, Turso Cloud SQLite, 10 Sprachen & Kindersicherung!",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horde, Racing Kings, Gedächtnis, Karriere-Stats, Trophäen & KI-Fixes!",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Bedrohungs-Heatmap, Acht Damen & Endspiel-Labor!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), 4-Spieler-Schach (14×14), Foren & 5 Varianten!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Bots, Katzen-Spießrutenlauf, Dame, WGM-Titel & lokalisierte Zugansage!",
@@ -1740,6 +1757,7 @@
     },
     "fil-PH": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Season 7: Komunidad, Turso Cloud SQLite, 10 Wika at Kontrol ng Magulang!",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horde, Racing Kings, Position Flash, Stats, Tropeo at Variant AI Fixes!",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, Threat Heatmap, Eight Queens at Endgame Lab!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), 4-Player Chess (14×14), Forums at 5 Variants!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 Bots, The Cat Gauntlet, Dama, mga Titulong WGM at Lokal na Boses!",
@@ -1747,6 +1765,7 @@
     },
     "ru-RU": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Сезон 7: Сообщество, Turso Cloud SQLite, 10 языков и родительский контроль!",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Орда, Гонки королей, Память, Статистика, Трофеи и фиксы ИИ вариантов!",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, тепловая карта угроз, Восемь ферзей и эндшпиль-лаборатория!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Шведские шахматы (2v2), Шахматы на 4 (14×14), Форум и 5 вариантов!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 ботов, Кошачье испытание, шашки, титулы WGM и озвучка ходов!",
@@ -1754,6 +1773,7 @@
     },
     "fr-FR": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Saison 7 : Communauté, Turso Cloud SQLite, 10 langues et contrôle parental !",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horde, Racing Kings, Mémoire, Stats, Trophées et correctifs IA !",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, carte des menaces, Huit Reines et labo de finales !",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Échecs à 4 (14×14), Forums & 5 variantes !",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bots, Défi des Chats, Dames, titres WGM et voix localisée !",
@@ -1761,6 +1781,7 @@
     },
     "pt-PT": {
       "Season 7: Community, Persistent Turso Cloud SQLite, 10 Languages & Parental Controls!": "Temporada 7: Comunidade, Turso Cloud SQLite, 10 idiomas e controlo parental!",
+      "Horde, Racing Kings, Position Flash, Career Insights, Trophies & Variant AI Fixes!": "Horda, Racing Kings, Memória, Estatísticas, Troféus e correções de IA!",
       "Puzzle Rush, Board Vision Threat Heatmap, Eight Queens & Endgame Lab!": "Puzzle Rush, mapa de ameaças, Oito Rainhas e laboratório de finais!",
       "Bughouse (2v2), 4-Player Chess (14×14), Forums & 5 Chess Variants!": "Bughouse (2v2), Xadrez de 4 (14×14), Fóruns e 5 variantes!",
       "67 Bots, The Cat Gauntlet, Checkers, WGM Titles & Localized Move Speech!": "67 bots, Desafio dos Gatos, Damas, títulos WGM e voz localizada!",

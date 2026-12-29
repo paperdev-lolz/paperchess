@@ -1213,12 +1213,16 @@ async function handleApi(req, res, pathname) {
     if (!global.__varRooms) global.__varRooms = new Map();
     if (req.method === "POST" && pathname === "/api/variants/create") {
       const body = await readJson(req);
-      const allowed = new Set(["koth", "threecheck", "atomic", "crazyhouse", "antichess"]);
+      const allowed = new Set(["koth", "threecheck", "atomic", "crazyhouse", "antichess", "horde", "racingkings"]);
       const variant = allowed.has(body.variant) ? body.variant : "atomic";
+      const startFens = {
+        horde: "rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1",
+        racingkings: "8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1"
+      };
       const code = mkCode(6);
       const room = {
         code, variant,
-        fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        fen: startFens[variant] || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
         turn: "w",
         checks: { w: 0, b: 0 },
         pockets: { w: { p:0, n:0, b:0, r:0, q:0 }, b: { p:0, n:0, b:0, r:0, q:0 } },
