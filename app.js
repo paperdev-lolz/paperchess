@@ -5709,7 +5709,55 @@
     let passP2Name = "Black";
     const STANDARD_START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     let autoFlipPass = false;
-    let passVariant = "classic"; // "classic" | "chess960" | "custom"
+    let passVariant = "classic"; // "classic" | "chess960" | "custom" | "koth" | "threecheck" | "atomic"
+    let checksGiven = { w: 0, b: 0 };
+    const isHillSq = (r, c) => (r === 3 || r === 4) && (c === 3 || c === 4);
+    function getPlayLegalMoves(st) {
+      const base = generateLegalMoves(st);
+      if (passVariant !== "atomic") return base;
+      // Atomic: kings can't capture, and self-explode (capture blast hitting own king) is illegal
+      return base.filter(m => {
+        if (!m.captured && !m.isEP) return true;
+        if (m.piece.toLowerCase() === "k") return false;
+        const ownK = findKing(st.board, st.turn);
+        if (ownK && Math.abs(ownK[0] - m.tr) <= 1 && Math.abs(ownK[1] - m.tc) <= 1) return false;
+        return true;
+      });
+    }
+    function applyAtomicBlast(st, move) {
+      // Capture triggers 3x3 blast destroying capturing piece + all non-pawns in radius
+      const br = move.tr, bc = move.tc;
+      st.board[br][bc] = null;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = br + dr, nc = bc + dc;
+          if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+          const p = st.board[nr][nc];
+          if (p && p.toLowerCase() !== "p") st.board[nr][nc] = null;
+        }
+      }
+    }
+    function updateVariantBadge() {
+      const el = document.getElementById("botVariantBadge");
+      if (!el) return;
+      el.className = "var-badge";
+      if (playMode === "online" || passVariant === "classic" || passVariant === "custom") {
+        el.style.display = "none";
+        return;
+      }
+      el.style.display = "inline-flex";
+      if (passVariant === "koth") {
+        el.textContent = "⛰️ King of the Hill";
+      } else if (passVariant === "threecheck") {
+        el.classList.add("threecheck");
+        el.textContent = `⚡ 3-Check · W ${checksGiven.w}/3 · B ${checksGiven.b}/3`;
+      } else if (passVariant === "atomic") {
+        el.classList.add("atomic");
+        el.textContent = "💥 Atomic";
+      } else if (passVariant === "chess960") {
+        el.textContent = `🎲 Chess960 #${pass960Label || ""}`;
+      }
+    }
     let pass960Fen = null;
     let pass960Label = "RNBQKBNR";
     let passCustomFen = "4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1";
@@ -7173,7 +7221,13 @@
       // Highlights
       const dispBoard = premoveQueue.length ? getDisplayBoard() : state.board;
       const last = history[history.length - 1];
-      sqEls.forEach(el => el.classList.remove("last", "check", "selected", "legal-dot", "legal-cap", "premove", "premove-dot"));
+      sqEls.forEach(el => el.classList.remove("last", "check", "selected", "legal-dot", "legal-cap", "premove", "premove-dot", "koth-hill"));
+      if (passVariant === "koth" && playMode !== "online") {
+        for (const [hr, hc] of [[3,3],[3,4],[4,3],[4,4]]) {
+          const [vr, vc] = rcToVis(hr, hc);
+          sqEls[vr * 8 + vc]?.classList.add("koth-hill");
+        }
+      }
       if (last) {
         const [fr, fc] = rcToVis(last.move.fr, last.move.fc);
         const [tr, tc] = rcToVis(last.move.tr, last.move.tc);
@@ -7371,7 +7425,7 @@
         selectedSq = [r, c];
         legalForSelected = premoveMode
           ? generatePremoveTargets(board, activeCol, r, c)
-          : generateLegalMoves(state).filter(m => m.fr === r && m.fc === c);
+          : getPlayLegalMoves(state).filter(m => m.fr === r && m.fc === c);
       } else {
         selectedSq = null;
         legalForSelected = [];
@@ -7444,7 +7498,7 @@
       selectedSq = [r, c];
       legalForSelected = premoveMode
         ? generatePremoveTargets(board, activeCol, r, c)
-        : generateLegalMoves(state).filter(m => m.fr === r && m.fc === c);
+        : getPlayLegalMoves(state).filter(m => m.fr === r && m.fc === c);
       // Highlight legal/premove dots without killing this element during drag
       sqEls.forEach(s => s.classList.remove("selected", "legal-dot", "legal-cap", "premove-dot"));
       const [sr, sc] = rcToVis(r, c);
@@ -7586,14 +7640,20 @@
     }
 
     function commitMove(move, isBot = false, fromServer = false) {
-      const legal = generateLegalMoves(state);
+      const legal = getPlayLegalMoves(state);
       const san = moveToSan(state, move, legal);
       const uci = moveToUci(move);
       const prev = state;
       const next = applyMoveFast(state, move);
+      let atomicOppKingDead = false;
+      if (playMode !== "online" && passVariant === "atomic" && (move.captured || move.isEP)) {
+        applyAtomicBlast(next, move);
+        atomicOppKingDead = !findKing(next.board, next.turn);
+      }
       const rk = stateKey(next);
       repMap.set(rk, (repMap.get(rk) || 0) + 1);
-      history.push({ move, san, prevState: prev, nextState: next, color: prev.turn, repKey: rk });
+      const rec = { move, san, prevState: prev, nextState: next, color: prev.turn, repKey: rk, gaveCheck: false };
+      history.push(rec);
       state = next;
       selectedSq = null;
       legalForSelected = [];
@@ -7607,13 +7667,37 @@
         renderClocks();
       }
 
-      const nextLegal = generateLegalMoves(state);
-      const chk = inCheck(state.board, state.turn);
+      const nextLegal = atomicOppKingDead ? [] : getPlayLegalMoves(state);
+      const chk = !atomicOppKingDead && inCheck(state.board, state.turn);
+      if (playMode !== "online" && passVariant === "threecheck" && chk) {
+        checksGiven[prev.turn] = (checksGiven[prev.turn] || 0) + 1;
+        rec.gaveCheck = true;
+      }
+      updateVariantBadge();
 
       let endInfo = null;
-      if (nextLegal.length === 0) endInfo = chk ? { kind: "mate" } : { kind: "draw", reason: "Stalemate" };
+      if (playMode !== "online" && passVariant === "atomic" && atomicOppKingDead) {
+        endInfo = { kind: "mate", winLabel: "BOOM!", loseLabel: "Exploded" };
+      } else if (playMode !== "online" && passVariant === "koth" && move.piece.toLowerCase() === "k" && isHillSq(move.tr, move.tc)) {
+        endInfo = { kind: "mate", winLabel: "King of the Hill", loseLabel: "Hill Lost" };
+      } else if (playMode !== "online" && passVariant === "threecheck" && checksGiven[prev.turn] >= 3) {
+        endInfo = { kind: "mate", winLabel: "3 Checks", loseLabel: "3 Checks" };
+      } else if (nextLegal.length === 0) endInfo = chk ? { kind: "mate" } : { kind: "draw", reason: "Stalemate" };
       else if ((repMap.get(rk) || 0) >= 3) endInfo = { kind: "draw", reason: "Threefold" };
       else if (state.halfmove >= 100) endInfo = { kind: "draw", reason: "50 Moves" };
+
+      // Flash atomic blast on capture square
+      if (playMode !== "online" && passVariant === "atomic" && (move.captured || move.isEP)) {
+        setTimeout(() => {
+          const [bvr, bvc] = rcToVis(move.tr, move.tc);
+          const bSq = sqEls[bvr * 8 + bvc];
+          if (bSq) {
+            bSq.classList.remove("atomic-boom");
+            void bSq.offsetWidth;
+            bSq.classList.add("atomic-boom");
+          }
+        }, 0);
+      }
 
       // Relay local player's move over WebSocket in Online mode (server validates legality authoritatively)
       if (playMode === "online" && !fromServer && ws && wsConnected && onlineInMatch) {
@@ -7634,9 +7718,11 @@
         gameOver = true;
         renderBoard();
         if (endInfo.kind === "mate") {
+          const wl = endInfo.winLabel || "Mate";
+          const ll = endInfo.loseLabel || "Mated";
           endResult = prev.turn === "w" ? "1-0" : "0-1";
-          document.getElementById("botGameStateLbl").textContent = prev.turn === userColor ? "Checkmate — You win!" : "Checkmate — You lose";
-          showBotEnding({ kind: "mate", winner: prev.turn, winLabel: "Mate", loseLabel: "Mated" }, false);
+          document.getElementById("botGameStateLbl").textContent = prev.turn === userColor ? `${wl} — You win!` : `${ll} — You lose`;
+          showBotEnding({ kind: "mate", winner: prev.turn, winLabel: wl, loseLabel: ll }, false);
         } else {
           endResult = "1/2-1/2";
           document.getElementById("botGameStateLbl").textContent = `Draw — ${endInfo.reason}`;
@@ -7774,7 +7860,7 @@
       const delay = tcBaseMs && timeMs[state.turn] < 15000 ? 120 : (selectedBot.elo < 900 ? 340 : 480);
       setTimeout(async () => {
         if (token !== botToken || gameOver) return;
-        const legal = generateLegalMoves(state);
+        const legal = getPlayLegalMoves(state);
         if (!legal.length) { botThinking = false; return; }
         const chosen = await chooseBotMove(selectedBot, state, legal);
         if (token !== botToken || gameOver) return;
@@ -7843,8 +7929,10 @@
         matchStartFen = null;
       }
       history = [];
+      checksGiven = { w: 0, b: 0 };
       repMap = new Map();
       repMap.set(stateKey(state), 1);
+      updateVariantBadge();
       userColor = playMode === "pass" ? "w" : (preferredSide === "r" ? (Math.random() < 0.5 ? "w" : "b") : preferredSide);
       flipped = playMode === "pass" ? (autoFlipPass ? state.turn === "b" : false) : (userColor === "b");
       updateCoords();
@@ -7871,11 +7959,13 @@
       const popOne = () => {
         const popped = history.pop();
         if (!popped) return;
+        if (popped.gaveCheck && checksGiven[popped.color] > 0) checksGiven[popped.color]--;
         repMap.set(popped.repKey, Math.max(0, (repMap.get(popped.repKey) || 1) - 1));
         state = popped.prevState;
       };
       popOne();
       if (playMode === "bots" && history.length && state.turn !== userColor) popOne();
+      updateVariantBadge();
       if (playMode === "pass" && autoFlipPass) { flipped = state.turn === "b"; updateCoords(); }
       selectedSq = null;
       legalForSelected = [];
@@ -7935,7 +8025,9 @@
           movetext += " ";
         }
       }
-      return `[Event "${event}"]\n[White "${white}"]\n[Black "${black}"]\n${setupHeaders}[Result "${result}"]\n\n${movetext.trim()} ${result}`;
+      const varMap = { chess960: "Chess960", koth: "King of the Hill", threecheck: "Three-check", atomic: "Atomic" };
+      const varHeader = varMap[passVariant] ? `[Variant "${varMap[passVariant]}"]\n` : "";
+      return `[Event "${event}"]\n[White "${white}"]\n[Black "${black}"]\n${varHeader}${setupHeaders}[Result "${result}"]\n\n${movetext.trim()} ${result}`;
     }
 
     function sendToAnalyze() {
