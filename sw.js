@@ -1,4 +1,4 @@
-const CACHE_NAME = "paperchess-offline-v7.3.10";
+const CACHE_NAME = "paperchess-offline-v7.3.11";
 const PIECE_SETS = ["cardinal", "cburnett", "kosal", "maestro"];
 const PIECE_CODES = ["bB", "bK", "bN", "bP", "bQ", "bR", "wB", "wK", "wN", "wP", "wQ", "wR"];
 const PIECE_URLS = PIECE_SETS.flatMap(set => PIECE_CODES.map(code => `/pieces/${set}/${code}.svg`));

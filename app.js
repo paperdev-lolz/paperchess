@@ -6984,7 +6984,11 @@
             : `You lose (${ending.loseLabel || "Mated"})`;
         } else {
           const userWon = ending.winner === userColor;
-          if (userWon) { Sound.win(); say(pickQuote(selectedBot, "lose")); }
+          if (userWon) {
+            Sound.win();
+            say(pickQuote(selectedBot, "lose"));
+            try { window.__pcCatGauntletWin?.(selectedBot?.id); } catch {}
+          }
           else { Sound.lose(); say(pickQuote(selectedBot, "win")); }
         }
         const winK = ending.winner === "w" ? wK : bK;
@@ -8707,6 +8711,20 @@
         const ok = startNewGame();
         if (ok !== false) document.querySelector('[data-botside="moves"]')?.click();
       });
+
+      window.__pcLaunchBot = (botId) => {
+        const target = BOT_ROSTER.find(b => b.id === botId);
+        if (!target) return false;
+        switchView("play");
+        playMode = "bots";
+        selectedBot = target;
+        try { setPlayMode("bots"); } catch {}
+        try { updateBotHeader(); } catch {}
+        try { renderBotRoster(); } catch {}
+        const ok = startNewGame();
+        if (ok !== false) document.querySelector('[data-botside="moves"]')?.click();
+        return true;
+      };
 
       const cpuSlider = document.getElementById("cpuEloSlider");
       const cpuInput = document.getElementById("cpuEloInput");
@@ -19025,6 +19043,7 @@
           document.querySelectorAll(".comm-pane").forEach(p => p.style.display = p.id === `commPane-${tab}` ? "block" : "none");
           if (tab === "clans") loadClans();
           if (tab === "tournaments") loadTournaments();
+          if (tab === "gauntlet") { try { CatGauntletApp.render(); } catch {} }
           if (tab === "bvb") { saveCoins(); renderBvbBoard(); }
         });
       });
@@ -19436,11 +19455,143 @@
     });
   })();
 
+  /* ───── The Cat Gauntlet (7-Rung Boss Ladder up to Catmaster & Bezkitty) ───── */
+  const CatGauntletApp = (() => {
+    const KEY = "paperchess_cat_gauntlet_v1";
+    const RUNGS = [
+      { id: "shrimp",      label: "Rung 1", desc: "Warm-up snack before the claws come out." },
+      { id: "paper",       label: "Rung 2", desc: "Creator of PaperChess. Still hangs his queen." },
+      { id: "platinumman", label: "Rung 3", desc: "Armoured guardian of the mid-ladder." },
+      { id: "catman",      label: "Rung 4", desc: "Dark feline vigilante guarding the 8th rank." },
+      { id: "paperbot",    label: "Rung 5", desc: "Precision engine lieutenant before the summit." },
+      { id: "papermaster", label: "The Catmaster", desc: "The supreme feline gatekeeper — 4367 Elo.", isCatmaster: true },
+      { id: "bezkitty",    label: "Final Boss", desc: "Shows 1 Elo. Actually eats Grandmasters for breakfast.", isBoss: true }
+    ];
+    let beaten = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
+      if (Array.isArray(saved)) saved.forEach(id => beaten.add(id));
+    } catch {}
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...beaten])); } catch {} };
+
+    function nextLockedIdx() {
+      for (let i = 0; i < RUNGS.length; i++) {
+        if (!beaten.has(RUNGS[i].id)) return i;
+      }
+      return -1;
+    }
+
+    function recordWin(botId) {
+      if (!botId) return;
+      const idx = RUNGS.findIndex(r => r.id === botId);
+      if (idx === -1) return;
+      // Only unlock when beating the current or already-unlocked rung
+      const cur = nextLockedIdx();
+      if (cur !== -1 && idx > cur) return;
+      if (!beaten.has(botId)) {
+        beaten.add(botId);
+        save();
+        if (typeof showGlobalToast === "function") {
+          if (beaten.size >= RUNGS.length) showGlobalToast("👑 You conquered The Cat Gauntlet!");
+          else showGlobalToast(`🐾 Gauntlet Victory! Unlocked ${BOT_ROSTER.find(b => b.id === RUNGS[idx + 1]?.id)?.name || "next boss"}!`);
+        }
+        render();
+      }
+    }
+
+    function render() {
+      const el = document.getElementById("cgLadder");
+      if (!el) return;
+      const curIdx = nextLockedIdx();
+      const done = beaten.size;
+      const pct = Math.round((done / RUNGS.length) * 100);
+      const fill = document.getElementById("cgProgFill");
+      const txt = document.getElementById("cgProgText");
+      const sub = document.getElementById("cgSubtitle");
+      const nextBtn = document.getElementById("cgPlayNextBtn");
+      if (fill) fill.style.width = `${pct}%`;
+      if (txt) txt.textContent = done >= RUNGS.length ? `👑 ${done} / ${RUNGS.length} Crowned!` : `${done} / ${RUNGS.length} Defeated`;
+      if (sub) {
+        sub.textContent = done >= RUNGS.length
+          ? "Champion of The Cat Gauntlet! You beat The Catmaster AND Bezkitty."
+          : `Next up: ${BOT_ROSTER.find(b => b.id === RUNGS[curIdx]?.id)?.name || "Bezkitty"} — beat each boss to unlock the next.`;
+      }
+      if (nextBtn) {
+        nextBtn.textContent = done >= RUNGS.length ? "👑 Replay Bezkitty" : "▶ Play Next Boss";
+        nextBtn.onclick = () => {
+          const targetId = done >= RUNGS.length ? "bezkitty" : RUNGS[curIdx].id;
+          window.__pcLaunchBot?.(targetId);
+        };
+      }
+
+      // Display tower top-down: Final Boss at top, Rung 1 at bottom
+      const ordered = [...RUNGS].map((r, i) => ({ ...r, idx: i })).reverse();
+      el.innerHTML = ordered.map(r => {
+        const bot = BOT_ROSTER.find(b => b.id === r.id);
+        if (!bot) return "";
+        const isDone = beaten.has(r.id);
+        const isCur = r.idx === curIdx;
+        const isLocked = curIdx !== -1 && r.idx > curIdx && !isDone;
+        const cls = ["cg-rung"];
+        if (isDone) cls.push("beaten");
+        if (isCur) cls.push("current");
+        if (isLocked) cls.push("locked");
+        if (r.isBoss) cls.push("final-boss");
+        if (r.isCatmaster) cls.push("catmaster");
+        const avHtml = BOT_AVATARS[bot.id] || bot.avatar || "🐱";
+        const tagHtml = r.isBoss
+          ? `<span class="cg-tag boss">Final Boss</span>`
+          : r.isCatmaster
+            ? `<span class="cg-tag cm">The Catmaster</span>`
+            : "";
+        const doneHtml = isDone ? `<span class="cg-tag done">✓ Defeated</span>` : "";
+        const titleHtml = bot.title ? `<span class="title-pill ${bot.titleClass || bot.title.toLowerCase()}">${bot.title}</span>` : "";
+        const eloText = r.isBoss ? `??? (shows ${bot.eloDisplay || 1})` : `${bot.eloDisplay || bot.elo} Elo`;
+        const btnHtml = isLocked
+          ? `<button type="button" class="btn" disabled style="opacity:.6;">🔒 Locked</button>`
+          : `<button type="button" class="btn ${isCur ? "accent" : ""}" data-cg-play="${r.id}">${isDone ? "↻ Replay" : "⚔ Challenge"}</button>`;
+        return `
+          <div class="${cls.join(" ")}">
+            <div class="cg-num">${r.isBoss ? "👑" : r.isCatmaster ? "🐾" : `#${r.idx + 1}`}</div>
+            <div class="cg-av">${avHtml}</div>
+            <div class="cg-info">
+              <div class="cg-name-row">
+                ${titleHtml}
+                <span class="cg-name">${bot.name}</span>
+                <span class="cg-elo">${eloText}</span>
+                ${tagHtml}${doneHtml}
+              </div>
+              <div class="cg-desc">${r.desc}</div>
+            </div>
+            <div class="cg-action">${btnHtml}</div>
+          </div>`;
+      }).join("");
+
+      el.querySelectorAll("[data-cg-play]").forEach(btn => {
+        btn.addEventListener("click", () => window.__pcLaunchBot?.(btn.dataset.cgPlay));
+      });
+    }
+
+    function init() {
+      window.__pcCatGauntletWin = recordWin;
+      document.getElementById("cgResetBtn")?.addEventListener("click", () => {
+        if (!confirm("Reset your Cat Gauntlet progress back to Rung 1 (Shrimp)?")) return;
+        beaten.clear();
+        save();
+        render();
+      });
+      render();
+    }
+
+    return { init, render, recordWin };
+  })();
+
   (async () => {
     try { ParentalControls.init(); } catch {}
     try { CustomSelects.init(); } catch {}
     try { Season7App.init(); } catch {}
     try { CheckersApp.init(); } catch {}
+    try { CatGauntletApp.init(); } catch {}
     const params = new URLSearchParams(location.search);
     const sharedId = params.get("analysis");
     const joinCode = params.get("room");

@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
-<link rel="stylesheet" href="styles.css?v=7.3.6" />
+<link rel="stylesheet" href="styles.css?v=7.3.11" />
 </head>
 <body>
 
@@ -1665,6 +1665,7 @@
           <button type="button" class="pz-chip active" data-commtab="clans">🛡️ Clans</button>
           <button type="button" class="pz-chip" data-commtab="tournaments">🏆 Tournaments</button>
           <button type="button" class="pz-chip" data-commtab="checkers">⚫ Checkers</button>
+          <button type="button" class="pz-chip" data-commtab="gauntlet">🐾 Cat Gauntlet</button>
         </div>
       </div>
 
@@ -1762,6 +1763,28 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- 4. THE CAT GAUNTLET -->
+      <div class="comm-pane" id="commPane-gauntlet" style="display:none;">
+        <div class="cb-card cg-banner">
+          <div class="cg-banner-top">
+            <div>
+              <div class="mg-kicker" style="text-align:left;margin-bottom:4px;">BOSS RUSH LADDER · 7 RUNGS</div>
+              <h3 style="margin:0 0 4px;font-size:19px;font-weight:900;">🐾 The Cat Gauntlet</h3>
+              <p style="margin:0;font-size:12.5px;color:var(--text-dim);" id="cgSubtitle">Climb from Shrimp to The Catmaster — then survive Bezkitty.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn accent" id="cgPlayNextBtn">▶ Play Next Boss</button>
+              <button type="button" class="btn" id="cgResetBtn">Reset</button>
+            </div>
+          </div>
+          <div class="cg-prog-row">
+            <div class="cg-prog-track"><div class="cg-prog-fill" id="cgProgFill" style="width:0%;"></div></div>
+            <span id="cgProgText" style="font-size:12px;font-weight:700;color:var(--text-dim);white-space:nowrap;">0 / 7 Defeated</span>
+          </div>
+        </div>
+        <div class="cg-ladder" id="cgLadder"></div>
       </div>
     </div>
   </section>
@@ -2936,7 +2959,7 @@
 <script src="openings.js"></script>
 <script src="games.js"></script>
 <script src="scanner.js"></script>
-<script src="app.js?v=7.3.10"></script>
+<script src="app.js?v=7.3.11"></script>
 <div class="pc-timelock-overlay" id="pcTimeLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Daily Play-Time Limit Reached">
   <div class="pc-timelock-card">
     <div style="font-size:40px;margin-bottom:8px;">⏰</div>
