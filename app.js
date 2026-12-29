@@ -3289,6 +3289,45 @@
       }
       const lineFn = pickCoachLine(pool, move);
       let html = lineFn(move, ctx);
+      // v6.3.0: Extra tactical coach awareness (wins piece / allows opponent to win piece / misses mate)
+      const isBadMove = ["inaccuracy", "mistake", "miss", "blunder", "worst"].includes(move.badge);
+      const PIECE_WORD = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+      const capWord = move.captured ? (PIECE_WORD[String(move.captured).toLowerCase()] || "") : "";
+      let awareLine = "";
+      if (isBadMove && ctx.hangInfo && ctx.hangInfo.piece) {
+        const rep = ctx.hangInfo.reply ? ` with <b>${ctx.hangInfo.reply}</b>` : "";
+        awareLine = c.id === "shrimp"
+          ? `HISS! This lets them snatch your <b>${ctx.hangInfo.piece}</b>${rep}!`
+          : c.id === "levy"
+            ? `That allows your opponent to win your <b>${ctx.hangInfo.piece}</b>${rep}!`
+            : c.id === "maggy"
+              ? `Allows the opponent to win the <b>${ctx.hangInfo.piece}</b>${rep}.`
+              : `This move allows the opponent to win a <b>${ctx.hangInfo.piece}</b>${rep}.`;
+      } else if (move.badge === "miss" && move.bestMoveSan && /#/.test(move.bestMoveSan)) {
+        awareLine = c.id === "shrimp"
+          ? `MEOW! You missed checkmate with <b>${move.bestMoveSan}</b>!`
+          : c.id === "levy"
+            ? `OH NO! This move misses forced checkmate (<b>${move.bestMoveSan}</b>)!`
+            : `This move misses checkmate with <b>${move.bestMoveSan}</b>!`;
+      } else if (!isBadMove && capWord && capWord !== "pawn") {
+        const evalGain = (move.color === "w" ? (move.evalWhite - (move.prevEvalWhite || 0)) : ((move.prevEvalWhite || 0) - move.evalWhite));
+        if (evalGain >= 120 || move.badge === "great" || move.badge === "brilliant") {
+          awareLine = c.id === "shrimp"
+            ? `YOINK! This move wins a <b>${capWord}</b>!`
+            : c.id === "levy"
+              ? `BOOM! This move wins a <b>${capWord}</b>!`
+              : c.id === "maggy"
+                ? `Clean — wins the <b>${capWord}</b>.`
+                : `This move wins a <b>${capWord}</b>!`;
+        }
+      } else if (!isBadMove && ctx.isCheck && !ctx.isMate) {
+        awareLine = c.id === "shrimp"
+          ? `Check! Keeps them on their toes.`
+          : `Gives check and keeps the initiative.`;
+      }
+      if (awareLine) {
+        html += `<span style="display:block;margin-top:4px;font-size:11.5px;color:var(--text);font-weight:600;line-height:1.35;">${awareLine}</span>`;
+      }
       html += `<span style="display:block;margin-top:4px;font-size:11px;color:var(--text-dim);line-height:1.35;">${ctx.why}</span>`;
       const prin = detectMovePrinciple(move);
       if (prin) {
