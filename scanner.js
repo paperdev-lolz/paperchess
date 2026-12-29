@@ -355,11 +355,12 @@
         const x0 = c * CELL, y0 = r * CELL;
 
         // Gather foreground mask & color stats inside the center region
-        let fgCount = 0, edgeSum = 0, brightFg = 0, darkFg = 0, total = 0;
+        let fgCount = 0, strongFgCount = 0, edgeSum = 0, brightFg = 0, darkFg = 0, total = 0;
         let minX = TMPL_SIZE, maxX = -1, minY = TMPL_SIZE, maxY = -1;
         const maskRaw = new Float32Array(TMPL_SIZE * TMPL_SIZE);
         const pad = 4;
         const inner = CELL - pad * 2;
+        const bgLum = lumOf(...bg);
 
         for (let my = 0; my < TMPL_SIZE; my++) {
           const py = Math.floor(y0 + pad + (my / TMPL_SIZE) * inner);
@@ -368,17 +369,22 @@
             const k = (py * S + px) * 4;
             const red = dst[k], grn = dst[k + 1], blu = dst[k + 2];
             const d = colDist(red, grn, blu, bg);
+            const lVal = lumOf(red, grn, blu);
             total++;
 
-            // Edge contrast inside cell
+            // Edge contrast inside cell (both horizontal and vertical so vertical woodgrain doesn't trigger false edges)
             if (mx > 0 && my > 0) {
               const kL = (py * S + (px - 1)) * 4;
-              edgeSum += Math.abs(lumOf(red, grn, blu) - lumOf(dst[kL], dst[kL + 1], dst[kL + 2]));
+              const kU = ((py - 1) * S + px) * 4;
+              const gx = Math.abs(lVal - lumOf(dst[kL], dst[kL + 1], dst[kL + 2]));
+              const gy = Math.abs(lVal - lumOf(dst[kU], dst[kU + 1], dst[kU + 2]));
+              edgeSum += Math.min(gx, gy) * 0.5 + (gx + gy) * 0.25;
             }
 
-            if (d > 34) {
+            if (d > 40) {
               fgCount++;
-              const lVal = lumOf(red, grn, blu);
+              const highContrast = d > 64 || (Math.abs(lVal - bgLum) > 52 && (lVal >= 200 || lVal <= 72));
+              if (highContrast) strongFgCount++;
               if (lVal >= 175) brightFg++;
               else if (lVal <= 95) darkFg++;
               const w = Math.min(1, d / 95);
@@ -392,10 +398,11 @@
         }
 
         const fgFrac = fgCount / Math.max(1, total);
+        const strongFgFrac = strongFgCount / Math.max(1, total);
         const avgEdge = edgeSum / Math.max(1, total);
 
-        // Empty square check
-        if (fgFrac < 0.085 && avgEdge < 5.5) continue;
+        // Empty square check (resistant to woodgrain/marble textures)
+        if (strongFgFrac < 0.065 || (fgFrac < 0.14 && avgEdge < 8.0)) continue;
 
         // Classify piece color: White pieces have noticeably bright interior fills
         const brightRatio = brightFg / Math.max(1, fgCount);
