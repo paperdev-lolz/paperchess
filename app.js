@@ -3403,11 +3403,15 @@
           continue;
         }
         const b = BADGES[m.badge];
+        const starSkills = (typeof SkillsApp !== "undefined" && SkillsApp.getMoveSkills) ? SkillsApp.getMoveSkills(m) : [];
+        const starHtml = starSkills.length
+          ? `<span class="mv-star-chip" title="${starSkills.map(s => `⭐ ${s.name}: ${s.cur}/${s.target}`).join(" · ")}">⭐</span>`
+          : "";
         const btn = document.createElement("button");
         btn.className = "move-btn" + (currentPly === m.ply ? " active" : "");
         btn.dataset.ply = String(m.ply);
         btn.innerHTML = `
-          <span>${m.san}</span>
+          <span>${m.san}${starHtml}</span>
           <span class="mini-badge" style="background:${b.color};color:${b.darkText ? "#111316" : "#fff"}" title="${b.label}">${badgeInnerHtml(m.badge)}</span>
         `;
         btn.addEventListener("click", () => { stopAutoPlay(); goToPly(m.ply, true); });
@@ -3560,7 +3564,15 @@
     document.querySelectorAll(".move-btn").forEach(btn => {
       const active = Number(btn.dataset.ply) === currentPly;
       btn.classList.toggle("active", active);
-      if (active) btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (active) {
+        const mt = btn.closest(".move-table");
+        if (mt) {
+          const top = btn.offsetTop - mt.offsetTop;
+          const bot = top + btn.offsetHeight;
+          if (top < mt.scrollTop) mt.scrollTop = Math.max(0, top - 6);
+          else if (bot > mt.scrollTop + mt.clientHeight) mt.scrollTop = bot - mt.clientHeight + 6;
+        }
+      }
     });
 
     document.getElementById("btnStart").disabled = currentPly === 0;
@@ -15923,7 +15935,25 @@
         }).join("");
     }
 
-    return { recordGame, renderBadges, renderVault, DEFS };
+    function getMoveSkills(m) {
+      if (!m) return [];
+      const hits = [];
+      const add = id => {
+        const d = DEFS.find(x => x.id === id);
+        if (!d) return;
+        const cur = data.counts[id] || 0;
+        hits.push({ id, name: d.name, icon: d.icon, cur, target: d.target });
+      };
+      if (m.badge === "brilliant") add("sacrifices");
+      if (m.castle) add("castles");
+      if (m.isEP) add("enpassant");
+      if (m.promo) add("promotions");
+      if (m.san && m.san.endsWith("#")) add("checkmates");
+      if (isForkMove(m)) add("forks");
+      return hits;
+    }
+
+    return { recordGame, getMoveSkills, renderBadges, renderVault, DEFS };
   })();
 
   /* ══════════════════════════════════════════════════════════════
