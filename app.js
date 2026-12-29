@@ -7136,12 +7136,8 @@
     function onPiecePointerDown(ev, r, c, el) {
       if (window.__pcMobileArrows) {
         ev.stopPropagation();
-        const sx = ev.clientX, sy = ev.clientY;
-        const onTapUp = ue => {
-          window.removeEventListener("pointerup", onTapUp);
-          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 12) onSquareClick(r, c);
-        };
-        window.addEventListener("pointerup", onTapUp);
+        ev.preventDefault();
+        onSquareClick(r, c);
         return;
       }
       if (ev.button !== 0) return;
@@ -9608,12 +9604,8 @@
     function onPiecePointerDown(ev, r, c, el) {
       if (window.__pcMobileArrows) {
         ev.stopPropagation();
-        const sx = ev.clientX, sy = ev.clientY;
-        const onTapUp = ue => {
-          window.removeEventListener("pointerup", onTapUp);
-          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 12) onSquareClick(r, c);
-        };
-        window.addEventListener("pointerup", onTapUp);
+        ev.preventDefault();
+        onSquareClick(r, c);
         return;
       }
       if (ev.button !== 0 || solved || stepIdx % 2 !== 0) return;
@@ -11328,12 +11320,8 @@
     function onPiecePointerDown(ev, r, c, el) {
       if (window.__pcMobileArrows) {
         ev.stopPropagation();
-        const sx = ev.clientX, sy = ev.clientY;
-        const onTapUp = ue => {
-          window.removeEventListener("pointerup", onTapUp);
-          if (Math.hypot(ue.clientX - sx, ue.clientY - sy) < 12) onSquareClick(r, c);
-        };
-        window.addEventListener("pointerup", onTapUp);
+        ev.preventDefault();
+        onSquareClick(r, c);
         return;
       }
       if (vsCoachActive) {

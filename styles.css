@@ -7409,8 +7409,11 @@ body.blindfold-dots .sq.has-piece::after {
 }
 
 /* Mobile Arrows Mode */
-body.mobile-arrows-mode .board-wrap {
-  touch-action: none;
+body.mobile-arrows-mode .board-wrap,
+body.mobile-arrows-mode .pieces-layer,
+body.mobile-arrows-mode .piece,
+body.mobile-arrows-mode .sq {
+  touch-action: none !important;
 }
 #btnMobileArrows.active {
   background: rgba(74, 222, 128, 0.16);
