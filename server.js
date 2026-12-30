@@ -2605,6 +2605,7 @@ function finishOnlineRoom(room, result, kind, winLabel, loseLabel, drawReason = 
   const wC = room.white, bC = room.black;
   let deltaW = 0, deltaB = 0;
   let wUserFresh = null, bUserFresh = null;
+  let wGamesFresh = null, bGamesFresh = null;
 
   // Build clean PGN
   let mvText = "";
@@ -2640,6 +2641,8 @@ function finishOnlineRoom(room, result, kind, winLabel, loseLabel, drawReason = 
 
       wUserFresh = publicUser(db.prepare("SELECT * FROM users WHERE id = ?").get(wRow.id));
       bUserFresh = publicUser(db.prepare("SELECT * FROM users WHERE id = ?").get(bRow.id));
+      wGamesFresh = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at, is_pinned, collection FROM games WHERE user_id = ? ORDER BY is_pinned DESC, id DESC LIMIT 40").all(wRow.id);
+      bGamesFresh = db.prepare("SELECT id, opponent, time_control, result, elo_change, pgn, played_at, is_pinned, collection FROM games WHERE user_id = ? ORDER BY is_pinned DESC, id DESC LIMIT 40").all(bRow.id);
       wC.user = db.prepare("SELECT * FROM users WHERE id = ?").get(wRow.id);
       bC.user = db.prepare("SELECT * FROM users WHERE id = ?").get(bRow.id);
     }
@@ -2663,8 +2666,8 @@ function finishOnlineRoom(room, result, kind, winLabel, loseLabel, drawReason = 
     category: room.cat.replace("elo_", ""),
     seriesScore: { white: psEnd[clientIdent(wC)] || 0, black: psEnd[clientIdent(bC)] || 0 }
   };
-  wsSend(wC.socket, { ...basePayload, eloDelta: deltaW, user: wUserFresh });
-  wsSend(bC.socket, { ...basePayload, eloDelta: deltaB, user: bUserFresh });
+  wsSend(wC.socket, { ...basePayload, eloDelta: deltaW, user: wUserFresh, games: wGamesFresh });
+  wsSend(bC.socket, { ...basePayload, eloDelta: deltaB, user: bUserFresh, games: bGamesFresh });
   if (room.spectators) {
     room.spectators.forEach(s => {
       wsSend(s.socket, { ...basePayload, eloDelta: 0, user: null, spectator: true });

@@ -7524,7 +7524,7 @@
           userColor,
           pgn: pgnNow
         }).then?.(() => renderPlayHistory());
-      } else if (history.length > 0 && !(playMode === "online" && isSignedIn && onlineOpp && !onlineOpp.isGuest)) {
+      } else if (history.length > 0 && !(playMode === "online" && isSignedIn && onlineOpp && !onlineOpp.isGuest && history.length >= 2)) {
         const modeTag = playMode === "pass" ? "Pass & Play" : (playMode === "online" ? "Online" : "Bots");
         const oppLabel = playMode === "pass"
           ? `${passP1Name.trim() || "White"} vs ${passP2Name.trim() || "Black"}`
@@ -9192,6 +9192,12 @@
               showBotEnding({ kind: m.kind, winner, winLabel: m.winLabel || "Win", loseLabel: m.loseLabel || "Resign" }, true);
             }
             if (m.user && typeof AuthApp !== "undefined") AuthApp.setUser(m.user);
+            if (Array.isArray(m.games) && typeof AuthApp !== "undefined" && typeof AuthApp.setGames === "function") {
+              AuthApp.setGames(m.games);
+              renderPlayHistory();
+            } else if (!wasSpectating && typeof AuthApp !== "undefined" && AuthApp.getUser() && onlineOpp && !onlineOpp.isGuest) {
+              AuthApp.refreshMe().then(renderPlayHistory);
+            }
             lastOnlineEloMeta = { eloDelta: m.eloDelta || 0, category: m.category || "rapid" };
             if (m.eloDelta) {
               const d = m.eloDelta >= 0 ? `+${m.eloDelta}` : `${m.eloDelta}`;
@@ -16727,6 +16733,7 @@
       getGames: () => games,
       refreshMe: loadMe,
       setUser: u => { user = u; renderAccountPill(); },
+      setGames: list => { games = Array.isArray(list) ? list : []; },
       openPublicProfile,
       openTab: tab => switchAuthTab(tab),
       refreshFriendsIfOpen: () => { if (user && modal.classList.contains("open")) loadFriends(); }
