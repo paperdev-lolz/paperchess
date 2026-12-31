@@ -2848,6 +2848,18 @@
 
               <div class="bp-panel" data-bppane="background">
                 <div class="bp-bg-grid" id="appBgGrid"></div>
+                <div style="margin-top:12px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                    <span style="font-size:11px;font-weight:700;color:var(--text-dim);letter-spacing:0.03em;text-transform:uppercase;">Custom Theme Colours</span>
+                    <button type="button" class="btn" id="btnResetCustomTheme" style="padding:3px 9px;font-size:10.5px;">Reset</button>
+                  </div>
+                  <div class="color-picker-grid">
+                    <label class="cp-item"><span>Background</span><input type="color" id="ctBg" value="#0e1116" /></label>
+                    <label class="cp-item"><span>Panel</span><input type="color" id="ctPanel" value="#17191d" /></label>
+                    <label class="cp-item"><span>Accent</span><input type="color" id="ctAccent" value="#22c55e" /></label>
+                    <label class="cp-item"><span>Text</span><input type="color" id="ctText" value="#f5f6f7" /></label>
+                  </div>
+                </div>
               </div>
 
               <div class="bp-panel" data-bppane="presets">
@@ -3348,7 +3360,7 @@
 <script src="openings.js"></script>
 <script src="games.js"></script>
 <script src="scanner.js?v=7.3.25"></script>
-<script src="app.js?v=7.5.1"></script>
+<script src="app.js?v=7.5.2"></script>
 <div class="pc-timelock-overlay" id="pcTimeLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Daily Play-Time Limit Reached">
   <div class="pc-timelock-card">
     <div style="font-size:40px;margin-bottom:8px;">⏰</div>

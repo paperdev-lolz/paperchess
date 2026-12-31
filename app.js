@@ -14237,6 +14237,7 @@
     ttsEnabled: false,
     ttsBackend: "browser",
     customBoard: { light: "#a8adb5", dark: "#4b5059", lastL: "#7fb07a", lastD: "#4a754c" },
+    customTheme: { bg: "#0e1116", panel: "#17191d", accent: "#22c55e", text: "#f5f6f7", useAccent: false, useText: false },
     arrows: { green: "#22c55e", red: "#ef4444", amber: "#f59e0b", blue: "#3b82f6" },
     customSounds: {},
     badgeLabels: {},
@@ -14250,6 +14251,7 @@
         ...prefs,
         ...saved,
         customBoard: { ...DEFAULT_PREFS.customBoard, ...(saved.customBoard || {}) },
+        customTheme: { ...DEFAULT_PREFS.customTheme, ...(saved.customTheme || {}) },
         arrows: { ...DEFAULT_PREFS.arrows, ...(saved.arrows || {}) },
         customSounds: { ...(saved.customSounds || {}) },
         badgeLabels: { ...(saved.badgeLabels || {}) },
@@ -14338,6 +14340,16 @@
       },
       s: ["default", "arcade", "crisp", "soft"].includes(p.soundPack) ? p.soundPack : "default"
     };
+    const ct = p.customTheme;
+    if (p.appBg === "custom" || (ct && (ct.useAccent || ct.useText))) {
+      payload.ct = {
+        ab: p.appBg === "custom" ? 1 : 0,
+        bg: ct?.bg || "#0e1116",
+        pn: ct?.panel || "#17191d",
+        ac: ct?.useAccent ? ct.accent : "",
+        tx: ct?.useText ? ct.text : ""
+      };
+    }
     const json = JSON.stringify(payload);
     const b64 = btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     return `PC1-${b64}`;
@@ -14365,7 +14377,23 @@
         blue: isValidHex6(ar.blue) ? ar.blue : "#3b82f6"
       };
       const soundPack = ["default", "arcade", "crisp", "soft"].includes(obj.s) ? obj.s : "default";
-      return { theme: t, customBoard: { light, dark, lastL, lastD }, pieceSet, arrows, soundPack };
+      let appBg = null, customTheme = null;
+      if (obj.ct && typeof obj.ct === "object") {
+        const bg = isValidHex6(obj.ct.bg) ? obj.ct.bg : DEFAULT_PREFS.customTheme.bg;
+        const panel = isValidHex6(obj.ct.pn) ? obj.ct.pn : DEFAULT_PREFS.customTheme.panel;
+        const useAccent = isValidHex6(obj.ct.ac);
+        const useText = isValidHex6(obj.ct.tx);
+        customTheme = {
+          bg,
+          panel,
+          accent: useAccent ? obj.ct.ac : DEFAULT_PREFS.customTheme.accent,
+          text: useText ? obj.ct.tx : DEFAULT_PREFS.customTheme.text,
+          useAccent,
+          useText
+        };
+        if (obj.ct.ab) appBg = "custom";
+      }
+      return { theme: t, customBoard: { light, dark, lastL, lastD }, pieceSet, arrows, soundPack, appBg, customTheme };
     } catch { return null; }
   }
 
@@ -14388,6 +14416,10 @@
     prefs.pieceSet = d.pieceSet;
     prefs.arrows = d.arrows;
     prefs.soundPack = d.soundPack;
+    if (d.customTheme) {
+      prefs.customTheme = { ...DEFAULT_PREFS.customTheme, ...d.customTheme };
+      if (d.appBg === "custom") prefs.appBg = "custom";
+    }
     savePrefs();
     applyPrefs();
     if (game) renderBoard();
@@ -14608,21 +14640,44 @@
     document.body.classList.toggle("high-contrast", !!prefs.highContrast);
     document.body.classList.toggle("cb-badges", !!prefs.cbBadges);
     document.body.classList.toggle("hide-eval-bar", prefs.evalBar === false);
-    const bgObj = APP_BACKGROUNDS[prefs.appBg] || APP_BACKGROUNDS.default;
-    const tintHex = (hex, add) => {
+    const ct = { ...DEFAULT_PREFS.customTheme, ...(prefs.customTheme || {}) };
+    prefs.customTheme = ct;
+    const isCustomBg = prefs.appBg === "custom";
+    const bgObj = isCustomBg
+      ? { name: "Custom", bg: isValidHex6(ct.bg) ? ct.bg : DEFAULT_PREFS.customTheme.bg }
+      : (APP_BACKGROUNDS[prefs.appBg] || APP_BACKGROUNDS.default);
+    const parseHexRgb = (hex) => {
       const m = String(hex || "#0e1116").match(/^#?([0-9a-f]{6})$/i);
-      if (!m) return hex;
+      if (!m) return [14, 17, 22];
       const n = parseInt(m[1], 16);
-      const r = Math.min(255, Math.max(0, ((n >> 16) & 255) + add));
-      const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + add));
-      const b = Math.min(255, Math.max(0, (n & 255) + add));
-      return "#" + [r, g, b].map(x => x.toString(16).padStart(2, "0")).join("");
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     };
+    const tintHex = (hex, add) => {
+      const [r, g, b] = parseHexRgb(hex);
+      return "#" + [r, g, b].map(x => Math.min(255, Math.max(0, Math.round(x + add))).toString(16).padStart(2, "0")).join("");
+    };
+    const mixHex = (h1, h2, t) => {
+      const a = parseHexRgb(h1), b = parseHexRgb(h2);
+      return "#" + [0, 1, 2].map(i => Math.min(255, Math.max(0, Math.round(a[i] + (b[i] - a[i]) * t))).toString(16).padStart(2, "0")).join("");
+    };
+    const lum = (hex) => {
+      const [r, g, b] = parseHexRgb(hex).map(v => v / 255);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const isLightBg = lum(bgObj.bg) > 0.55;
+    const dir = isLightBg ? -1 : 1;
+    root.setProperty("color-scheme", isLightBg ? "light" : "dark");
     document.body.style.background = bgObj.bg;
     root.setProperty("--bg", bgObj.bg);
     const tcMeta = document.querySelector('meta[name="theme-color"]');
     if (tcMeta) tcMeta.setAttribute("content", bgObj.bg);
-    if (!prefs.appBg || prefs.appBg === "default") {
+    if (isCustomBg) {
+      const panelCol = isValidHex6(ct.panel) ? ct.panel : tintHex(bgObj.bg, 14 * dir);
+      root.setProperty("--bg-elev", mixHex(bgObj.bg, panelCol, 0.55));
+      root.setProperty("--panel", panelCol);
+      root.setProperty("--panel-2", tintHex(panelCol, 12 * dir));
+      root.setProperty("--border", tintHex(panelCol, 28 * dir));
+    } else if (!prefs.appBg || prefs.appBg === "default") {
       root.setProperty("--bg-elev", "#131518");
       root.setProperty("--panel", "#17191d");
       root.setProperty("--panel-2", "#1e2126");
@@ -14633,11 +14688,42 @@
       root.setProperty("--panel-2", "#121216");
       root.setProperty("--border", "#24242b");
     } else {
-      root.setProperty("--bg-elev", tintHex(bgObj.bg, 8));
-      root.setProperty("--panel", tintHex(bgObj.bg, 14));
-      root.setProperty("--panel-2", tintHex(bgObj.bg, 23));
-      root.setProperty("--border", tintHex(bgObj.bg, 38));
+      root.setProperty("--bg-elev", tintHex(bgObj.bg, 8 * dir));
+      root.setProperty("--panel", tintHex(bgObj.bg, 14 * dir));
+      root.setProperty("--panel-2", tintHex(bgObj.bg, 23 * dir));
+      root.setProperty("--border", tintHex(bgObj.bg, 38 * dir));
     }
+    if (ct.useAccent && isValidHex6(ct.accent)) {
+      const [ar, ag, ab] = parseHexRgb(ct.accent);
+      root.setProperty("--green", ct.accent);
+      root.setProperty("--green-bright", tintHex(ct.accent, isLightBg ? -22 : 34));
+      root.setProperty("--green-dim", `rgba(${ar}, ${ag}, ${ab}, 0.16)`);
+    } else {
+      root.setProperty("--green", "#22c55e");
+      root.setProperty("--green-bright", "#4ade80");
+      root.setProperty("--green-dim", "rgba(34, 197, 94, 0.16)");
+    }
+    if (ct.useText && isValidHex6(ct.text)) {
+      root.setProperty("--text", ct.text);
+      root.setProperty("--text-dim", mixHex(ct.text, bgObj.bg, 0.32));
+      root.setProperty("--text-muted", mixHex(ct.text, bgObj.bg, 0.54));
+    } else if (isLightBg) {
+      root.setProperty("--text", "#18181b");
+      root.setProperty("--text-dim", "#52525b");
+      root.setProperty("--text-muted", "#71717a");
+    } else {
+      root.setProperty("--text", "#f5f6f7");
+      root.setProperty("--text-dim", "#a1a6b0");
+      root.setProperty("--text-muted", "#6e737d");
+    }
+    const ctBgEl = document.getElementById("ctBg"), ctPnEl = document.getElementById("ctPanel"),
+          ctAcEl = document.getElementById("ctAccent"), ctTxEl = document.getElementById("ctText");
+    if (ctBgEl) ctBgEl.value = isCustomBg ? ct.bg : bgObj.bg;
+    if (ctPnEl) ctPnEl.value = isCustomBg ? ct.panel : (getComputedStyle(document.documentElement).getPropertyValue("--panel").trim() || ct.panel);
+    if (ctAcEl) ctAcEl.value = ct.useAccent ? ct.accent : "#22c55e";
+    if (ctTxEl) ctTxEl.value = ct.useText ? ct.text : (isLightBg ? "#18181b" : "#f5f6f7");
+    const cBgChip = document.getElementById("customBgChip");
+    if (cBgChip) cBgChip.style.background = isValidHex6(ct.bg) ? ct.bg : "#0e1116";
 
     const hlEl = document.getElementById("setHighlightLast");
     if (hlEl) hlEl.checked = prefs.highlightLast !== false;
@@ -14766,9 +14852,10 @@
     }
 
     if (bgWrap && (!_gridsBuilt || !bgWrap.children.length)) {
-      bgWrap.innerHTML = Object.entries(APP_BACKGROUNDS).map(([k, v]) => `
+      const bgEntries = [...Object.entries(APP_BACKGROUNDS), ["custom", { name: "Custom", bg: prefs.customTheme?.bg || "#0e1116" }]];
+      bgWrap.innerHTML = bgEntries.map(([k, v]) => `
         <button type="button" class="bp-bg-btn" data-appbg="${k}">
-          <span class="bp-bg-chip" style="background:${v.bg};"></span>
+          <span class="bp-bg-chip"${k === "custom" ? ' id="customBgChip"' : ""} style="background:${v.bg};"></span>
           <span>${v.name}</span>
         </button>
       `).join("");
@@ -14777,7 +14864,7 @@
           prefs.appBg = btn.dataset.appbg;
           savePrefs();
           applyPrefs();
-          showSettingsToast(`Background: ${APP_BACKGROUNDS[prefs.appBg]?.name || prefs.appBg}`);
+          showSettingsToast(`Background: ${btn.dataset.appbg === "custom" ? "Custom" : (APP_BACKGROUNDS[prefs.appBg]?.name || prefs.appBg)}`);
         });
       });
     }
@@ -14971,6 +15058,35 @@
       savePrefs();
       applyPrefs();
     });
+  });
+  document.getElementById("ctBg")?.addEventListener("input", e => {
+    prefs.customTheme = { ...DEFAULT_PREFS.customTheme, ...(prefs.customTheme || {}), bg: e.target.value };
+    prefs.appBg = "custom";
+    savePrefs();
+    applyPrefs();
+  });
+  document.getElementById("ctPanel")?.addEventListener("input", e => {
+    prefs.customTheme = { ...DEFAULT_PREFS.customTheme, ...(prefs.customTheme || {}), panel: e.target.value };
+    prefs.appBg = "custom";
+    savePrefs();
+    applyPrefs();
+  });
+  document.getElementById("ctAccent")?.addEventListener("input", e => {
+    prefs.customTheme = { ...DEFAULT_PREFS.customTheme, ...(prefs.customTheme || {}), accent: e.target.value, useAccent: true };
+    savePrefs();
+    applyPrefs();
+  });
+  document.getElementById("ctText")?.addEventListener("input", e => {
+    prefs.customTheme = { ...DEFAULT_PREFS.customTheme, ...(prefs.customTheme || {}), text: e.target.value, useText: true };
+    savePrefs();
+    applyPrefs();
+  });
+  document.getElementById("btnResetCustomTheme")?.addEventListener("click", () => {
+    prefs.customTheme = { ...DEFAULT_PREFS.customTheme };
+    if (prefs.appBg === "custom") prefs.appBg = "default";
+    savePrefs();
+    applyPrefs();
+    showSettingsToast("Theme colours reset!");
   });
   [["arrGreen", "green"], ["arrRed", "red"], ["arrAmber", "amber"], ["arrBlue", "blue"]].forEach(([id, key]) => {
     document.getElementById(id)?.addEventListener("input", e => {
